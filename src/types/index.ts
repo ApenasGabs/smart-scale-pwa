@@ -70,3 +70,15 @@ export interface BluetoothReading {
   deviceName?: string;
   protocol?: string;
 }
+
+export interface BleDiagnosticPacket {
+  id: string;
+  timestamp: string;
+  deviceName: string;
+  rssi?: number;
+  companyIdHex?: string;
+  serviceUuid?: string;
+  rawHex: string;
+  decodedWeightKg?: number;
+  matchedProtocol?: string;
+}
