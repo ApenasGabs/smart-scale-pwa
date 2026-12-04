@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserProfile, BluetoothStatus, BluetoothReading, BodyMetrics, MeasurementRecord } from './types';
+import { UserProfile, BluetoothStatus, BluetoothReading, BodyMetrics, MeasurementRecord, BleDiagnosticPacket } from './types';
 import { StorageService } from './services/storage';
 import { calculateMetrics } from './services/bioimpedance';
-import { scaleService } from './services/bluetooth';
+import { BluetoothScaleService, scaleService } from './services/bluetooth';
 import { ScaleGauge } from './components/ScaleGauge';
+import { BleInspector } from './components/BleInspector';
 import { MetricsGrid } from './components/MetricsGrid';
 import { HistoryList } from './components/HistoryList';
 import { UserModal } from './components/UserModal';
@@ -26,6 +27,9 @@ export const App: React.FC = () => {
   const [reading, setReading] = useState<BluetoothReading>({ weightKg: 0, isStabilized: false });
   const [metrics, setMetrics] = useState<BodyMetrics | null>(null);
   const [records, setRecords] = useState<MeasurementRecord[]>(StorageService.getMeasurements(user.id));
+  const [diagnosticPackets, setDiagnosticPackets] = useState<BleDiagnosticPacket[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const isPassiveScanSupported = BluetoothScaleService.isPassiveScanSupported();
   
   const lastSavedTimestampRef = useRef<number>(0);
 
@@ -34,6 +38,10 @@ export const App: React.FC = () => {
 
     scaleService.onStatusChange((newStatus) => {
       setStatus(newStatus);
+    });
+
+    scaleService.onDiagnosticPacket((packet) => {
+      setDiagnosticPackets((prev) => [packet, ...prev].slice(0, 25));
     });
 
     scaleService.onReading((newReading) => {
@@ -65,19 +73,35 @@ export const App: React.FC = () => {
     };
   }, [user]);
 
+  const handleStartPassiveScan = async () => {
+    setErrorMessage(null);
+    try {
+      await scaleService.startPassiveScan();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Não foi possível iniciar o scanner BLE.';
+      setErrorMessage(msg);
+      console.warn('Scanner Passivo BLE cancelado ou com erro:', err);
+    }
+  };
+
   const handleConnect = async () => {
+    setErrorMessage(null);
     try {
       await scaleService.connect();
     } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Conexão Bluetooth cancelada ou com erro.';
+      setErrorMessage(msg);
       console.warn('Conexão Bluetooth cancelada ou com erro:', err);
     }
   };
 
   const handleDisconnect = () => {
+    setErrorMessage(null);
     scaleService.disconnect();
   };
 
   const handleSimulate = () => {
+    setErrorMessage(null);
     const target = user.targetWeightKg ? user.targetWeightKg + 0.8 : 73.2;
     scaleService.startSimulation(target);
   };
@@ -175,9 +199,17 @@ export const App: React.FC = () => {
               targetWeight={user.targetWeightKg}
               deviceName={reading.deviceName || scaleService.getDeviceName()}
               protocol={reading.protocol}
+              isPassiveScanSupported={isPassiveScanSupported}
+              errorMessage={errorMessage}
+              onStartPassiveScan={handleStartPassiveScan}
               onConnect={handleConnect}
               onDisconnect={handleDisconnect}
               onSimulate={handleSimulate}
+            />
+
+            <BleInspector
+              packets={diagnosticPackets}
+              onClear={() => setDiagnosticPackets([])}
             />
 
             <div className="pt-2">

@@ -1,4 +1,4 @@
-import { BluetoothReading, BluetoothStatus, UserProfile } from '../types';
+import { BleDiagnosticPacket, BluetoothReading, BluetoothStatus, UserProfile } from '../types';
 import {
   decodeScalePacket,
   decodeOkOkAdvertisement,
@@ -9,6 +9,36 @@ import {
 
 export type BluetoothConnectionMode = 'broadcast' | 'gatt' | 'simulation' | 'idle';
 
+export interface BluetoothLEScanHandle {
+  active: boolean;
+  stop: () => void;
+}
+
+export interface BluetoothAdvertisingEventLike extends Event {
+  device?: {
+    id?: string;
+    name?: string;
+  };
+  name?: string;
+  rssi?: number;
+  manufacturerData?: Map<number, DataView>;
+  serviceData?: Map<string | number, DataView>;
+}
+
+export const CHROME_EXPERIMENTAL_FLAG_URL =
+  'chrome://flags/#enable-experimental-web-platform-features';
+
+const dataViewToHex = (dataView: DataView): string => {
+  const bytes: string[] = [];
+  for (let i = 0; i < dataView.byteLength; i++) {
+    bytes.push(dataView.getUint8(i).toString(16).padStart(2, '0'));
+  }
+  return bytes.join(' ');
+};
+
+const formatCompanyIdHex = (companyId: number): string =>
+  `0x${(companyId & 0xFFFF).toString(16).toUpperCase().padStart(4, '0')}`;
+
 export class BluetoothScaleService {
   private device: BluetoothDevice | null = null;
   private server: BluetoothRemoteGATTServer | null = null;
@@ -18,18 +48,32 @@ export class BluetoothScaleService {
   private deviceName: string = '';
   private userProfile: UserProfile | null = null;
   private advertisementAbortController: AbortController | null = null;
+  private activeLEScan: BluetoothLEScanHandle | null = null;
+  private boundGlobalAdvertisementHandler: ((event: Event) => void) | null = null;
   private onStatusChangeCallback: ((status: BluetoothStatus) => void) | null = null;
   private onReadingCallback: ((reading: BluetoothReading) => void) | null = null;
+  private onDiagnosticCallback: ((packet: BleDiagnosticPacket) => void) | null = null;
   private simulationInterval: number | null = null;
+  private packetCounter = 0;
 
   public static isSupported(): boolean {
     return typeof navigator !== 'undefined' && 'bluetooth' in navigator && !!navigator.bluetooth;
+  }
+
+  public static isPassiveScanSupported(): boolean {
+    if (!BluetoothScaleService.isSupported()) return false;
+    return typeof navigator.bluetooth.requestLEScan === 'function';
   }
 
   public static isIOS(): boolean {
     if (typeof navigator === 'undefined') return false;
     return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  public static isAndroid(): boolean {
+    if (typeof navigator === 'undefined') return false;
+    return /Android/i.test(navigator.userAgent);
   }
 
   public setUserProfile(profile: UserProfile): void {
@@ -42,6 +86,10 @@ export class BluetoothScaleService {
 
   public onReading(callback: (reading: BluetoothReading) => void): void {
     this.onReadingCallback = callback;
+  }
+
+  public onDiagnosticPacket(callback: (packet: BleDiagnosticPacket) => void): void {
+    this.onDiagnosticCallback = callback;
   }
 
   private setStatus(newStatus: BluetoothStatus): void {
@@ -67,11 +115,184 @@ export class BluetoothScaleService {
     return this.deviceName;
   }
 
+  private emitDiagnostic(packet: Omit<BleDiagnosticPacket, 'id' | 'timestamp'>): void {
+    if (!this.onDiagnosticCallback) return;
+    this.packetCounter += 1;
+    this.onDiagnosticCallback({
+      ...packet,
+      id: `pkt-${Date.now()}-${this.packetCounter}`,
+      timestamp: new Date().toLocaleTimeString('pt-BR', { hour12: false })
+    });
+  }
+
+  /**
+   * Processa um evento `advertisementreceived` (usado tanto no Scanner Passivo quanto no watchAdvertisements)
+   */
+  public handleAdvertisementEvent(
+    event: BluetoothAdvertisingEventLike,
+    protocolLabel: 'broadcast-lescan' | 'broadcast-okok' = 'broadcast-lescan'
+  ): BluetoothReading | null {
+    const advName = event.device?.name || event.name || 'Sem nome (OEM)';
+    const rssi = typeof event.rssi === 'number' ? event.rssi : undefined;
+    let matchedReading: BluetoothReading | null = null;
+
+    if (event.manufacturerData && event.manufacturerData.size > 0) {
+      event.manufacturerData.forEach((dataView, companyId) => {
+        const companyIdHex = formatCompanyIdHex(companyId);
+        const rawHex = dataViewToHex(dataView);
+        const reading = decodeOkOkAdvertisement(companyId, dataView);
+
+        this.emitDiagnostic({
+          deviceName: advName,
+          rssi,
+          companyIdHex,
+          rawHex,
+          decodedWeightKg: reading && reading.weightKg > 0 ? reading.weightKg : undefined,
+          matchedProtocol: reading && reading.weightKg > 0 ? protocolLabel : undefined
+        });
+
+        if (reading && reading.weightKg > 0) {
+          matchedReading = reading;
+          this.connectionMode = 'broadcast';
+          this.deviceName =
+            event.device?.name || event.name || `Balança OKOK (${companyIdHex})`;
+          this.setStatus(reading.isStabilized ? 'stabilized' : 'measuring');
+          if (this.onReadingCallback) {
+            this.onReadingCallback({
+              ...reading,
+              deviceName: this.deviceName,
+              protocol: protocolLabel
+            });
+          }
+        }
+      });
+    }
+
+    if (event.serviceData && event.serviceData.size > 0) {
+      event.serviceData.forEach((dataView, uuid) => {
+        const uuidStr = String(uuid);
+        const rawHex = dataViewToHex(dataView);
+        let decodedWeightKg: number | undefined;
+        let matchedProtocol: string | undefined;
+
+        // Suporte a broadcast de Weight Scale Service padrão (0x181D)
+        if (uuidStr.toLowerCase().includes('181d') && dataView.byteLength >= 3) {
+          const bytes: number[] = [];
+          for (let i = 0; i < dataView.byteLength; i++) {
+            bytes.push(dataView.getUint8(i));
+          }
+          const stdReading = decodeScalePacket(bytes);
+          if (stdReading.weightKg > 0) {
+            decodedWeightKg = stdReading.weightKg;
+            matchedProtocol = 'broadcast-sig-181d';
+            matchedReading = stdReading;
+            this.connectionMode = 'broadcast';
+            this.deviceName = event.device?.name || event.name || 'Balança BLE (0x181D)';
+            this.setStatus(stdReading.isStabilized ? 'stabilized' : 'measuring');
+            if (this.onReadingCallback) {
+              this.onReadingCallback({
+                ...stdReading,
+                deviceName: this.deviceName,
+                protocol: 'broadcast-sig-181d'
+              });
+            }
+          }
+        }
+
+        this.emitDiagnostic({
+          deviceName: advName,
+          rssi,
+          serviceUuid: uuidStr,
+          rawHex,
+          decodedWeightKg,
+          matchedProtocol
+        });
+      });
+    }
+
+    return matchedReading;
+  }
+
+  /**
+   * Scanner Passivo BLE (Web Bluetooth Scanning API)
+   * Necessário para balanças OKOK / Chipsea que transmitem pacotes não-conectáveis (ADV_NONCONN_IND)
+   * e por isso nunca aparecem no seletor padrão navigator.bluetooth.requestDevice().
+   */
+  public async startPassiveScan(): Promise<void> {
+    if (!BluetoothScaleService.isSupported()) {
+      this.setStatus('unsupported');
+      throw new Error('Web Bluetooth não é suportado neste navegador.');
+    }
+
+    if (!BluetoothScaleService.isPassiveScanSupported()) {
+      this.setStatus('error');
+      throw new Error(
+        `Scanner Passivo BLE indisponível. Ative a flag ${CHROME_EXPERIMENTAL_FLAG_URL} no Chrome e reinicie o navegador.`
+      );
+    }
+
+    this.stopSimulation();
+    this.stopPassiveScan();
+
+    try {
+      this.setStatus('scanning');
+      const bt = navigator.bluetooth;
+
+      const handler = (event: Event) => {
+        this.handleAdvertisementEvent(
+          event as BluetoothAdvertisingEventLike,
+          'broadcast-lescan'
+        );
+      };
+
+      this.boundGlobalAdvertisementHandler = handler;
+      bt.addEventListener('advertisementreceived', handler);
+
+      const scan = await bt.requestLEScan({
+        acceptAllAdvertisements: true,
+        keepRepeatedDevices: true
+      });
+
+      this.activeLEScan = scan;
+      this.connectionMode = 'broadcast';
+      this.deviceName = 'Escutando Broadcast BLE...';
+      this.setStatus('measuring');
+    } catch (err: unknown) {
+      this.stopPassiveScan();
+      this.setStatus('error');
+      throw err;
+    }
+  }
+
+  public stopPassiveScan(): void {
+    if (this.activeLEScan) {
+      try {
+        if (this.activeLEScan.active) {
+          this.activeLEScan.stop();
+        }
+      } catch {
+        // Ignora erro caso o scan já tenha sido encerrado pelo navegador
+      }
+      this.activeLEScan = null;
+    }
+
+    if (this.boundGlobalAdvertisementHandler && BluetoothScaleService.isSupported()) {
+      navigator.bluetooth.removeEventListener(
+        'advertisementreceived',
+        this.boundGlobalAdvertisementHandler
+      );
+      this.boundGlobalAdvertisementHandler = null;
+    }
+  }
+
   public async connect(): Promise<void> {
     if (!BluetoothScaleService.isSupported()) {
       this.setStatus('unsupported');
       throw new Error('Web Bluetooth não é suportado neste navegador. Se estiver no iOS, utilize o app Bluefy.');
     }
+
+    this.stopSimulation();
+    this.stopPassiveScan();
 
     try {
       this.setStatus('scanning');
@@ -146,25 +367,10 @@ export class BluetoothScaleService {
           watchingAdvertisements = true;
 
           device.addEventListener('advertisementreceived', (event: Event) => {
-            const advEvent = event as unknown as {
-              manufacturerData?: Map<number, DataView>;
-            };
-            if (advEvent.manufacturerData) {
-              advEvent.manufacturerData.forEach((dataView, companyId) => {
-                const reading = decodeOkOkAdvertisement(companyId, dataView);
-                if (reading && reading.weightKg > 0) {
-                  this.connectionMode = 'broadcast';
-                  this.setStatus(reading.isStabilized ? 'stabilized' : 'measuring');
-                  if (this.onReadingCallback) {
-                    this.onReadingCallback({
-                      ...reading,
-                      deviceName: this.deviceName,
-                      protocol: 'broadcast-okok'
-                    });
-                  }
-                }
-              });
-            }
+            this.handleAdvertisementEvent(
+              event as BluetoothAdvertisingEventLike,
+              'broadcast-okok'
+            );
           });
         } catch {
           watchingAdvertisements = false;
@@ -304,6 +510,14 @@ export class BluetoothScaleService {
     }
 
     const reading = decodeChipseaGattFrame(bytes);
+    this.emitDiagnostic({
+      deviceName: this.deviceName || 'GATT Chipsea',
+      serviceUuid: '0xFFF0/0xFFF1',
+      rawHex: dataViewToHex(dataView),
+      decodedWeightKg: reading && reading.weightKg > 0 ? reading.weightKg : undefined,
+      matchedProtocol: reading && reading.weightKg > 0 ? 'gatt-chipsea' : undefined
+    });
+
     if (reading && reading.weightKg > 0) {
       this.setStatus(reading.isStabilized ? 'stabilized' : 'measuring');
       if (this.onReadingCallback) {
@@ -325,6 +539,14 @@ export class BluetoothScaleService {
     }
 
     const reading = decodeScalePacket(bytes);
+    this.emitDiagnostic({
+      deviceName: this.deviceName || 'GATT Standard',
+      serviceUuid: '0x181D/0x181B',
+      rawHex: dataViewToHex(dataView),
+      decodedWeightKg: reading.weightKg > 0 ? reading.weightKg : undefined,
+      matchedProtocol: reading.weightKg > 0 ? 'gatt-standard' : undefined
+    });
+
     if (reading.weightKg > 0) {
       this.setStatus(reading.isStabilized ? 'stabilized' : 'measuring');
       if (this.onReadingCallback) {
@@ -339,6 +561,7 @@ export class BluetoothScaleService {
 
   public disconnect(): void {
     this.stopSimulation();
+    this.stopPassiveScan();
 
     if (this.advertisementAbortController) {
       this.advertisementAbortController.abort();
@@ -363,6 +586,7 @@ export class BluetoothScaleService {
    */
   public startSimulation(targetWeight = 72.4): void {
     this.stopSimulation();
+    this.stopPassiveScan();
     this.connectionMode = 'simulation';
     this.deviceName = 'Simulador de Balança';
     this.setStatus('measuring');
