@@ -105,7 +105,7 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
   const isIdle = status === 'disconnected' || status === 'error' || status === 'unsupported';
 
   return (
-    <div className="relative flex flex-col items-center justify-center p-5 sm:p-6 bg-slate-800/80 backdrop-blur-sm border border-slate-700/80 rounded-3xl shadow-2xl">
+    <div className="relative flex flex-col items-center justify-center p-5 sm:p-6 bg-slate-800 border border-slate-700/80 rounded-3xl shadow-md">
       {/* Top Status & Controls */}
       <div className="w-full flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center gap-2 flex-wrap">
