@@ -3,7 +3,9 @@ import {
   MeasurementRecord,
   BodyMetrics,
   MetricDetail,
-  ProfileSnapshot
+  ProfileSnapshot,
+  AppSettings,
+  HabitLogEntry
 } from '../types';
 import { calculateAge, calculateMetrics, classifyBodyType } from './bioimpedance';
 import { parseSpreadsheetInput, SpreadsheetCell } from './okokSpreadsheet';
@@ -12,7 +14,12 @@ const STORAGE_KEYS = {
   USERS: 'smart_scale_users',
   ACTIVE_USER_ID: 'smart_scale_active_user_id',
   MEASUREMENTS: 'smart_scale_measurements',
-  SETTINGS: 'smart_scale_settings'
+  SETTINGS: 'smart_scale_settings',
+  HABIT_LOGS: 'smart_scale_habit_logs'
+};
+
+const DEFAULT_SETTINGS: AppSettings = {
+  privacyMode: false
 };
 
 const MAX_MEASUREMENTS = 2000;
@@ -985,5 +992,60 @@ export const StorageService = {
     } catch {
       return false;
     }
+  },
+
+  getSettings(): AppSettings {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      if (!raw) return { ...DEFAULT_SETTINGS };
+      const parsed = JSON.parse(raw);
+      return {
+        privacyMode: Boolean(parsed?.privacyMode)
+      };
+    } catch {
+      return { ...DEFAULT_SETTINGS };
+    }
+  },
+
+  saveSettings(patch: Partial<AppSettings>): AppSettings {
+    const next: AppSettings = {
+      ...this.getSettings(),
+      ...patch
+    };
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(next));
+    return next;
+  },
+
+  getHabitLogs(userId?: string): HabitLogEntry[] {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.HABIT_LOGS);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      const entries = parsed.filter(
+        (entry): entry is HabitLogEntry =>
+          Boolean(
+            entry &&
+              typeof entry === 'object' &&
+              typeof entry.id === 'string' &&
+              typeof entry.userId === 'string' &&
+              typeof entry.type === 'string' &&
+              typeof entry.value === 'number' &&
+              typeof entry.timestamp === 'string'
+          )
+      );
+      return userId ? entries.filter((entry) => entry.userId === userId) : entries;
+    } catch {
+      return [];
+    }
+  },
+
+  saveHabitLog(entry: HabitLogEntry): void {
+    const entries = this.getHabitLogs();
+    entries.unshift(entry);
+    if (entries.length > MAX_MEASUREMENTS) {
+      entries.length = MAX_MEASUREMENTS;
+    }
+    localStorage.setItem(STORAGE_KEYS.HABIT_LOGS, JSON.stringify(entries));
   }
 };

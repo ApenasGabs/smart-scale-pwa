@@ -143,3 +143,17 @@ export interface BleDiagnosticPacket {
   decodedWeightKg?: number;
   matchedProtocol?: string;
 }
+
+export interface AppSettings {
+  privacyMode: boolean;
+}
+
+export type HabitLogType = 'water_ml' | 'waist_cm' | 'calories_kcal';
+
+export interface HabitLogEntry {
+  id: string;
+  userId: string;
+  type: HabitLogType;
+  value: number;
+  timestamp: string; // ISO string
+}
