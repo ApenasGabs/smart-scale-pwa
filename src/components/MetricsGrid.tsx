@@ -18,6 +18,7 @@ import {
 
 interface MetricsGridProps {
   metrics: BodyMetrics | null;
+  onOpenDetails?: () => void;
 }
 
 interface MetricCardItem {
@@ -30,7 +31,7 @@ interface MetricCardItem {
   ratingLabel: string;
 }
 
-export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
+export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics, onOpenDetails }) => {
   if (!metrics) {
     return (
       <div className="p-8 text-center text-slate-500 bg-slate-800/40 border border-slate-700/50 rounded-2xl">
@@ -242,23 +243,44 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {cards.map((c) => (
-          <div
-            key={c.id}
-            className="p-3.5 bg-slate-800/60 border border-slate-700/60 rounded-2xl flex flex-col justify-between hover:border-slate-600 transition-all"
-          >
-            <div className="flex items-center justify-between gap-1.5 mb-2">
-              <div className="p-1.5 bg-slate-700/50 rounded-lg shrink-0">{c.icon}</div>
-              {getRatingBadge(c.rating, c.ratingLabel)}
-            </div>
+        {cards.map((c) => {
+          const cardContent = (
+            <>
+              <div className="flex items-center justify-between gap-1.5 mb-2">
+                <div className="p-1.5 bg-slate-700/50 rounded-lg shrink-0">{c.icon}</div>
+                {getRatingBadge(c.rating, c.ratingLabel)}
+              </div>
 
-            <div>
-              <span className="text-[11px] font-medium text-slate-400">{c.label}</span>
-              <div className="text-xl font-bold text-white tracking-tight mt-0.5">{c.value}</div>
-              <p className="text-[10px] text-slate-400 mt-0.5 truncate">{c.subtitle}</p>
+              <div>
+                <span className="text-[11px] font-medium text-slate-400">{c.label}</span>
+                <div className="text-xl font-bold text-white tracking-tight mt-0.5">{c.value}</div>
+                <p className="text-[10px] text-slate-400 mt-0.5 truncate">{c.subtitle}</p>
+              </div>
+            </>
+          );
+
+          if (onOpenDetails) {
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={onOpenDetails}
+                className="p-3.5 bg-slate-800/60 border border-slate-700/60 rounded-2xl flex flex-col justify-between text-left hover:border-brand-500/50 hover:bg-slate-800/90 transition-all"
+              >
+                {cardContent}
+              </button>
+            );
+          }
+
+          return (
+            <div
+              key={c.id}
+              className="p-3.5 bg-slate-800/60 border border-slate-700/60 rounded-2xl flex flex-col justify-between hover:border-slate-600 transition-all"
+            >
+              {cardContent}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
