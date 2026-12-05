@@ -9,7 +9,9 @@ import {
 import {
   AppsScriptSyncProvider,
   SYNC_STORAGE_KEYS,
+  ServiceAccountSheetsProvider,
   SheetsSyncService,
+  extractSpreadsheetId,
   measurementToSheetRow,
   sheetRowToMeasurement,
   validateAppsScriptUrl
@@ -441,5 +443,158 @@ describe('SheetsSyncService', () => {
     expect(onSyncComplete).toHaveBeenCalledTimes(1);
 
     cleanup();
+  });
+});
+
+describe('extractSpreadsheetId', () => {
+  const SAMPLE_ID = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
+
+  it('extrai ID de URLs normais, /copy, /view e ID direto', () => {
+    expect(
+      extractSpreadsheetId(`https://docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit#gid=0`)
+    ).toEqual({
+      valid: true,
+      spreadsheetId: SAMPLE_ID,
+      normalizedUrl: `https://docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit`
+    });
+
+    expect(
+      extractSpreadsheetId(`https://docs.google.com/spreadsheets/d/${SAMPLE_ID}/copy`)
+    ).toMatchObject({
+      valid: true,
+      spreadsheetId: SAMPLE_ID
+    });
+
+    expect(extractSpreadsheetId(`  ${SAMPLE_ID}  `)).toMatchObject({
+      valid: true,
+      spreadsheetId: SAMPLE_ID
+    });
+  });
+
+  it('rejeita URLs inválidas, sem HTTPS ou de outros domínios', () => {
+    expect(extractSpreadsheetId('').valid).toBe(false);
+    expect(
+      extractSpreadsheetId(`http://docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit`).valid
+    ).toBe(false);
+    expect(
+      extractSpreadsheetId(`https://user:pass@docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit`)
+        .valid
+    ).toBe(false);
+    expect(
+      extractSpreadsheetId(`https://evil.com/spreadsheets/d/${SAMPLE_ID}/edit`).valid
+    ).toBe(false);
+    expect(extractSpreadsheetId('https://docs.google.com/document/d/1234567890').valid).toBe(
+      false
+    );
+  });
+});
+
+describe('ServiceAccountSheetsProvider', () => {
+  const SAMPLE_ID = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
+  const SAMPLE_URL = `https://docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit`;
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: new MemoryStorage(),
+      configurable: true
+    });
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { onLine: true },
+      configurable: true
+    });
+    StorageService.saveUsers([SAMPLE_USER]);
+    StorageService.setActiveUserId(SAMPLE_USER.id);
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
+  it('valida conexão via POST /api/sheets/validate', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          message: 'Planilha conectada.',
+          sheetNames: ['Medicoes', 'Perfil']
+        }),
+        { status: 200 }
+      )
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const provider = new ServiceAccountSheetsProvider(5000, '/api/sheets');
+    const cfg: SyncConfig = {
+      provider: 'service_account',
+      enabled: true,
+      spreadsheetUrl: SAMPLE_URL,
+      spreadsheetId: SAMPLE_ID,
+      webAppUrl: '',
+      autoSync: true
+    };
+
+    expect(provider.isConfigured(cfg)).toBe(true);
+    const res = await provider.testConnection(cfg);
+    expect(res.ok).toBe(true);
+    expect(res.sheetNames).toEqual(['Medicoes', 'Perfil']);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/sheets/validate',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ spreadsheetId: SAMPLE_ID })
+      })
+    );
+  });
+
+  it('executa syncNow completo com ServiceAccountSheetsProvider sem duplicar registros', async () => {
+    const localRec = makeRecord('rec-sa-1', '2026-12-05T08:00:00.000Z', 77.5, true);
+    StorageService.saveMeasurement(localRec);
+
+    const remoteDuplicate = measurementToSheetRow(localRec);
+    const remoteNew = measurementToSheetRow(
+      makeRecord('rec-sa-remote', '2026-12-05T10:30:00.000Z', 77.1, true)
+    );
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ ok: true, pushedMeasurements: 1, pushedProfiles: 1 }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            measurements: [remoteDuplicate, remoteNew],
+            profiles: []
+          }),
+          { status: 200 }
+        )
+      );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const service = new SheetsSyncService();
+    service.saveConfig({
+      provider: 'service_account',
+      enabled: true,
+      spreadsheetUrl: SAMPLE_URL,
+      webAppUrl: '',
+      autoSync: true
+    });
+    service.enqueueMeasurement(localRec);
+    service.enqueueProfile(SAMPLE_USER);
+
+    const result = await service.syncNow();
+    expect(result.pushedMeasurements).toBe(1);
+    expect(result.pulledMeasurements).toBe(1);
+    expect(result.skippedDuplicates).toBe(1);
+    expect(StorageService.getMeasurements().map((m) => m.id)).toEqual([
+      'rec-sa-remote',
+      'rec-sa-1'
+    ]);
   });
 });

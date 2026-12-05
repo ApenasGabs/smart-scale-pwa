@@ -34,11 +34,43 @@ const BASE_RETRY_DELAY_MS = 5_000;
 const MAX_RETRY_DELAY_MS = 15 * 60_000;
 
 export const DEFAULT_SYNC_CONFIG: SyncConfig = {
-  provider: 'apps_script',
+  provider: 'service_account',
   enabled: false,
+  spreadsheetUrl: '',
+  spreadsheetId: '',
   webAppUrl: '',
   secretToken: '',
   autoSync: true
+};
+
+export const getSheetsTemplateUrl = (): string => {
+  const envUrl = (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ?.VITE_SHEETS_TEMPLATE_URL;
+  return typeof envUrl === 'string' ? envUrl.trim() : '';
+};
+
+export const getSheetsServiceEmail = (): string => {
+  const envEmail = (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ?.VITE_SHEETS_SERVICE_EMAIL;
+  return typeof envEmail === 'string' ? envEmail.trim() : '';
+};
+
+export const resolveSheetsWorkerBaseUrl = (): string => {
+  const envBase = (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ?.VITE_SHEETS_WORKER_URL;
+  if (typeof envBase === 'string' && envBase.trim()) {
+    return envBase.trim().replace(/\/+$/, '');
+  }
+
+  if (typeof window !== 'undefined') {
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
+      .Capacitor;
+    if (window.location?.protocol === 'capacitor:' || cap?.isNativePlatform?.()) {
+      return 'https://scale.apenasgabs.dev/api/sheets';
+    }
+  }
+
+  return '/api/sheets';
 };
 
 export interface UrlValidationResult {
@@ -46,6 +78,71 @@ export interface UrlValidationResult {
   normalizedUrl?: string;
   error?: string;
 }
+
+export interface SpreadsheetExtractionResult {
+  valid: boolean;
+  spreadsheetId?: string;
+  normalizedUrl?: string;
+  error?: string;
+}
+
+const SPREADSHEET_ID_REGEX = /^[A-Za-z0-9-_]{20,80}$/;
+
+/**
+ * Extrai e valida o spreadsheetId a partir de uma URL normal do Google Sheets
+ * (ex: https://docs.google.com/spreadsheets/d/<ID>/edit...) ou do próprio ID.
+ */
+export const extractSpreadsheetId = (rawInput: string): SpreadsheetExtractionResult => {
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    return { valid: false, error: 'Cole a URL da sua planilha do Google Sheets.' };
+  }
+
+  if (SPREADSHEET_ID_REGEX.test(trimmed)) {
+    return {
+      valid: true,
+      spreadsheetId: trimmed,
+      normalizedUrl: `https://docs.google.com/spreadsheets/d/${trimmed}/edit`
+    };
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { valid: false, error: 'URL inválida. Cole o endereço completo do Google Sheets.' };
+  }
+
+  if (parsed.protocol !== 'https:') {
+    return { valid: false, error: 'A URL da planilha deve usar HTTPS.' };
+  }
+
+  if (parsed.username || parsed.password) {
+    return { valid: false, error: 'A URL não deve conter credenciais embutidas.' };
+  }
+
+  if (parsed.hostname.toLowerCase() !== 'docs.google.com') {
+    return {
+      valid: false,
+      error: 'Domínio não permitido. Use uma URL oficial de docs.google.com/spreadsheets.'
+    };
+  }
+
+  const match = parsed.pathname.match(/^\/spreadsheets\/d\/([A-Za-z0-9-_]{20,80})(?:\/|$)/);
+  if (!match) {
+    return {
+      valid: false,
+      error: 'Não foi possível localizar o ID da planilha na URL informada.'
+    };
+  }
+
+  const spreadsheetId = match[1];
+  return {
+    valid: true,
+    spreadsheetId,
+    normalizedUrl: `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`
+  };
+};
 
 /**
  * Valida estritamente URLs de Web App do Google Apps Script:
@@ -215,6 +312,152 @@ export class AppsScriptSyncProvider implements SyncProvider {
   }
 }
 
+interface WorkerSyncEnvelope {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  spreadsheetId?: string;
+  spreadsheetTitle?: string;
+  sheetNames?: string[];
+  templateVersion?: string;
+  pushedMeasurements?: number;
+  pushedProfiles?: number;
+  measurements?: RemoteSheetMeasurementRow[];
+  profiles?: RemoteSheetProfileRow[];
+}
+
+const postToSheetsWorker = async (
+  endpoint: 'validate' | 'sync',
+  body: Record<string, unknown>,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  baseUrl = resolveSheetsWorkerBaseUrl()
+): Promise<WorkerSyncEnvelope> => {
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(`${baseUrl}/${endpoint}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal
+    });
+
+    const rawText = await response.text();
+    let parsed: WorkerSyncEnvelope;
+    try {
+      parsed = JSON.parse(rawText) as WorkerSyncEnvelope;
+    } catch {
+      throw new Error(
+        `Resposta inválida do servidor de sincronização (HTTP ${response.status}).`
+      );
+    }
+
+    if (!response.ok || parsed.ok === false) {
+      throw new Error(
+        parsed.error || `Erro HTTP ${response.status} ao sincronizar com Google Sheets.`
+      );
+    }
+
+    return parsed;
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('Tempo limite excedido ao conectar com o servidor de sincronização.');
+    }
+    throw err instanceof Error
+      ? err
+      : new Error('Falha desconhecida ao comunicar com o servidor de sincronização.');
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+  }
+};
+
+export class ServiceAccountSheetsProvider implements SyncProvider {
+  readonly id = 'service_account' as const;
+  readonly name = 'Google Sheets (Planilha Padrão + Service Account)';
+
+  constructor(
+    private readonly timeoutMs = DEFAULT_TIMEOUT_MS,
+    private readonly baseUrl?: string
+  ) {}
+
+  private resolveSpreadsheetId(config: SyncConfig): string {
+    const extraction = extractSpreadsheetId(
+      config.spreadsheetUrl?.trim() || config.spreadsheetId?.trim() || ''
+    );
+    if (!extraction.valid || !extraction.spreadsheetId) {
+      throw new Error(extraction.error || 'URL ou ID da planilha Google Sheets inválido.');
+    }
+    return extraction.spreadsheetId;
+  }
+
+  isConfigured(config: SyncConfig): boolean {
+    const raw = config.spreadsheetUrl?.trim() || config.spreadsheetId?.trim() || '';
+    return Boolean(config.enabled && extractSpreadsheetId(raw).valid);
+  }
+
+  async testConnection(config: SyncConfig): Promise<SyncConnectionResult> {
+    const spreadsheetId = this.resolveSpreadsheetId(config);
+    const res = await postToSheetsWorker(
+      'validate',
+      { spreadsheetId },
+      this.timeoutMs,
+      this.baseUrl ?? resolveSheetsWorkerBaseUrl()
+    );
+    return {
+      ok: true,
+      message: res.message || 'Planilha conectada com sucesso.',
+      sheetNames: Array.isArray(res.sheetNames) ? res.sheetNames : undefined,
+      templateVersion: typeof res.templateVersion === 'string' ? res.templateVersion : undefined
+    };
+  }
+
+  async push(config: SyncConfig, payload: SyncPushPayload): Promise<SyncPushResult> {
+    if (payload.measurements.length === 0 && payload.profiles.length === 0) {
+      return { pushedMeasurements: 0, pushedProfiles: 0 };
+    }
+    const spreadsheetId = this.resolveSpreadsheetId(config);
+    const res = await postToSheetsWorker(
+      'sync',
+      {
+        action: 'push',
+        spreadsheetId,
+        measurements: payload.measurements,
+        profiles: payload.profiles
+      },
+      this.timeoutMs,
+      this.baseUrl ?? resolveSheetsWorkerBaseUrl()
+    );
+    return {
+      pushedMeasurements:
+        typeof res.pushedMeasurements === 'number'
+          ? res.pushedMeasurements
+          : payload.measurements.length,
+      pushedProfiles:
+        typeof res.pushedProfiles === 'number' ? res.pushedProfiles : payload.profiles.length
+    };
+  }
+
+  async pull(config: SyncConfig): Promise<SyncPullResult> {
+    const spreadsheetId = this.resolveSpreadsheetId(config);
+    const res = await postToSheetsWorker(
+      'sync',
+      {
+        action: 'pull',
+        spreadsheetId
+      },
+      this.timeoutMs,
+      this.baseUrl ?? resolveSheetsWorkerBaseUrl()
+    );
+    return {
+      measurements: Array.isArray(res.measurements) ? res.measurements : [],
+      profiles: Array.isArray(res.profiles) ? res.profiles : []
+    };
+  }
+}
+
 export const measurementToSheetRow = (record: MeasurementRecord): RemoteSheetMeasurementRow => {
   const okokFields = extractOkokCsvRow(record);
   return {
@@ -338,17 +581,28 @@ const isOnline = (): boolean =>
 type StatusListener = (status: SyncStatus) => void;
 
 export class SheetsSyncService {
-  private provider: SyncProvider;
+  private providerOverride: SyncProvider | null;
+  private readonly defaultProviders: Record<'service_account' | 'apps_script', SyncProvider> = {
+    service_account: new ServiceAccountSheetsProvider(),
+    apps_script: new AppsScriptSyncProvider()
+  };
   private statusListeners = new Set<StatusListener>();
   private inFlightSync: Promise<SyncRunResult> | null = null;
   private isSyncingFlag = false;
 
-  constructor(provider: SyncProvider = new AppsScriptSyncProvider()) {
-    this.provider = provider;
+  constructor(provider?: SyncProvider) {
+    this.providerOverride = provider ?? null;
   }
 
   setProvider(provider: SyncProvider): void {
-    this.provider = provider;
+    this.providerOverride = provider;
+  }
+
+  private resolveProvider(config: SyncConfig): SyncProvider {
+    if (this.providerOverride) return this.providerOverride;
+    return config.provider === 'apps_script'
+      ? this.defaultProviders.apps_script
+      : this.defaultProviders.service_account;
   }
 
   getConfig(): SyncConfig {
@@ -356,9 +610,15 @@ export class SheetsSyncService {
       const raw = localStorage.getItem(SYNC_STORAGE_KEYS.CONFIG);
       if (!raw) return { ...DEFAULT_SYNC_CONFIG };
       const parsed = JSON.parse(raw) as Partial<SyncConfig>;
+      const provider =
+        parsed.provider === 'apps_script' || parsed.provider === 'google_oauth'
+          ? parsed.provider
+          : 'service_account';
       return {
-        provider: parsed.provider === 'google_oauth' ? 'google_oauth' : 'apps_script',
+        provider,
         enabled: Boolean(parsed.enabled),
+        spreadsheetUrl: typeof parsed.spreadsheetUrl === 'string' ? parsed.spreadsheetUrl : '',
+        spreadsheetId: typeof parsed.spreadsheetId === 'string' ? parsed.spreadsheetId : '',
         webAppUrl: typeof parsed.webAppUrl === 'string' ? parsed.webAppUrl : '',
         secretToken: typeof parsed.secretToken === 'string' ? parsed.secretToken : '',
         autoSync: parsed.autoSync !== undefined ? Boolean(parsed.autoSync) : true,
@@ -371,13 +631,21 @@ export class SheetsSyncService {
   }
 
   saveConfig(next: SyncConfig): SyncConfig {
-    const validation = next.webAppUrl.trim()
+    const webAppValidation = next.webAppUrl.trim()
       ? validateAppsScriptUrl(next.webAppUrl)
       : { valid: false, normalizedUrl: '' };
 
+    const rawSheetInput = next.spreadsheetUrl?.trim() || next.spreadsheetId?.trim() || '';
+    const sheetExtraction = rawSheetInput
+      ? extractSpreadsheetId(rawSheetInput)
+      : { valid: false, spreadsheetId: '', normalizedUrl: '' };
+
     const sanitized: SyncConfig = {
       ...next,
-      webAppUrl: validation.normalizedUrl ?? next.webAppUrl.trim(),
+      spreadsheetUrl:
+        sheetExtraction.normalizedUrl ?? (next.spreadsheetUrl?.trim() || ''),
+      spreadsheetId: sheetExtraction.spreadsheetId ?? (next.spreadsheetId?.trim() || ''),
+      webAppUrl: webAppValidation.normalizedUrl ?? next.webAppUrl.trim(),
       secretToken: next.secretToken?.trim() ?? ''
     };
     localStorage.setItem(SYNC_STORAGE_KEYS.CONFIG, JSON.stringify(sanitized));
@@ -420,7 +688,7 @@ export class SheetsSyncService {
     const config = this.getConfig();
     const queue = this.getQueue();
 
-    if (!this.provider.isConfigured(config)) {
+    if (!this.resolveProvider(config).isConfigured(config)) {
       return {
         kind: 'unconfigured',
         pendingCount: queue.length,
@@ -519,7 +787,7 @@ export class SheetsSyncService {
 
   async testConnection(overrideConfig?: SyncConfig): Promise<SyncConnectionResult> {
     const config = overrideConfig ?? this.getConfig();
-    return this.provider.testConnection(config);
+    return this.resolveProvider(config).testConnection(config);
   }
 
   async flushQueue(options: { force?: boolean; nowMs?: number } = {}): Promise<{
@@ -531,7 +799,7 @@ export class SheetsSyncService {
   }> {
     const config = this.getConfig();
     const queue = this.getQueue();
-    if (!this.provider.isConfigured(config) || queue.length === 0) {
+    if (!this.resolveProvider(config).isConfigured(config) || queue.length === 0) {
       return {
         pushedMeasurements: 0,
         pushedProfiles: 0,
@@ -595,7 +863,7 @@ export class SheetsSyncService {
     }
 
     try {
-      const result = await this.provider.push(config, {
+      const result = await this.resolveProvider(config).push(config, {
         measurements: measurementsToPush,
         profiles: profilesToPush
       });
@@ -659,7 +927,7 @@ export class SheetsSyncService {
 
   private async executeSyncNow(options: { force?: boolean }): Promise<SyncRunResult> {
     const config = this.getConfig();
-    if (!this.provider.isConfigured(config)) {
+    if (!this.resolveProvider(config).isConfigured(config)) {
       throw new Error('Sincronização com Google Sheets não configurada ou desativada.');
     }
 
@@ -678,7 +946,8 @@ export class SheetsSyncService {
       let pushedMeasurements = queuedResult.pushedMeasurements;
       let pushedProfiles = queuedResult.pushedProfiles;
 
-      const pulled = await this.provider.pull(this.getConfig());
+      const activeConfig = this.getConfig();
+      const pulled = await this.resolveProvider(activeConfig).pull(activeConfig);
 
       // 1. Merge profiles remotos com deduplicação por id
       const pendingProfileIds = new Set(
@@ -760,7 +1029,8 @@ export class SheetsSyncService {
         .map(profileToSheetRow);
 
       if (missingMeasurements.length > 0 || missingProfiles.length > 0) {
-        const backfillRes = await this.provider.push(this.getConfig(), {
+        const latestConfig = this.getConfig();
+        const backfillRes = await this.resolveProvider(latestConfig).push(latestConfig, {
           measurements: missingMeasurements,
           profiles: missingProfiles
         });
@@ -799,7 +1069,7 @@ export class SheetsSyncService {
 
   private async flushIfAutoSyncEnabled(): Promise<void> {
     const config = this.getConfig();
-    if (!this.provider.isConfigured(config) || !config.autoSync) return;
+    if (!this.resolveProvider(config).isConfigured(config) || !config.autoSync) return;
     try {
       await this.flushQueue({ force: false });
       this.saveConfig({
@@ -830,7 +1100,7 @@ export class SheetsSyncService {
 
     const handleOnline = () => {
       const config = this.getConfig();
-      if (!this.provider.isConfigured(config) || !config.autoSync) return;
+      if (!this.resolveProvider(config).isConfigured(config) || !config.autoSync) return;
       if (this.getQueue().length === 0) return;
 
       void this.flushQueue({ force: true })
