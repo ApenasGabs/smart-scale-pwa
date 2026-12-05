@@ -144,16 +144,32 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const notesFeedbackTimerRef = useRef<number | null>(null);
 
   const [expandedMetrics, setExpandedMetrics] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    setNotesDraft(record.notes ?? '');
     setIsEditingNotes(false);
     setNotesSavedFeedback(false);
+    if (notesFeedbackTimerRef.current !== null) {
+      window.clearTimeout(notesFeedbackTimerRef.current);
+      notesFeedbackTimerRef.current = null;
+    }
     setPhotoError(null);
     setIsLightboxOpen(false);
+  }, [record.id]);
+
+  useEffect(() => {
+    setNotesDraft(record.notes ?? '');
   }, [record.id, record.notes]);
+
+  useEffect(() => {
+    return () => {
+      if (notesFeedbackTimerRef.current !== null) {
+        window.clearTimeout(notesFeedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -227,7 +243,13 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
     }
     setIsEditingNotes(false);
     setNotesSavedFeedback(true);
-    window.setTimeout(() => setNotesSavedFeedback(false), 2000);
+    if (notesFeedbackTimerRef.current !== null) {
+      window.clearTimeout(notesFeedbackTimerRef.current);
+    }
+    notesFeedbackTimerRef.current = window.setTimeout(() => {
+      setNotesSavedFeedback(false);
+      notesFeedbackTimerRef.current = null;
+    }, 2000);
   };
 
   const handlePhotoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -817,7 +839,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                 <strong className="text-white">{snapshot.age} anos</strong>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/50">
-                <span className="text-[10px] text-slate-400 block flex items-center gap-1">
+                <span className="text-[10px] text-slate-400 flex items-center gap-1">
                   <Ruler className="w-3 h-3 text-brand-400" /> Altura
                 </span>
                 <strong className="text-white">{snapshot.heightCm} cm</strong>
