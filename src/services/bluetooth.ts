@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { BleClient, ScanResult } from '@capacitor-community/bluetooth-le';
 import { BleDiagnosticPacket, BluetoothReading, BluetoothStatus, UserProfile } from '../types';
 import {
   decodeScalePacket,
@@ -28,6 +30,63 @@ export interface BluetoothAdvertisingEventLike extends Event {
 export const CHROME_EXPERIMENTAL_FLAG_URL =
   'chrome://flags/#enable-experimental-web-platform-features';
 
+export const ANDROID_APK_RELEASES_URL =
+  'https://github.com/ApenasGabs/smart-scale-pwa/releases/latest';
+
+const parseCompanyIdKey = (key: string): number | null => {
+  const trimmed = key.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('0x') || trimmed.startsWith('0X')) {
+    const parsed = Number.parseInt(trimmed, 16);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  const asDecimal = Number(trimmed);
+  if (Number.isInteger(asDecimal) && asDecimal >= 0) {
+    return asDecimal;
+  }
+  const asHex = Number.parseInt(trimmed, 16);
+  return Number.isNaN(asHex) ? null : asHex;
+};
+
+const toDataView = (value: DataView | Uint8Array | ArrayBuffer): DataView => {
+  if (value instanceof DataView) return value;
+  if (value instanceof ArrayBuffer) return new DataView(value);
+  return new DataView(value.buffer, value.byteOffset, value.byteLength);
+};
+
+export const convertCapacitorScanResult = (result: ScanResult): BluetoothAdvertisingEventLike => {
+  const manufacturerData = new Map<number, DataView>();
+  if (result.manufacturerData) {
+    for (const [key, rawView] of Object.entries(result.manufacturerData)) {
+      const companyId = parseCompanyIdKey(key);
+      if (companyId !== null && rawView) {
+        manufacturerData.set(companyId, toDataView(rawView as DataView | Uint8Array | ArrayBuffer));
+      }
+    }
+  }
+
+  const serviceData = new Map<string | number, DataView>();
+  if (result.serviceData) {
+    for (const [uuid, rawView] of Object.entries(result.serviceData)) {
+      if (rawView) {
+        serviceData.set(uuid, toDataView(rawView as DataView | Uint8Array | ArrayBuffer));
+      }
+    }
+  }
+
+  const resolvedName = result.device?.name || result.localName;
+  return {
+    device: {
+      id: result.device?.deviceId,
+      name: resolvedName
+    },
+    name: resolvedName,
+    rssi: result.rssi,
+    manufacturerData: manufacturerData.size > 0 ? manufacturerData : undefined,
+    serviceData: serviceData.size > 0 ? serviceData : undefined
+  } as BluetoothAdvertisingEventLike;
+};
+
 const dataViewToHex = (dataView: DataView): string => {
   const bytes: string[] = [];
   for (let i = 0; i < dataView.byteLength; i++) {
@@ -49,6 +108,7 @@ export class BluetoothScaleService {
   private userProfile: UserProfile | null = null;
   private advertisementAbortController: AbortController | null = null;
   private activeLEScan: BluetoothLEScanHandle | null = null;
+  private nativeScanActive = false;
   private boundGlobalAdvertisementHandler: ((event: Event) => void) | null = null;
   private onStatusChangeCallback: ((status: BluetoothStatus) => void) | null = null;
   private onReadingCallback: ((reading: BluetoothReading) => void) | null = null;
@@ -56,11 +116,17 @@ export class BluetoothScaleService {
   private simulationInterval: number | null = null;
   private packetCounter = 0;
 
+  public static isNativePlatform(): boolean {
+    return Capacitor.isNativePlatform();
+  }
+
   public static isSupported(): boolean {
+    if (BluetoothScaleService.isNativePlatform()) return true;
     return typeof navigator !== 'undefined' && 'bluetooth' in navigator && !!navigator.bluetooth;
   }
 
   public static isPassiveScanSupported(): boolean {
+    if (BluetoothScaleService.isNativePlatform()) return true;
     if (!BluetoothScaleService.isSupported()) return false;
     return typeof navigator.bluetooth.requestLEScan === 'function';
   }
@@ -219,6 +285,32 @@ export class BluetoothScaleService {
    * e por isso nunca aparecem no seletor padrão navigator.bluetooth.requestDevice().
    */
   public async startPassiveScan(): Promise<void> {
+    if (BluetoothScaleService.isNativePlatform()) {
+      this.stopSimulation();
+      this.stopPassiveScan();
+
+      try {
+        this.setStatus('scanning');
+        await BleClient.initialize({ androidNeverForLocation: true });
+        await BleClient.requestLEScan({ allowDuplicates: true }, (result: ScanResult) => {
+          this.handleAdvertisementEvent(
+            convertCapacitorScanResult(result),
+            'broadcast-lescan'
+          );
+        });
+
+        this.nativeScanActive = true;
+        this.connectionMode = 'broadcast';
+        this.deviceName = 'Escutando Broadcast BLE (Android)...';
+        this.setStatus('measuring');
+        return;
+      } catch (err: unknown) {
+        this.stopPassiveScan();
+        this.setStatus('error');
+        throw err;
+      }
+    }
+
     if (!BluetoothScaleService.isSupported()) {
       this.setStatus('unsupported');
       throw new Error('Web Bluetooth não é suportado neste navegador.');
@@ -265,6 +357,13 @@ export class BluetoothScaleService {
   }
 
   public stopPassiveScan(): void {
+    if (this.nativeScanActive) {
+      this.nativeScanActive = false;
+      void BleClient.stopLEScan().catch(() => {
+        // Ignora erro caso o scan nativo já tenha sido encerrado
+      });
+    }
+
     if (this.activeLEScan) {
       try {
         if (this.activeLEScan.active) {
