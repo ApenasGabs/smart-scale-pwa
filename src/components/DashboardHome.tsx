@@ -6,8 +6,10 @@ import {
   BodyMetrics,
   HabitLogEntry,
   MeasurementRecord,
-  UserProfile
+  UserProfile,
+  WeightUnit
 } from '../types';
+import { formatWeight } from '../services/units';
 import { CHROME_EXPERIMENTAL_FLAG_URL } from '../services/bluetooth';
 import {
   classifyWeightByRuler,
@@ -59,6 +61,7 @@ interface DashboardHomeProps {
   isPassiveScanSupported: boolean;
   errorMessage: string | null;
   diagnosticPackets: BleDiagnosticPacket[];
+  weightUnit?: WeightUnit;
   onTogglePrivacy: () => void;
   onOpenHistory: () => void;
   onSelectRecord: (record: MeasurementRecord) => void;
@@ -82,6 +85,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   isPassiveScanSupported,
   errorMessage,
   diagnosticPackets,
+  weightUnit = 'kg',
   onTogglePrivacy,
   onOpenHistory,
   onSelectRecord,
@@ -165,7 +169,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       <section
         aria-label="Card principal da balança"
         data-testid="dashboard-main-card"
-        className="p-5 sm:p-6 bg-slate-900 border border-slate-800 rounded-3xl shadow-md space-y-5"
+        className="p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-md space-y-5"
       >
         {/* Cabeçalho do Card: Status + Olhinho Privacidade + Atalho História */}
         <div className="flex items-center justify-between gap-2">
@@ -226,11 +230,11 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             <div className="flex items-baseline gap-2.5">
               <span
                 data-testid="dashboard-weight-value"
-                className="text-4xl sm:text-5xl font-black tracking-tight text-white font-mono"
+                className="text-4xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white font-mono"
               >
                 {displayWeight !== null
-                  ? formatPrivacyWeight(displayWeight, privacyMode, 1)
-                  : '--.- kg'}
+                  ? formatPrivacyWeight(displayWeight, privacyMode, 1, weightUnit)
+                  : `--.- ${weightUnit}`}
               </span>
               {weightClass && (
                 <span
@@ -244,10 +248,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             </div>
 
             {latestRecord && (
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 IMC {latestRecord.metrics.bmi.value} • Gordura{' '}
                 {latestRecord.metrics.bodyFatPercentage.value}% • Massa muscular{' '}
-                {latestRecord.metrics.muscleMassKg.value} kg
+                {formatWeight(latestRecord.metrics.muscleMassKg.value, weightUnit)}
               </p>
             )}
           </div>
@@ -299,13 +303,13 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div
             data-testid="comparison-previous"
-            className="p-3 rounded-2xl bg-slate-800/70 border border-slate-800 flex items-center justify-between gap-2"
+            className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2"
           >
             <div>
-              <p className="text-[11px] text-slate-400">Comparado com a última vez</p>
-              <p className="text-sm font-bold text-white font-mono mt-0.5">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Comparado com a última vez</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white font-mono mt-0.5">
                 {comparisons?.previous
-                  ? formatPrivacyDelta(comparisons.previous.weightDeltaKg, privacyMode)
+                  ? formatPrivacyDelta(comparisons.previous.weightDeltaKg, privacyMode, weightUnit)
                   : 'Primeira medição'}
               </p>
             </div>
@@ -332,26 +336,27 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
 
           <div
             data-testid="comparison-best-30d"
-            className="p-3 rounded-2xl bg-slate-800/70 border border-slate-800 flex items-center justify-between gap-2"
+            className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2"
           >
             <div>
-              <p className="text-[11px] text-slate-400">Melhor em 30 dias</p>
-              <p className="text-sm font-bold text-white font-mono mt-0.5">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Melhor em 30 dias</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white font-mono mt-0.5">
                 {comparisons?.best30Days
                   ? formatPrivacyWeight(
                       comparisons.best30Days.bestRecord.metrics.weightKg,
                       privacyMode,
-                      1
+                      1,
+                      weightUnit
                     )
-                  : '--.- kg'}
+                  : `--.- ${weightUnit}`}
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-brand-500/15 border border-brand-500/30 text-[11px] font-bold text-brand-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-brand-500/15 border border-brand-500/30 text-[11px] font-bold text-brand-700 dark:text-brand-300">
               <Award className="w-3.5 h-3.5" />
               {comparisons?.best30Days?.isCurrentBest
                 ? 'Atual!'
                 : comparisons?.best30Days
-                  ? formatPrivacyDelta(comparisons.best30Days.weightDeltaFromBestKg, privacyMode)
+                  ? formatPrivacyDelta(comparisons.best30Days.weightDeltaFromBestKg, privacyMode, weightUnit)
                   : '30d'}
             </span>
           </div>
@@ -438,6 +443,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             isStabilized={reading.isStabilized}
             status={status}
             targetWeight={user.targetWeightKg}
+            weightUnit={weightUnit}
             deviceName={reading.deviceName || deviceName}
             protocol={reading.protocol}
             isPassiveScanSupported={isPassiveScanSupported}
@@ -455,25 +461,25 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         type="button"
         onClick={onOpenTrendChart}
         data-testid="weight-trend-card"
-        className="w-full p-5 bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-brand-500/40 rounded-3xl text-left transition-all space-y-3"
+        className="w-full p-5 bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/90 border border-slate-200 dark:border-slate-800 hover:border-brand-500/40 rounded-3xl text-left transition-all space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               Tendência de Peso
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                 30 dias
               </span>
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Toque para abrir o gráfico completo de evolução
             </p>
           </div>
 
           <div className="text-right shrink-0">
-            <span className="text-sm font-extrabold font-mono text-brand-300">
+            <span className="text-sm font-extrabold font-mono text-brand-600 dark:text-brand-300">
               {trendSummary.deltaValue !== null
-                ? formatPrivacyDelta(trendSummary.deltaValue, privacyMode)
+                ? formatPrivacyDelta(trendSummary.deltaValue, privacyMode, weightUnit)
                 : '--'}
             </span>
             <p className="text-[10px] text-slate-500">no período</p>
@@ -576,6 +582,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
           </div>
           <MetricsGrid
             metrics={metrics ?? latestRecord?.metrics ?? null}
+            weightUnit={weightUnit}
             onOpenDetails={latestRecord ? () => onSelectRecord(latestRecord) : undefined}
           />
         </div>

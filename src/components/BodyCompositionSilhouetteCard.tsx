@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
-import { Gender } from '../types';
+import { Gender, WeightUnit } from '../types';
+import { formatWeight } from '../services/units';
 import {
   BodyCompositionComponent,
   BodyCompositionComponentId,
@@ -13,6 +14,7 @@ interface BodyCompositionSilhouetteCardProps {
   componentsSumKg: number;
   components: BodyCompositionComponent[];
   gender: Gender;
+  weightUnit?: WeightUnit;
 }
 
 const COMPONENT_THEME: Record<
@@ -68,7 +70,8 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
   totalWeightKg,
   componentsSumKg,
   components,
-  gender
+  gender,
+  weightUnit = 'kg'
 }) => {
   const clipId = useId();
   const [activeId, setActiveId] = useState<BodyCompositionComponentId | null>(null);
@@ -113,8 +116,8 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
         </div>
 
         <div className="px-2.5 py-1 rounded-xl bg-slate-900/80 border border-slate-700/70 text-[11px] font-mono text-slate-200">
-          Peso ({totalWeightKg.toFixed(1)} kg) ≈{' '}
-          <span className="text-brand-300 font-bold">{componentsSumKg.toFixed(1)} kg</span>
+          Peso ({formatWeight(totalWeightKg, weightUnit)}) ≈{' '}
+          <span className="text-brand-300 font-bold">{formatWeight(componentsSumKg, weightUnit)}</span>
         </div>
       </div>
 
@@ -136,7 +139,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
                 style={{ backgroundColor: COMPONENT_THEME[comp.id].fillHex }}
               />
               <span className="text-slate-300 font-medium">{comp.label}</span>
-              <strong className="font-mono text-white">{comp.kg.toFixed(1)} kg</strong>
+              <strong className="font-mono text-white">{formatWeight(comp.kg, weightUnit)}</strong>
             </button>
             {idx < components.length - 1 && (
               <span className="text-slate-500 font-bold" aria-hidden="true">
@@ -179,7 +182,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
                     className="cursor-pointer"
                   >
                     <title>
-                      {item.label}: {item.kg.toFixed(1)} kg ({item.percentage.toFixed(1)}%)
+                      {item.label}: {formatWeight(item.kg, weightUnit)} ({item.percentage.toFixed(1)}%)
                     </title>
                     <rect
                       x="0"
@@ -275,7 +278,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="text-right font-mono">
                       <span className="text-xs font-extrabold text-white">
-                        {comp.kg.toFixed(1)} kg
+                        {formatWeight(comp.kg, weightUnit)}
                       </span>
                       <span className="text-[11px] text-slate-400 ml-1.5">
                         ({comp.percentage.toFixed(1)}%)

@@ -1,4 +1,5 @@
-import { MeasurementRecord } from '../types';
+import { MeasurementRecord, WeightUnit } from '../types';
+import { convertWeightFromKg, formatWeight } from './units';
 
 export type TrendMetricKey = 'weight' | 'bodyFat' | 'muscleMass';
 export type TrendPeriodKey = '7d' | '30d' | '90d' | 'all';
@@ -39,32 +40,39 @@ const PERIOD_DAYS: Record<Exclude<TrendPeriodKey, 'all'>, number> = {
 export const formatPrivacyWeight = (
   weightKg: number,
   privacyMode: boolean,
-  decimals = 1
+  decimals = 1,
+  weightUnit: WeightUnit = 'kg'
 ): string => {
-  if (privacyMode) return '***.** kg';
-  return `${weightKg.toFixed(decimals)} kg`;
+  return formatWeight(weightKg, weightUnit, { decimals, privacyMode });
 };
 
-export const formatPrivacyDelta = (deltaKg: number, privacyMode: boolean): string => {
-  if (privacyMode) return '***.** kg';
-  const sign = deltaKg > 0 ? '+' : '';
-  return `${sign}${deltaKg.toFixed(1)} kg`;
+export const formatPrivacyDelta = (
+  deltaKg: number,
+  privacyMode: boolean,
+  weightUnit: WeightUnit = 'kg'
+): string => {
+  return formatWeight(deltaKg, weightUnit, { decimals: 1, signed: true, privacyMode });
 };
 
-export const getMetricValue = (record: MeasurementRecord, metric: TrendMetricKey): number => {
+export const getMetricValue = (
+  record: MeasurementRecord,
+  metric: TrendMetricKey,
+  weightUnit: WeightUnit = 'kg'
+): number => {
   switch (metric) {
     case 'bodyFat':
       return record.metrics.bodyFatPercentage.value;
     case 'muscleMass':
-      return record.metrics.muscleMassKg.value;
+      return convertWeightFromKg(record.metrics.muscleMassKg.value, weightUnit);
     case 'weight':
     default:
-      return record.metrics.weightKg;
+      return convertWeightFromKg(record.metrics.weightKg, weightUnit);
   }
 };
 
 export const getMetricMeta = (
-  metric: TrendMetricKey
+  metric: TrendMetricKey,
+  weightUnit: WeightUnit = 'kg'
 ): { label: string; unit: string; decimals: number; strokeClass: string; fillHex: string } => {
   switch (metric) {
     case 'bodyFat':
@@ -78,7 +86,7 @@ export const getMetricMeta = (
     case 'muscleMass':
       return {
         label: 'Massa Muscular',
-        unit: 'kg',
+        unit: weightUnit,
         decimals: 1,
         strokeClass: 'text-emerald-400',
         fillHex: '#34d399'
@@ -87,7 +95,7 @@ export const getMetricMeta = (
     default:
       return {
         label: 'Peso',
-        unit: 'kg',
+        unit: weightUnit,
         decimals: 1,
         strokeClass: 'text-brand-400',
         fillHex: '#2dd4bf'
@@ -99,7 +107,8 @@ export const buildTrendSeries = (
   records: MeasurementRecord[],
   metric: TrendMetricKey,
   period: TrendPeriodKey,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  weightUnit: WeightUnit = 'kg'
 ): TrendPoint[] => {
   const refMs = referenceDate.getTime();
   const cutoffMs = period === 'all' ? -Infinity : refMs - PERIOD_DAYS[period] * DAY_MS;
@@ -121,7 +130,7 @@ export const buildTrendSeries = (
         id: record.id,
         timestamp: record.timestamp,
         ms,
-        value: Number(getMetricValue(record, metric).toFixed(1)),
+        value: Number(getMetricValue(record, metric, weightUnit).toFixed(1)),
         weightKg: Number(record.metrics.weightKg.toFixed(1)),
         bodyFatPercentage: Number(record.metrics.bodyFatPercentage.value.toFixed(1)),
         muscleMassKg: Number(record.metrics.muscleMassKg.value.toFixed(1)),

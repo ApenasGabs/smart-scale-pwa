@@ -1,5 +1,6 @@
 import React from 'react';
-import { BodyMetrics, HealthRating } from '../types';
+import { BodyMetrics, HealthRating, WeightUnit } from '../types';
+import { formatWeight } from '../services/units';
 import {
   Activity,
   Flame,
@@ -18,6 +19,7 @@ import {
 
 interface MetricsGridProps {
   metrics: BodyMetrics | null;
+  weightUnit?: WeightUnit;
   onOpenDetails?: () => void;
 }
 
@@ -31,7 +33,11 @@ interface MetricCardItem {
   ratingLabel: string;
 }
 
-export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics, onOpenDetails }) => {
+export const MetricsGrid: React.FC<MetricsGridProps> = ({
+  metrics,
+  weightUnit = 'kg',
+  onOpenDetails
+}) => {
   if (!metrics) {
     return (
       <div className="p-8 text-center text-slate-500 bg-slate-800/40 border border-slate-700/50 rounded-2xl">
@@ -107,7 +113,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics, onOpenDetails
       icon: <Flame className="w-4 h-4 text-amber-400" />,
       label: 'Gordura Corporal',
       value: `${metrics.bodyFatPercentage.value}%`,
-      subtitle: `${metrics.fatMassKg.value} kg de massa gorda`,
+      subtitle: `${formatWeight(metrics.fatMassKg.value, weightUnit)} de massa gorda`,
       rating: metrics.bodyFatPercentage.rating,
       ratingLabel: metrics.bodyFatPercentage.ratingLabel
     },
@@ -115,8 +121,8 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics, onOpenDetails
       id: 'muscle',
       icon: <Dumbbell className="w-4 h-4 text-emerald-400" />,
       label: 'Massa Muscular',
-      value: `${metrics.muscleMassKg.value} kg`,
-      subtitle: `Massa magra total: ${metrics.leanBodyMassKg.value} kg`,
+      value: formatWeight(metrics.muscleMassKg.value, weightUnit),
+      subtitle: `Massa magra total: ${formatWeight(metrics.leanBodyMassKg.value, weightUnit)}`,
       rating: metrics.muscleMassKg.rating,
       ratingLabel: metrics.muscleMassKg.ratingLabel
     },
@@ -125,7 +131,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics, onOpenDetails
       icon: <Percent className="w-4 h-4 text-emerald-300" />,
       label: 'Massa Muscular %',
       value: `${musclePercentageVal}%`,
-      subtitle: `${metrics.muscleMassKg.value} kg de tecido muscular`,
+      subtitle: `${formatWeight(metrics.muscleMassKg.value, weightUnit)} de tecido muscular`,
       rating: metrics.musclePercentage?.rating ?? metrics.muscleMassKg.rating,
       ratingLabel: metrics.musclePercentage?.ratingLabel ?? metrics.muscleMassKg.ratingLabel
     },
@@ -139,7 +145,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics, onOpenDetails
           : '--',
       subtitle:
         metrics.skeletalMuscleMassKg !== undefined
-          ? `${metrics.skeletalMuscleMassKg.value} kg esqueléticos`
+          ? `${formatWeight(metrics.skeletalMuscleMassKg.value, weightUnit)} esqueléticos`
           : 'Disponível em novas medições',
       rating: metrics.skeletalMusclePercentage?.rating ?? 'low',
       ratingLabel: metrics.skeletalMusclePercentage?.ratingLabel ?? 'Legado'
@@ -181,7 +187,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics, onOpenDetails
           : '--',
       subtitle:
         metrics.idealWeightKg !== undefined
-          ? `Peso ideal: ${metrics.idealWeightKg} kg`
+          ? `Peso ideal: ${formatWeight(metrics.idealWeightKg, weightUnit)}`
           : 'Desvio do peso padrão',
       rating: metrics.obesityPercentage?.rating ?? 'low',
       ratingLabel: metrics.obesityPercentage?.ratingLabel ?? 'Legado'
@@ -190,10 +196,13 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics, onOpenDetails
       id: 'goal_delta',
       icon: <Target className="w-4 h-4 text-brand-400" />,
       label: 'Objetivo / Delta',
-      value: hasTargetGoal ? `${goalDelta > 0 ? '+' : ''}${goalDelta} kg` : 'Sem meta',
-      subtitle: hasTargetGoal
-        ? `Meta configurada: ${metrics.targetWeightKg} kg`
-        : 'Defina sua meta no perfil',
+      value: hasTargetGoal
+        ? formatWeight(goalDelta, weightUnit, { signed: true })
+        : 'Sem meta',
+      subtitle:
+        hasTargetGoal && metrics.targetWeightKg !== undefined
+          ? `Meta configurada: ${formatWeight(metrics.targetWeightKg, weightUnit)}`
+          : 'Defina sua meta no perfil',
       rating: goalRating,
       ratingLabel: goalRatingLabel
     },
@@ -210,7 +219,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics, onOpenDetails
       id: 'bone',
       icon: <ShieldCheck className="w-4 h-4 text-slate-300" />,
       label: 'Massa Óssea',
-      value: `${metrics.boneMassKg.value} kg`,
+      value: formatWeight(metrics.boneMassKg.value, weightUnit),
       subtitle: 'Estrutura esquelética',
       rating: metrics.boneMassKg.rating,
       ratingLabel: metrics.boneMassKg.ratingLabel
@@ -238,7 +247,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics, onOpenDetails
           Proteína: <strong className="text-white">{metrics.proteinPercentage.value}%</strong>
         </span>
         <span className="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/70">
-          LBM: <strong className="text-white">{metrics.leanBodyMassKg.value} kg</strong>
+          LBM: <strong className="text-white">{formatWeight(metrics.leanBodyMassKg.value, weightUnit)}</strong>
         </span>
       </div>
 

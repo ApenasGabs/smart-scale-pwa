@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { MeasurementRecord, UserProfile } from '../types';
+import { MeasurementRecord, UserProfile, WeightUnit } from '../types';
 import { calculateAge, calculateMetrics } from '../services/bioimpedance';
+import { convertWeightFromKg, convertWeightToKg, formatWeight } from '../services/units';
 import { Scale, X } from 'lucide-react';
 
 interface ManualWeightModalProps {
   isOpen: boolean;
   user: UserProfile;
   defaultWeightKg?: number;
+  weightUnit?: WeightUnit;
   onClose: () => void;
   onSaveRecord: (record: MeasurementRecord) => void;
 }
@@ -22,12 +24,14 @@ export const ManualWeightModal: React.FC<ManualWeightModalProps> = ({
   isOpen,
   user,
   defaultWeightKg,
+  weightUnit = 'kg',
   onClose,
   onSaveRecord
 }) => {
-  const [weightInput, setWeightInput] = useState(
-    defaultWeightKg ? defaultWeightKg.toFixed(1) : '72.0'
-  );
+  const [weightInput, setWeightInput] = useState(() => {
+    const baseKg = defaultWeightKg ?? 72.0;
+    return convertWeightFromKg(baseKg, weightUnit).toFixed(1);
+  });
   const [impedanceInput, setImpedanceInput] = useState('');
   const [dateTimeInput, setDateTimeInput] = useState(() => toLocalDatetimeInput(new Date()));
   const [notes, setNotes] = useState('');
@@ -38,8 +42,11 @@ export const ManualWeightModal: React.FC<ManualWeightModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const parsedWeight = Number(weightInput.replace(',', '.'));
-    if (!Number.isFinite(parsedWeight) || parsedWeight < 10 || parsedWeight > 350) {
-      setError('Informe um peso válido entre 10 kg e 350 kg.');
+    const weightKg = Number(convertWeightToKg(parsedWeight, weightUnit).toFixed(1));
+    if (!Number.isFinite(parsedWeight) || weightKg < 10 || weightKg > 350) {
+      setError(
+        `Informe um peso válido entre ${formatWeight(10, weightUnit, { decimals: 0 })} e ${formatWeight(350, weightUnit, { decimals: 0 })}.`
+      );
       return;
     }
 
@@ -56,7 +63,7 @@ export const ManualWeightModal: React.FC<ManualWeightModalProps> = ({
 
     const measurementDate = dateTimeInput ? new Date(dateTimeInput) : new Date();
     const validDate = Number.isNaN(measurementDate.getTime()) ? new Date() : measurementDate;
-    const calculated = calculateMetrics(parsedWeight, parsedImpedance, user, validDate);
+    const calculated = calculateMetrics(weightKg, parsedImpedance, user, validDate);
 
     const record: MeasurementRecord = {
       id: `manual-${Date.now()}`,
@@ -124,14 +131,14 @@ export const ManualWeightModal: React.FC<ManualWeightModalProps> = ({
         <div className="space-y-3">
           <div>
             <label htmlFor="manual-weight-kg" className="block text-xs font-semibold text-slate-300 mb-1">
-              Peso (kg) *
+              Peso ({weightUnit}) *
             </label>
             <input
               id="manual-weight-kg"
               type="number"
               step="0.1"
-              min="10"
-              max="350"
+              min={convertWeightFromKg(10, weightUnit).toFixed(0)}
+              max={convertWeightFromKg(350, weightUnit).toFixed(0)}
               required
               value={weightInput}
               onChange={(e) => setWeightInput(e.target.value)}
