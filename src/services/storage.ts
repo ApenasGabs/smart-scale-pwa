@@ -910,6 +910,13 @@ export const StorageService = {
     localStorage.setItem(STORAGE_KEYS.MEASUREMENTS, JSON.stringify(records));
   },
 
+  deleteMeasurements(ids: string[]): void {
+    if (ids.length === 0) return;
+    const idSet = new Set(ids);
+    const records = this.getMeasurements().filter(r => !idSet.has(r.id));
+    localStorage.setItem(STORAGE_KEYS.MEASUREMENTS, JSON.stringify(records));
+  },
+
   mergeMeasurements(newRecords: MeasurementRecord[]): MeasurementRecord[] {
     const existing = this.getMeasurements();
     const merged = [...existing, ...newRecords].sort(
