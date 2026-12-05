@@ -8,9 +8,12 @@ import {
   Database,
   Upload,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   CheckCircle2,
   AlertCircle,
+  Camera,
+  StickyNote,
   X,
   User
 } from 'lucide-react';
@@ -19,6 +22,7 @@ interface HistoryListProps {
   records: MeasurementRecord[];
   user?: UserProfile;
   onDelete: (id: string) => void;
+  onSelectRecord?: (record: MeasurementRecord) => void;
   onImportComplete?: (result: OkokImportResult) => void;
 }
 
@@ -31,6 +35,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
   records,
   user,
   onDelete,
+  onSelectRecord,
   onImportComplete
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -229,8 +234,14 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                 <div className="p-3.5 flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    onClick={() => toggleExpand(r.id)}
-                    aria-expanded={isExpanded}
+                    onClick={() => {
+                      if (onSelectRecord) {
+                        onSelectRecord(r);
+                      } else {
+                        toggleExpand(r.id);
+                      }
+                    }}
+                    aria-expanded={onSelectRecord ? undefined : isExpanded}
                     className="flex-1 flex items-center gap-3 text-left min-w-0"
                   >
                     <div className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-700 flex flex-col items-center justify-center shrink-0">
@@ -248,6 +259,22 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                         {m.bodyType && (
                           <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-brand-500/10 text-brand-300 border border-brand-500/20">
                             {m.bodyType.label}
+                          </span>
+                        )}
+                        {r.notes && (
+                          <span
+                            title="Medição com notas"
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] rounded bg-slate-900 text-slate-300 border border-slate-700"
+                          >
+                            <StickyNote className="w-2.5 h-2.5 text-brand-400" />
+                          </span>
+                        )}
+                        {r.hasPhoto && (
+                          <span
+                            title="Medição com foto local"
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] rounded bg-slate-900 text-slate-300 border border-slate-700"
+                          >
+                            <Camera className="w-2.5 h-2.5 text-emerald-400" />
                           </span>
                         )}
                       </div>
@@ -281,7 +308,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                     </div>
 
                     <span className="p-1.5 text-slate-400 hover:text-white rounded-lg shrink-0">
-                      {isExpanded ? (
+                      {onSelectRecord ? (
+                        <ChevronRight className="w-4 h-4" />
+                      ) : isExpanded ? (
                         <ChevronUp className="w-4 h-4" />
                       ) : (
                         <ChevronDown className="w-4 h-4" />

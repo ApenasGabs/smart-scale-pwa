@@ -108,6 +108,7 @@ export interface MeasurementRecord {
   metrics: BodyMetrics;
   isStabilized: boolean;
   notes?: string;
+  hasPhoto?: boolean;
   profileSnapshot?: ProfileSnapshot;
 }
 
