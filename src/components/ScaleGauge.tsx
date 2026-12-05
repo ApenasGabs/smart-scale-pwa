@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { BluetoothStatus } from '../types';
+import { BluetoothStatus, WeightUnit } from '../types';
+import { formatWeight, formatWeightValue } from '../services/units';
 import { CHROME_EXPERIMENTAL_FLAG_URL } from '../services/bluetooth';
 import {
   Bluetooth,
@@ -17,6 +18,7 @@ interface ScaleGaugeProps {
   isStabilized: boolean;
   status: BluetoothStatus;
   targetWeight?: number;
+  weightUnit?: WeightUnit;
   deviceName?: string;
   protocol?: string;
   isPassiveScanSupported: boolean;
@@ -32,6 +34,7 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
   isStabilized,
   status,
   targetWeight,
+  weightUnit = 'kg',
   deviceName,
   protocol,
   isPassiveScanSupported,
@@ -230,16 +233,16 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
           </span>
           <div className="flex items-baseline">
             <span className="text-5xl font-black tracking-tight text-white font-mono">
-              {weight > 0 ? weight.toFixed(1) : '--.-'}
+              {weight > 0 ? formatWeightValue(weight, weightUnit, 1) : '--.-'}
             </span>
-            <span className="text-xl font-bold text-brand-400 ml-1.5">kg</span>
+            <span className="text-xl font-bold text-brand-400 ml-1.5">{weightUnit}</span>
           </div>
 
-          {deltaTarget !== null && weight > 0 && (
+          {deltaTarget !== null && targetWeight !== undefined && weight > 0 && (
             <div className="flex items-center gap-1 mt-2 text-xs font-medium text-slate-400">
               <Target className="w-3.5 h-3.5 text-brand-400" />
               <span>
-                {deltaTarget > 0 ? `+${deltaTarget}` : deltaTarget} kg da meta ({targetWeight} kg)
+                {formatWeight(deltaTarget, weightUnit, { signed: true })} da meta ({formatWeight(targetWeight, weightUnit)})
               </span>
             </div>
           )}

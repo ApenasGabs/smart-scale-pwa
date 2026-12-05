@@ -2,6 +2,21 @@ export type Gender = 'male' | 'female';
 
 export type ActivityLevel = 'sedentary' | 'moderate' | 'active' | 'athlete';
 
+export type WeightUnit = 'kg' | 'lb' | 'st';
+
+export type HeightUnit = 'cm' | 'ft';
+
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+export interface ReminderPreferences {
+  weighInEnabled: boolean;
+  weighInTime: string; // HH:mm
+  hydrationEnabled: boolean;
+  hydrationIntervalHours: number;
+  hydrationStartTime: string; // HH:mm
+  hydrationEndTime: string; // HH:mm
+}
+
 export interface UserProfile {
   id: string;
   name: string;
@@ -10,6 +25,8 @@ export interface UserProfile {
   birthDate: string; // YYYY-MM-DD
   activityLevel: ActivityLevel;
   targetWeightKg?: number;
+  avatarColor?: string;
+  avatarEmoji?: string;
   createdAt: string;
 }
 
@@ -146,6 +163,10 @@ export interface BleDiagnosticPacket {
 
 export interface AppSettings {
   privacyMode: boolean;
+  weightUnit: WeightUnit;
+  heightUnit: HeightUnit;
+  themeMode: ThemeMode;
+  reminders: ReminderPreferences;
 }
 
 export type HabitLogType = 'water_ml' | 'waist_cm' | 'calories_kcal';

@@ -5,7 +5,11 @@ import {
   MetricDetail,
   ProfileSnapshot,
   AppSettings,
-  HabitLogEntry
+  HabitLogEntry,
+  WeightUnit,
+  HeightUnit,
+  ThemeMode,
+  ReminderPreferences
 } from '../types';
 import { calculateAge, calculateMetrics, classifyBodyType } from './bioimpedance';
 import { parseSpreadsheetInput, SpreadsheetCell } from './okokSpreadsheet';
@@ -18,9 +22,31 @@ const STORAGE_KEYS = {
   HABIT_LOGS: 'smart_scale_habit_logs'
 };
 
-const DEFAULT_SETTINGS: AppSettings = {
-  privacyMode: false
+const DEFAULT_REMINDERS: ReminderPreferences = {
+  weighInEnabled: false,
+  weighInTime: '07:30',
+  hydrationEnabled: false,
+  hydrationIntervalHours: 2,
+  hydrationStartTime: '08:00',
+  hydrationEndTime: '21:00'
 };
+
+const DEFAULT_SETTINGS: AppSettings = {
+  privacyMode: false,
+  weightUnit: 'kg',
+  heightUnit: 'cm',
+  themeMode: 'dark',
+  reminders: { ...DEFAULT_REMINDERS }
+};
+
+const isWeightUnit = (val: unknown): val is WeightUnit =>
+  val === 'kg' || val === 'lb' || val === 'st';
+
+const isHeightUnit = (val: unknown): val is HeightUnit =>
+  val === 'cm' || val === 'ft';
+
+const isThemeMode = (val: unknown): val is ThemeMode =>
+  val === 'light' || val === 'dark' || val === 'system';
 
 const MAX_MEASUREMENTS = 2000;
 
@@ -796,6 +822,8 @@ export const StorageService = {
           birthDate: u.birthDate || '1995-06-15',
           activityLevel: u.activityLevel || 'moderate',
           targetWeightKg: typeof u.targetWeightKg === 'number' ? u.targetWeightKg : undefined,
+          avatarColor: typeof u.avatarColor === 'string' ? u.avatarColor : undefined,
+          avatarEmoji: typeof u.avatarEmoji === 'string' ? u.avatarEmoji : undefined,
           createdAt: u.createdAt || new Date().toISOString()
         }));
     } catch {
@@ -835,6 +863,18 @@ export const StorageService = {
       users.push(user);
     }
     this.saveUsers(users);
+  },
+
+  deleteUser(userId: string): UserProfile[] {
+    const users = this.getUsers();
+    if (users.length <= 1) return users;
+    const remaining = users.filter((u) => u.id !== userId);
+    if (remaining.length === 0) return users;
+    this.saveUsers(remaining);
+    if (this.getActiveUserId() === userId) {
+      this.setActiveUserId(remaining[0].id);
+    }
+    return remaining;
   },
 
   getMeasurements(userId?: string): MeasurementRecord[] {
@@ -1060,20 +1100,56 @@ export const StorageService = {
   getSettings(): AppSettings {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-      if (!raw) return { ...DEFAULT_SETTINGS };
+      if (!raw) {
+        return {
+          ...DEFAULT_SETTINGS,
+          reminders: { ...DEFAULT_REMINDERS }
+        };
+      }
       const parsed = JSON.parse(raw);
+      const rawRem = parsed?.reminders;
       return {
-        privacyMode: Boolean(parsed?.privacyMode)
+        privacyMode: Boolean(parsed?.privacyMode),
+        weightUnit: isWeightUnit(parsed?.weightUnit) ? parsed.weightUnit : DEFAULT_SETTINGS.weightUnit,
+        heightUnit: isHeightUnit(parsed?.heightUnit) ? parsed.heightUnit : DEFAULT_SETTINGS.heightUnit,
+        themeMode: isThemeMode(parsed?.themeMode) ? parsed.themeMode : DEFAULT_SETTINGS.themeMode,
+        reminders: {
+          weighInEnabled: Boolean(rawRem?.weighInEnabled),
+          weighInTime:
+            typeof rawRem?.weighInTime === 'string' && /^\d{2}:\d{2}$/.test(rawRem.weighInTime)
+              ? rawRem.weighInTime
+              : DEFAULT_REMINDERS.weighInTime,
+          hydrationEnabled: Boolean(rawRem?.hydrationEnabled),
+          hydrationIntervalHours:
+            typeof rawRem?.hydrationIntervalHours === 'number' && rawRem.hydrationIntervalHours >= 1
+              ? rawRem.hydrationIntervalHours
+              : DEFAULT_REMINDERS.hydrationIntervalHours,
+          hydrationStartTime:
+            typeof rawRem?.hydrationStartTime === 'string' && /^\d{2}:\d{2}$/.test(rawRem.hydrationStartTime)
+              ? rawRem.hydrationStartTime
+              : DEFAULT_REMINDERS.hydrationStartTime,
+          hydrationEndTime:
+            typeof rawRem?.hydrationEndTime === 'string' && /^\d{2}:\d{2}$/.test(rawRem.hydrationEndTime)
+              ? rawRem.hydrationEndTime
+              : DEFAULT_REMINDERS.hydrationEndTime
+        }
       };
     } catch {
-      return { ...DEFAULT_SETTINGS };
+      return {
+        ...DEFAULT_SETTINGS,
+        reminders: { ...DEFAULT_REMINDERS }
+      };
     }
   },
 
   saveSettings(patch: Partial<AppSettings>): AppSettings {
+    const current = this.getSettings();
     const next: AppSettings = {
-      ...this.getSettings(),
-      ...patch
+      ...current,
+      ...patch,
+      reminders: patch.reminders
+        ? { ...current.reminders, ...patch.reminders }
+        : current.reminders
     };
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(next));
     return next;

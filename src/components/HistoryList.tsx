@@ -1,5 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { MeasurementRecord, UserProfile } from '../types';
+import { HeightUnit, MeasurementRecord, UserProfile, WeightUnit } from '../types';
+import {
+  formatHeight,
+  formatWeight,
+  formatWeightValue
+} from '../services/units';
 import { OkokImportResult, StorageService } from '../services/storage';
 import {
   filterMeasurements,
@@ -34,6 +39,8 @@ import {
 interface HistoryListProps {
   records: MeasurementRecord[];
   user?: UserProfile;
+  weightUnit?: WeightUnit;
+  heightUnit?: HeightUnit;
   onDelete: (id: string) => void;
   onDeleteMany?: (ids: string[]) => void;
   onSelectRecord?: (record: MeasurementRecord) => void;
@@ -48,6 +55,8 @@ interface ImportBannerState {
 export const HistoryList: React.FC<HistoryListProps> = ({
   records,
   user,
+  weightUnit = 'kg',
+  heightUnit = 'cm',
   onDelete,
   onDeleteMany,
   onSelectRecord,
@@ -514,7 +523,10 @@ export const HistoryList: React.FC<HistoryListProps> = ({
         <div className="space-y-3" data-testid="monthly-accordions">
           {monthlyGroups.map((group, groupIndex) => {
             const isMonthOpen = openMonths[group.monthKey] ?? groupIndex === 0;
-            const weightDeltaStr = formatSignedDelta(group.weightDeltaKg, 'kg', 1);
+            const weightDeltaStr =
+              group.weightDeltaKg !== null
+                ? formatWeight(group.weightDeltaKg, weightUnit, { signed: true })
+                : '--';
             const fatDeltaStr = formatSignedDelta(group.bodyFatDeltaPct, '%', 1);
 
             return (
@@ -630,11 +642,11 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                               aria-expanded={!selectionMode && !onSelectRecord ? isExpanded : undefined}
                               className="flex-1 flex items-center gap-3 text-left min-w-0"
                             >
-                              <div className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-700 flex flex-col items-center justify-center shrink-0">
+                              <div className="w-14 h-12 rounded-xl bg-slate-900 border border-slate-700 flex flex-col items-center justify-center shrink-0">
                                 <span className="text-sm font-bold text-white font-mono leading-none">
-                                  {m.weightKg.toFixed(1)}
+                                  {formatWeightValue(m.weightKg, weightUnit, 1)}
                                 </span>
-                                <span className="text-[10px] text-brand-400 font-medium">kg</span>
+                                <span className="text-[10px] text-brand-400 font-medium">{weightUnit}</span>
                               </div>
 
                               <div className="min-w-0 flex-1">
@@ -675,7 +687,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                   <span>
                                     Músculo:{' '}
                                     <strong className="text-slate-200">
-                                      {m.muscleMassKg.value}kg
+                                      {formatWeight(m.muscleMassKg.value, weightUnit)}
                                     </strong>
                                   </span>
                                   <span>•</span>
@@ -688,10 +700,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                       <span className="hidden sm:inline">
                                         Meta:{' '}
                                         <strong className="text-slate-200">
-                                          {m.weightGoalDeltaKg > 0
-                                            ? `+${m.weightGoalDeltaKg}`
-                                            : m.weightGoalDeltaKg}
-                                          kg
+                                          {formatWeight(m.weightGoalDeltaKg, weightUnit, { signed: true })}
                                         </strong>
                                       </span>
                                     </>
@@ -741,7 +750,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                     </div>
                                     <div>
                                       <span className="text-slate-400 block text-[10px]">Altura</span>
-                                      <strong>{r.profileSnapshot.heightCm} cm</strong>
+                                      <strong>{formatHeight(r.profileSnapshot.heightCm, heightUnit)}</strong>
                                     </div>
                                     <div>
                                       <span className="text-slate-400 block text-[10px]">Sexo</span>
@@ -757,7 +766,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                       </span>
                                       <strong>
                                         {r.profileSnapshot.targetWeightKg !== undefined
-                                          ? `${r.profileSnapshot.targetWeightKg} kg`
+                                          ? formatWeight(r.profileSnapshot.targetWeightKg, weightUnit)
                                           : 'Não definido'}
                                       </strong>
                                     </div>
@@ -905,6 +914,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
           recordA={selectedRecords[0]}
           recordB={selectedRecords[1]}
           user={user}
+          weightUnit={weightUnit}
           onClose={() => setIsComparisonOpen(false)}
         />
       )}

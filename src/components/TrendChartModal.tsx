@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { MeasurementRecord } from '../types';
+import { MeasurementRecord, WeightUnit } from '../types';
+import { formatWeight } from '../services/units';
 import {
   buildSparklineGeometry,
   buildTrendSeries,
   computeTrendSummary,
-  formatPrivacyDelta,
-  formatPrivacyWeight,
   getMetricMeta,
   TrendMetricKey,
   TrendPeriodKey
@@ -16,6 +15,7 @@ interface TrendChartModalProps {
   isOpen: boolean;
   records: MeasurementRecord[];
   privacyMode: boolean;
+  weightUnit?: WeightUnit;
   onClose: () => void;
 }
 
@@ -36,14 +36,18 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
   isOpen,
   records,
   privacyMode,
+  weightUnit = 'kg',
   onClose
 }) => {
   const [metric, setMetric] = useState<TrendMetricKey>('weight');
   const [period, setPeriod] = useState<TrendPeriodKey>('30d');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
-  const meta = getMetricMeta(metric);
-  const points = useMemo(() => buildTrendSeries(records, metric, period), [records, metric, period]);
+  const meta = getMetricMeta(metric, weightUnit);
+  const points = useMemo(
+    () => buildTrendSeries(records, metric, period, new Date(), weightUnit),
+    [records, metric, period, weightUnit]
+  );
   const summary = useMemo(() => computeTrendSummary(points), [points]);
   const chart = useMemo(
     () =>
@@ -69,13 +73,13 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
 
   const formatMetricValue = (val: number | null): string => {
     if (val === null) return '--';
-    if (maskWeight) return formatPrivacyWeight(val, true, 1);
+    if (maskWeight) return formatWeight(0, weightUnit, { privacyMode: true });
     return `${val.toFixed(meta.decimals)} ${meta.unit}`;
   };
 
   const formatMetricDelta = (val: number | null): string => {
     if (val === null) return '--';
-    if (maskWeight) return formatPrivacyDelta(val, true);
+    if (maskWeight) return formatWeight(0, weightUnit, { privacyMode: true });
     const sign = val > 0 ? '+' : '';
     return `${sign}${val.toFixed(meta.decimals)} ${meta.unit}`;
   };

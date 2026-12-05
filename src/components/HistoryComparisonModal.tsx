@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
-import { MeasurementRecord, UserProfile } from '../types';
+import { MeasurementRecord, UserProfile, WeightUnit } from '../types';
+import { formatWeight } from '../services/units';
 import { buildSideBySideComparison } from '../services/historyAnalytics';
 import { ArrowRight, GitCompare, X } from 'lucide-react';
 
@@ -7,6 +8,7 @@ interface HistoryComparisonModalProps {
   recordA: MeasurementRecord;
   recordB: MeasurementRecord;
   user?: UserProfile;
+  weightUnit?: WeightUnit;
   onClose: () => void;
 }
 
@@ -26,6 +28,7 @@ export const HistoryComparisonModal: React.FC<HistoryComparisonModalProps> = ({
   recordA,
   recordB,
   user,
+  weightUnit = 'kg',
   onClose
 }) => {
   const comparison = useMemo(
@@ -87,7 +90,7 @@ export const HistoryComparisonModal: React.FC<HistoryComparisonModalProps> = ({
               {formatShortDateTime(older.timestamp)}
             </span>
             <span className="text-sm font-bold text-white font-mono">
-              {older.metrics.weightKg.toFixed(1)} kg
+              {formatWeight(older.metrics.weightKg, weightUnit)}
             </span>
           </div>
 
@@ -101,7 +104,7 @@ export const HistoryComparisonModal: React.FC<HistoryComparisonModalProps> = ({
               {formatShortDateTime(newer.timestamp)}
             </span>
             <span className="text-sm font-bold text-white font-mono">
-              {newer.metrics.weightKg.toFixed(1)} kg
+              {formatWeight(newer.metrics.weightKg, weightUnit)}
             </span>
           </div>
         </div>

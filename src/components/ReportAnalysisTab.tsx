@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { MeasurementRecord, UserProfile } from '../types';
+import { MeasurementRecord, UserProfile, WeightUnit } from '../types';
 import { buildReportAnalysis } from '../services/measurementAnalysis';
 import { BodyCompositionSilhouetteCard } from './BodyCompositionSilhouetteCard';
 import { BodyTypeMatrixCard } from './BodyTypeMatrixCard';
@@ -8,9 +8,14 @@ import { WeightControlAdviceCard } from './WeightControlAdviceCard';
 interface ReportAnalysisTabProps {
   record: MeasurementRecord;
   user: UserProfile;
+  weightUnit?: WeightUnit;
 }
 
-export const ReportAnalysisTab: React.FC<ReportAnalysisTabProps> = ({ record, user }) => {
+export const ReportAnalysisTab: React.FC<ReportAnalysisTabProps> = ({
+  record,
+  user,
+  weightUnit = 'kg'
+}) => {
   const analysis = useMemo(() => buildReportAnalysis(record, user), [record, user]);
 
   return (
@@ -20,6 +25,7 @@ export const ReportAnalysisTab: React.FC<ReportAnalysisTabProps> = ({ record, us
         componentsSumKg={analysis.composition.componentsSumKg}
         components={analysis.composition.components}
         gender={analysis.snapshot.gender}
+        weightUnit={weightUnit}
       />
 
       <BodyTypeMatrixCard
@@ -37,6 +43,7 @@ export const ReportAnalysisTab: React.FC<ReportAnalysisTabProps> = ({ record, us
         targetWeightKg={analysis.weightControl.targetWeightKg}
         summary={analysis.weightControl.summary}
         items={analysis.weightControl.items}
+        weightUnit={weightUnit}
       />
     </div>
   );

@@ -1,4 +1,6 @@
 import React from 'react';
+import { WeightUnit } from '../types';
+import { formatWeight } from '../services/units';
 import {
   getMetricMarkerPct,
   METRIC_BADGE_CLASSES,
@@ -12,6 +14,7 @@ interface WeightControlAdviceCardProps {
   targetWeightKg?: number;
   summary: string;
   items: WeightControlBarItem[];
+  weightUnit?: WeightUnit;
 }
 
 const ITEM_ICON: Record<WeightControlBarItem['id'], React.ReactNode> = {
@@ -20,9 +23,9 @@ const ITEM_ICON: Record<WeightControlBarItem['id'], React.ReactNode> = {
   fat: <Flame className="w-4 h-4 text-amber-400" />
 };
 
-const formatSignedKg = (delta: number): string => {
-  if (Math.abs(delta) < 0.05) return '0.0 kg';
-  return `${delta > 0 ? '+' : ''}${delta.toFixed(1)} kg`;
+const formatSignedUnit = (delta: number, unit: WeightUnit): string => {
+  if (Math.abs(delta) < 0.05) return `0.0 ${unit}`;
+  return formatWeight(delta, unit, { signed: true });
 };
 
 export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = ({
@@ -30,7 +33,8 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
   currentWeightKg,
   targetWeightKg,
   summary,
-  items
+  items,
+  weightUnit = 'kg'
 }) => {
   return (
     <section
@@ -52,7 +56,7 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
               Peso Ideal
             </span>
             <strong className="text-sm font-extrabold font-mono text-white">
-              {idealWeightKg.toFixed(1)} kg
+              {formatWeight(idealWeightKg, weightUnit)}
             </strong>
           </div>
         </div>
@@ -63,11 +67,11 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
         <p className="text-xs text-slate-200 leading-relaxed flex-1 min-w-[200px]">{summary}</p>
         <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400 shrink-0">
           <span>
-            Atual: <strong className="text-white">{currentWeightKg.toFixed(1)} kg</strong>
+            Atual: <strong className="text-white">{formatWeight(currentWeightKg, weightUnit)}</strong>
           </span>
           {targetWeightKg !== undefined && (
             <span>
-              Sua meta: <strong className="text-brand-300">{targetWeightKg.toFixed(1)} kg</strong>
+              Sua meta: <strong className="text-brand-300">{formatWeight(targetWeightKg, weightUnit)}</strong>
             </span>
           )}
         </div>
@@ -106,9 +110,9 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
                   <div>
                     <div className="text-xs font-bold text-slate-100">{item.label}</div>
                     <div className="text-[11px] text-slate-400 font-mono">
-                      Atual {item.currentKg.toFixed(1)} kg → Meta{' '}
+                      Atual {formatWeight(item.currentKg, weightUnit)} → Meta{' '}
                       <span className="text-slate-200 font-semibold">
-                        {item.targetKg.toFixed(1)} kg
+                        {formatWeight(item.targetKg, weightUnit)}
                       </span>
                     </div>
                   </div>
@@ -119,7 +123,7 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
                     METRIC_BADGE_CLASSES[item.tone]
                   }`}
                 >
-                  {item.actionLabel} {isAtTarget ? '(0.0 kg)' : formatSignedKg(item.deltaKg)}
+                  {item.actionLabel} {isAtTarget ? `(0.0 ${weightUnit})` : formatSignedUnit(item.deltaKg, weightUnit)}
                 </span>
               </div>
 
@@ -144,20 +148,20 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
                 {/* Recommended Target Vertical Marker */}
                 <div
                   style={{ left: `${targetPct}%` }}
-                  title={`Meta recomendada: ${item.targetKg.toFixed(1)} kg`}
+                  title={`Meta recomendada: ${formatWeight(item.targetKg, weightUnit)}`}
                   className="absolute -top-1 -bottom-1 -translate-x-1/2 w-0.5 bg-emerald-300 rounded-full pointer-events-none"
                 />
 
                 {/* Current Value Marker Dot */}
                 <div
                   style={{ left: `${currentPct}%` }}
-                  title={`Atual: ${item.currentKg.toFixed(1)} kg`}
+                  title={`Atual: ${formatWeight(item.currentKg, weightUnit)}`}
                   className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-950 shadow pointer-events-none"
                 />
               </div>
 
               <div className="flex items-center justify-between text-[10px] text-slate-400">
-                <span>0 kg</span>
+                <span>0 {weightUnit}</span>
                 <span className="inline-flex items-center gap-3">
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2 h-2 rounded-full bg-white inline-block" /> Atual
@@ -166,7 +170,7 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
                     <span className="w-0.5 h-2.5 bg-emerald-300 inline-block" /> Recomendado
                   </span>
                 </span>
-                <span className="font-mono">{item.scaleMaxKg.toFixed(0)} kg</span>
+                <span className="font-mono">{formatWeight(item.scaleMaxKg, weightUnit, { decimals: 0 })}</span>
               </div>
             </div>
           );
