@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AppSettings,
   HeightUnit,
@@ -15,13 +15,16 @@ import {
   getGreetingForHour
 } from '../services/units';
 import { UserAvatar } from './UserAvatar';
+import { OtaUpdateState, otaUpdaterService } from '../services/otaUpdater';
 import {
   Bell,
   Check,
+  Download,
   Droplets,
   Monitor,
   Moon,
   Plus,
+  RefreshCw,
   Ruler,
   Scale,
   Sun,
@@ -40,6 +43,9 @@ interface ProfileSettingsViewProps {
   onSelectUser: (selected: UserProfile) => void;
   onDeleteUser: (userId: string) => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
+  otaState?: OtaUpdateState;
+  onCheckUpdates?: () => void;
+  onApplyUpdate?: () => void;
 }
 
 const WEIGHT_UNIT_OPTIONS: Array<{ id: WeightUnit; label: string; desc: string }> = [
@@ -72,8 +78,25 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   onAddFamilyMember,
   onSelectUser,
   onDeleteUser,
-  onUpdateSettings
+  onUpdateSettings,
+  otaState: propOtaState,
+  onCheckUpdates,
+  onApplyUpdate
 }) => {
+  const [internalOtaState, setInternalOtaState] = useState<OtaUpdateState>(() =>
+    otaUpdaterService.getState()
+  );
+
+  useEffect(() => {
+    if (propOtaState) return;
+    return otaUpdaterService.subscribe(setInternalOtaState);
+  }, [propOtaState]);
+
+  const otaState = propOtaState ?? internalOtaState;
+  const handleCheckUpdates = onCheckUpdates ?? (() => void otaUpdaterService.checkForUpdates());
+  const handleApplyUpdate = onApplyUpdate ?? (() => void otaUpdaterService.applyDownloadedUpdate());
+  const isCheckingOta = otaState.status === 'checking' || otaState.status === 'downloading';
+
   const daysManaging = getDaysManagingWeight(user, records);
   const greeting = getGreetingForHour(new Date().getHours());
   const { weightUnit, heightUnit, themeMode, reminders } = settings;
@@ -463,6 +486,84 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Versão & Atualizações (OTA Self-Hosted) */}
+      <section className="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-3 shadow-sm">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Versão e Atualizações
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Web v{otaState.currentWebVersion}
+              {otaState.currentNativeVersion ? ` • APK v${otaState.currentNativeVersion}` : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCheckUpdates}
+            disabled={isCheckingOta}
+            data-testid="check-updates-btn"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-60 text-xs font-semibold text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isCheckingOta ? 'animate-spin' : ''}`} />
+            {isCheckingOta ? 'Verificando...' : 'Verificar atualizações'}
+          </button>
+        </div>
+
+        {otaState.status === 'up-to-date' && (
+          <p data-testid="ota-status-text" className="text-xs text-teal-600 dark:text-teal-400">
+            Você já está na versão mais recente
+            {otaState.remoteManifest ? ` (v${otaState.remoteManifest.webVersion})` : ''}.
+          </p>
+        )}
+
+        {otaState.status === 'downloading' && (
+          <p data-testid="ota-status-text" className="text-xs text-sky-600 dark:text-sky-400">
+            Baixando atualização em segundo plano...
+          </p>
+        )}
+
+        {otaState.status === 'ready-to-reload' && otaState.downloadedVersion && (
+          <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/60">
+            <p data-testid="ota-status-text" className="text-xs text-teal-800 dark:text-teal-300">
+              Atualização v{otaState.downloadedVersion} pronta para aplicar.
+            </p>
+            <button
+              type="button"
+              onClick={handleApplyUpdate}
+              data-testid="profile-apply-update-btn"
+              className="px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold shrink-0"
+            >
+              Aplicar agora
+            </button>
+          </div>
+        )}
+
+        {otaState.status === 'native-update-available' && otaState.remoteManifest && (
+          <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60">
+            <p data-testid="ota-status-text" className="text-xs text-amber-800 dark:text-amber-300">
+              Nova versão do APK disponível (v{otaState.remoteManifest.nativeVersion}).
+            </p>
+            <a
+              href={otaState.remoteManifest.apkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="profile-download-apk-link"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Baixar APK
+            </a>
+          </div>
+        )}
+
+        {otaState.status === 'error' && otaState.errorMessage && (
+          <p data-testid="ota-status-text" className="text-xs text-rose-600 dark:text-rose-400">
+            {otaState.errorMessage}
+          </p>
+        )}
       </section>
     </div>
   );

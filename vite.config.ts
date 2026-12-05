@@ -1,8 +1,30 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execSync } from 'node:child_process';
+
+function resolveWebVersion(): string {
+  const fromEnv = process.env.VITE_APP_VERSION?.trim();
+  if (fromEnv) {
+    return fromEnv.replace(/^v/i, '');
+  }
+  try {
+    const tag = execSync('git describe --tags --abbrev=0', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+    if (tag) {
+      return tag.replace(/^v/i, '');
+    }
+  } catch {
+    // Fallback when git tags are unavailable
+  }
+  return '0.0.0';
+}
 
 export default defineConfig({
+  define: {
+    __APP_WEB_VERSION__: JSON.stringify(resolveWebVersion())
+  },
   plugins: [
     react(),
     VitePWA({

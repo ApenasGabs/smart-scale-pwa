@@ -34,6 +34,8 @@ import { UserAvatar } from './components/UserAvatar';
 import { UserModal } from './components/UserModal';
 import { SheetsSyncModal } from './components/SheetsSyncModal';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
+import { OtaUpdateBanner } from './components/OtaUpdateBanner';
+import { OtaUpdateState, otaUpdaterService } from './services/otaUpdater';
 import { syncReminderNotifications } from './services/notifications';
 import {
   ArrowLeft,
@@ -70,6 +72,7 @@ export const App: React.FC = () => {
   const [activeMealType, setActiveMealType] = useState<MealType>('lunch');
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(sheetsSyncService.getStatus());
+  const [otaState, setOtaState] = useState<OtaUpdateState>(() => otaUpdaterService.getState());
   const [status, setStatus] = useState<BluetoothStatus>(scaleService.getStatus());
   const [reading, setReading] = useState<BluetoothReading>({ weightKg: 0, isStabilized: false });
   const [metrics, setMetrics] = useState<BodyMetrics | null>(null);
@@ -151,6 +154,24 @@ export const App: React.FC = () => {
     return () => {
       unsubscribeStatus();
       cleanupOnline();
+    };
+  }, []);
+
+  useEffect(() => {
+    const unsubscribeOta = otaUpdaterService.subscribe(setOtaState);
+    void otaUpdaterService.refreshCurrentVersions();
+    void otaUpdaterService.checkForUpdatesIfDue();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void otaUpdaterService.checkForUpdatesIfDue();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      unsubscribeOta();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 
@@ -408,6 +429,10 @@ export const App: React.FC = () => {
       {/* Main Content Container */}
       <main className="max-w-3xl w-full mx-auto p-4 flex-1">
         <PwaInstallBanner />
+        <OtaUpdateBanner
+          state={otaState}
+          onApplyUpdate={() => void otaUpdaterService.applyDownloadedUpdate()}
+        />
 
         {selectedRecord ? (
           <MeasurementDetails
@@ -503,6 +528,9 @@ export const App: React.FC = () => {
                 onSelectUser={handleSelectUser}
                 onDeleteUser={handleDeleteUser}
                 onUpdateSettings={handleUpdateSettings}
+                otaState={otaState}
+                onCheckUpdates={() => void otaUpdaterService.checkForUpdates()}
+                onApplyUpdate={() => void otaUpdaterService.applyDownloadedUpdate()}
               />
             )}
 
