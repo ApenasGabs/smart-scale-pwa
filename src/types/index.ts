@@ -25,14 +25,56 @@ export interface MetricDetail {
   maxHealthy?: number;
 }
 
+export type BodyTypeId =
+  | 'athlete'
+  | 'muscular_obesity'
+  | 'obesity'
+  | 'muscular'
+  | 'healthy'
+  | 'slightly_overweight'
+  | 'lean_muscular'
+  | 'thin'
+  | 'hidden_obesity'
+  | 'skeletal_thin'
+  | 'slightly_underweight';
+
+export interface BodyTypeAssessment {
+  id: BodyTypeId;
+  label: string;
+  description: string;
+  bmiCategory: 'low' | 'normal' | 'high';
+  fatCategory: 'low' | 'normal' | 'high';
+}
+
+export interface WeightControlAdvice {
+  idealWeightKg: number;
+  weightDeltaKg: number;
+  muscleDeltaKg: number;
+  fatDeltaKg: number;
+  summary: string;
+}
+
+export interface ProfileSnapshot {
+  age: number;
+  heightCm: number;
+  gender: Gender;
+  targetWeightKg?: number;
+}
+
 export interface BodyMetrics {
   weightKg: number;
   impedanceOhms?: number;
+  idealWeightKg?: number;
+  targetWeightKg?: number;
+  weightGoalDeltaKg?: number;
   bmi: MetricDetail;
   bodyFatPercentage: MetricDetail;
   fatMassKg: MetricDetail;
   leanBodyMassKg: MetricDetail;
   muscleMassKg: MetricDetail;
+  musclePercentage?: MetricDetail;
+  skeletalMusclePercentage?: MetricDetail;
+  skeletalMuscleMassKg?: MetricDetail;
   waterPercentage: MetricDetail;
   waterLiters: MetricDetail;
   visceralFat: MetricDetail;
@@ -40,7 +82,24 @@ export interface BodyMetrics {
   bmrKcal: MetricDetail;
   metabolicAge: MetricDetail;
   proteinPercentage: MetricDetail;
+  obesityPercentage?: MetricDetail;
+  bodyType?: BodyTypeAssessment;
+  weightControlAdvice?: WeightControlAdvice;
 }
+
+export type CompleteBodyMetrics = BodyMetrics &
+  Required<
+    Pick<
+      BodyMetrics,
+      | 'idealWeightKg'
+      | 'obesityPercentage'
+      | 'musclePercentage'
+      | 'skeletalMusclePercentage'
+      | 'skeletalMuscleMassKg'
+      | 'bodyType'
+      | 'weightControlAdvice'
+    >
+  >;
 
 export interface MeasurementRecord {
   id: string;
@@ -49,6 +108,7 @@ export interface MeasurementRecord {
   metrics: BodyMetrics;
   isStabilized: boolean;
   notes?: string;
+  profileSnapshot?: ProfileSnapshot;
 }
 
 export type BluetoothStatus = 
