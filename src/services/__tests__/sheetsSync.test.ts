@@ -9,10 +9,12 @@ import {
 import {
   AppsScriptSyncProvider,
   SYNC_STORAGE_KEYS,
+  ServiceAccountSyncProvider,
   SheetsSyncService,
   measurementToSheetRow,
   sheetRowToMeasurement,
-  validateAppsScriptUrl
+  validateAppsScriptUrl,
+  validateSpreadsheetUrl
 } from '../sheetsSync';
 import { OKOK_CSV_HEADERS, StorageService } from '../storage';
 import { calculateMetrics } from '../bioimpedance';
@@ -441,5 +443,170 @@ describe('SheetsSyncService', () => {
     expect(onSyncComplete).toHaveBeenCalledTimes(1);
 
     cleanup();
+  });
+});
+
+describe('validateSpreadsheetUrl', () => {
+  const SAMPLE_ID = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
+
+  it('extrai spreadsheetId de URLs normais do Google Sheets', () => {
+    const res1 = validateSpreadsheetUrl(
+      `  https://docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit#gid=0  `
+    );
+    expect(res1.valid).toBe(true);
+    expect(res1.spreadsheetId).toBe(SAMPLE_ID);
+    expect(res1.normalizedUrl).toBe(`https://docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit`);
+
+    const res2 = validateSpreadsheetUrl(
+      `https://docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit?usp=sharing`
+    );
+    expect(res2.valid).toBe(true);
+    expect(res2.spreadsheetId).toBe(SAMPLE_ID);
+
+    const res3 = validateSpreadsheetUrl(SAMPLE_ID);
+    expect(res3.valid).toBe(true);
+    expect(res3.spreadsheetId).toBe(SAMPLE_ID);
+  });
+
+  it('rejeita URLs publicadas na web (/d/e/...), domínios externos e credenciais', () => {
+    expect(
+      validateSpreadsheetUrl(
+        'https://docs.google.com/spreadsheets/d/e/2PACX-1vTestPublishedKey123456/pubhtml'
+      ).valid
+    ).toBe(false);
+    expect(validateSpreadsheetUrl('https://evil.example.com/spreadsheets/d/123').valid).toBe(false);
+    expect(
+      validateSpreadsheetUrl(`https://user:pass@docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit`)
+        .valid
+    ).toBe(false);
+    expect(
+      validateSpreadsheetUrl(`http://docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit`).valid
+    ).toBe(false);
+    expect(validateSpreadsheetUrl('').valid).toBe(false);
+  });
+});
+
+describe('ServiceAccountSyncProvider & multi-provider routing', () => {
+  const SAMPLE_ID = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
+
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: new MemoryStorage(),
+      configurable: true
+    });
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { onLine: true },
+      configurable: true
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('valida isConfigured e envia ping/push/pull para /api/sheets-sync com spreadsheetId', async () => {
+    const provider = new ServiceAccountSyncProvider(5_000);
+    const config: SyncConfig = {
+      provider: 'service_account',
+      enabled: true,
+      webAppUrl: '',
+      spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit?usp=sharing`,
+      spreadsheetId: SAMPLE_ID,
+      autoSync: true
+    };
+    expect(provider.isConfigured(config)).toBe(true);
+    expect(provider.isConfigured({ ...config, enabled: false })).toBe(false);
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            message: 'Planilha conectada e abas verificadas.',
+            sheetNames: ['Medicoes', 'Perfil', 'Habitos']
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            pushedMeasurements: 1,
+            pushedProfiles: 1
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            measurements: [{ id: 'm-1', weight_kg: 78.5 }],
+            profiles: [{ id: 'user-1', name: 'Gabriel' }]
+          }),
+          { status: 200 }
+        )
+      );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const ping = await provider.testConnection(config);
+    expect(ping.ok).toBe(true);
+    expect(ping.sheetNames).toEqual(['Medicoes', 'Perfil', 'Habitos']);
+
+    const push = await provider.push(config, {
+      measurements: [measurementToSheetRow(makeRecord('m-1', '2026-12-05T10:00:00.000Z'))],
+      profiles: [{ id: 'user-1', name: 'Gabriel' }]
+    });
+    expect(push.pushedMeasurements).toBe(1);
+
+    const pull = await provider.pull(config);
+    expect(pull.measurements).toHaveLength(1);
+    expect(pull.profiles).toHaveLength(1);
+
+    const firstCallInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/sheets-sync');
+    expect(JSON.parse(String(firstCallInit.body))).toEqual({
+      action: 'ping',
+      spreadsheetId: SAMPLE_ID
+    });
+  });
+
+  it('SheetsSyncService roteia automaticamente entre service_account e apps_script', async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            measurements: [],
+            profiles: [],
+            pushedMeasurements: 1,
+            pushedProfiles: 1
+          }),
+          { status: 200 }
+        )
+      )
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const service = new SheetsSyncService();
+    StorageService.saveUsers([SAMPLE_USER]);
+    StorageService.setActiveUserId(SAMPLE_USER.id);
+    const rec = makeRecord('rec-sa-1', '2026-12-05T10:00:00.000Z', 77.2, true);
+    StorageService.saveMeasurement(rec);
+
+    service.saveConfig({
+      provider: 'service_account',
+      enabled: true,
+      webAppUrl: '',
+      spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${SAMPLE_ID}/edit`,
+      autoSync: true
+    });
+    expect(service.getConfig().spreadsheetId).toBe(SAMPLE_ID);
+
+    const res = await service.syncNow({ force: true });
+    expect(res.pushedMeasurements).toBe(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/sheets-sync');
   });
 });

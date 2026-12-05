@@ -54,34 +54,11 @@ const isHeightUnit = (val: unknown): val is HeightUnit =>
 const isThemeMode = (val: unknown): val is ThemeMode =>
   val === 'light' || val === 'dark' || val === 'system';
 
-const MAX_MEASUREMENTS = 2000;
+import { OKOK_CSV_HEADERS } from '../shared/sheetsSchema';
 
-export const OKOK_CSV_HEADERS = [
-  'date',
-  'time',
-  'weight_kg',
-  'bmi',
-  'fat_percentage',
-  'fat_mass_kg',
-  'obesity_percentage',
-  'muscle_percentage',
-  'muscle_kg',
-  'skeletal_muscle_percentage',
-  'skeletal_muscle_kg',
-  'protein_percentage',
-  'water_percentage',
-  'water_liters',
-  'bmr_kcal',
-  'bone_kg',
-  'metabolic_age',
-  'lean_body_mass_kg',
-  'age',
-  'height_cm',
-  'target_weight_kg',
-  'weight_goal_delta_kg',
-  'visceral_fat',
-  'impedance_ohms'
-] as const;
+export { OKOK_CSV_HEADERS };
+
+const MAX_MEASUREMENTS = 2000;
 
 export interface OkokImportResult {
   importedCount: number;

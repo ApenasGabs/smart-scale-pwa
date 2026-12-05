@@ -204,7 +204,7 @@ export interface FastingSession {
   status: 'active' | 'completed';
 }
 
-export type SyncProviderId = 'apps_script' | 'google_oauth';
+export type SyncProviderId = 'service_account' | 'apps_script' | 'google_oauth';
 
 export type SyncStatusKind =
   | 'unconfigured'
@@ -219,6 +219,8 @@ export interface SyncConfig {
   enabled: boolean;
   webAppUrl: string;
   secretToken?: string;
+  spreadsheetUrl?: string;
+  spreadsheetId?: string;
   autoSync: boolean;
   lastSyncAt?: string;
   lastError?: string;
