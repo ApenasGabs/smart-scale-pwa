@@ -161,15 +161,35 @@ export interface BleDiagnosticPacket {
   matchedProtocol?: string;
 }
 
+export type HabitModuleId = 'water' | 'measurements' | 'fasting' | 'calories';
+
+export interface HabitPreferences {
+  enabledModules: Record<HabitModuleId, boolean>;
+}
+
 export interface AppSettings {
   privacyMode: boolean;
   weightUnit: WeightUnit;
   heightUnit: HeightUnit;
   themeMode: ThemeMode;
   reminders: ReminderPreferences;
+  habits?: HabitPreferences;
 }
 
-export type HabitLogType = 'water_ml' | 'waist_cm' | 'calories_kcal';
+export type CircumferenceType =
+  | 'waist_cm'
+  | 'hip_cm'
+  | 'neck_cm'
+  | 'arm_cm'
+  | 'thigh_cm';
+
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+export type HabitLogType =
+  | 'water_ml'
+  | CircumferenceType
+  | 'calories_kcal'
+  | 'fasting_hours';
 
 export interface HabitLogEntry {
   id: string;
@@ -177,6 +197,18 @@ export interface HabitLogEntry {
   type: HabitLogType;
   value: number;
   timestamp: string; // ISO string
+  meal?: MealType;
+  note?: string;
+}
+
+export type FastingPlanId = '16:8' | '14:10' | '18:6' | 'custom';
+
+export interface FastingSession {
+  userId: string;
+  planId: FastingPlanId;
+  targetHours: number;
+  startTime: string; // ISO string
+  isActive: boolean;
 }
 
 export type SyncProviderId = 'apps_script' | 'google_oauth';

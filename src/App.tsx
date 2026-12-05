@@ -7,11 +7,15 @@ import {
   BodyMetrics,
   MeasurementRecord,
   BleDiagnosticPacket,
+  FastingPlanId,
+  FastingSession,
   HabitLogEntry,
-  HabitLogType,
+  HabitModuleId,
+  MealType,
   SyncStatus
 } from './types';
 import { OkokImportResult, StorageService } from './services/storage';
+import { DEFAULT_HABIT_PREFERENCES } from './services/habits';
 import { applyThemeToDocument, subscribeToSystemTheme } from './services/theme';
 import { PhotoStorageService } from './services/photoStorage';
 import { calculateAge, calculateMetrics } from './services/bioimpedance';
@@ -21,7 +25,7 @@ import { TrendChartModal } from './components/TrendChartModal';
 import { BottomNav } from './components/BottomNav';
 import { QuickActionSheet } from './components/QuickActionSheet';
 import { ManualWeightModal } from './components/ManualWeightModal';
-import { HabitQuickLogModal } from './components/HabitQuickLogModal';
+import { HabitModalMode, HabitQuickLogModal } from './components/HabitQuickLogModal';
 import { sheetsSyncService } from './services/sheetsSync';
 import { HistoryList } from './components/HistoryList';
 import { MeasurementDetails } from './components/MeasurementDetails';
@@ -52,10 +56,14 @@ export const App: React.FC = () => {
   const [habitLogs, setHabitLogs] = useState<HabitLogEntry[]>(() =>
     StorageService.getHabitLogs(StorageService.getActiveUser().id)
   );
+  const [fastingSession, setFastingSession] = useState<FastingSession | null>(() =>
+    StorageService.getFastingSession(StorageService.getActiveUser().id)
+  );
   const [isTrendChartOpen, setIsTrendChartOpen] = useState(false);
   const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
   const [isManualWeightOpen, setIsManualWeightOpen] = useState(false);
-  const [activeHabitType, setActiveHabitType] = useState<HabitLogType | null>(null);
+  const [activeHabitType, setActiveHabitType] = useState<HabitModalMode | null>(null);
+  const [activeMealType, setActiveMealType] = useState<MealType>('lunch');
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(sheetsSyncService.getStatus());
   const [status, setStatus] = useState<BluetoothStatus>(scaleService.getStatus());
@@ -188,6 +196,7 @@ export const App: React.FC = () => {
     setSelectedRecordId(null);
     setRecords(StorageService.getMeasurements(selected.id));
     setHabitLogs(StorageService.getHabitLogs(selected.id));
+    setFastingSession(StorageService.getFastingSession(selected.id));
     if (reading.weightKg > 0) {
       setMetrics(calculateMetrics(reading.weightKg, reading.impedanceOhms, selected));
     } else {
@@ -267,6 +276,66 @@ export const App: React.FC = () => {
   const handleSaveHabitLog = (entry: HabitLogEntry) => {
     StorageService.saveHabitLog(entry);
     setHabitLogs(StorageService.getHabitLogs(user.id));
+  };
+
+  const handleDeleteHabitLog = (id: string) => {
+    StorageService.deleteHabitLog(id);
+    setHabitLogs(StorageService.getHabitLogs(user.id));
+  };
+
+  const handleQuickAddWater = (amountMl: number) => {
+    handleSaveHabitLog({
+      id: `habit-${Date.now()}`,
+      userId: user.id,
+      type: 'water_ml',
+      value: amountMl,
+      timestamp: new Date().toISOString()
+    });
+  };
+
+  const handleToggleHabitModule = (moduleId: HabitModuleId) => {
+    const current = settings.habits?.enabledModules ?? DEFAULT_HABIT_PREFERENCES.enabledModules;
+    handleUpdateSettings({
+      habits: {
+        enabledModules: {
+          ...current,
+          [moduleId]: !current[moduleId]
+        }
+      }
+    });
+  };
+
+  const handleStartFasting = (planId: FastingPlanId, targetHours: number) => {
+    const nextSession: FastingSession = {
+      userId: user.id,
+      planId,
+      targetHours,
+      startTime: new Date().toISOString(),
+      isActive: true
+    };
+    StorageService.saveFastingSession(nextSession);
+    setFastingSession(nextSession);
+  };
+
+  const handleStopFasting = () => {
+    if (fastingSession?.isActive) {
+      const startMs = Date.parse(fastingSession.startTime);
+      const elapsedHours = Number.isFinite(startMs)
+        ? Math.max(0, (Date.now() - startMs) / (3600 * 1000))
+        : 0;
+      if (elapsedHours >= 0.05) {
+        handleSaveHabitLog({
+          id: `habit-${Date.now()}`,
+          userId: user.id,
+          type: 'fasting_hours',
+          value: Number(elapsedHours.toFixed(2)),
+          timestamp: new Date().toISOString(),
+          note: `Plano ${fastingSession.planId}`
+        });
+      }
+    }
+    StorageService.clearFastingSession(user.id);
+    setFastingSession(null);
   };
 
   return (
@@ -382,6 +451,9 @@ export const App: React.FC = () => {
                 errorMessage={errorMessage}
                 diagnosticPackets={diagnosticPackets}
                 weightUnit={settings.weightUnit}
+                heightUnit={settings.heightUnit}
+                fastingSession={fastingSession}
+                habitPreferences={settings.habits}
                 onTogglePrivacy={handleTogglePrivacy}
                 onOpenHistory={() => setActiveTab('history')}
                 onSelectRecord={(rec) => setSelectedRecordId(rec.id)}
@@ -391,6 +463,17 @@ export const App: React.FC = () => {
                 onDisconnect={handleDisconnect}
                 onSimulate={handleSimulate}
                 onClearDiagnostics={() => setDiagnosticPackets([])}
+                onToggleHabitModule={handleToggleHabitModule}
+                onQuickAddWater={handleQuickAddWater}
+                onOpenCustomWater={() => setActiveHabitType('water_ml')}
+                onOpenLogCircumference={(type) => setActiveHabitType(type ?? 'waist_cm')}
+                onStartFasting={handleStartFasting}
+                onStopFasting={handleStopFasting}
+                onOpenMealLog={(meal) => {
+                  setActiveMealType(meal);
+                  setActiveHabitType('calories_kcal');
+                }}
+                onDeleteHabitLog={handleDeleteHabitLog}
               />
             )}
 
@@ -529,6 +612,8 @@ export const App: React.FC = () => {
         }}
         onManualWeight={() => setIsManualWeightOpen(true)}
         onLogHabit={(type) => setActiveHabitType(type)}
+        onOpenFasting={() => setActiveHabitType('fasting')}
+        isFastingActive={Boolean(fastingSession?.isActive)}
       />
 
       {/* Manual Weight Modal */}
@@ -545,8 +630,13 @@ export const App: React.FC = () => {
       <HabitQuickLogModal
         habitType={activeHabitType}
         userId={user.id}
+        heightUnit={settings.heightUnit}
+        initialMeal={activeMealType}
+        fastingSession={fastingSession}
         onClose={() => setActiveHabitType(null)}
         onSaveHabit={handleSaveHabitLog}
+        onStartFasting={handleStartFasting}
+        onStopFasting={handleStopFasting}
       />
 
       {/* Google Sheets Sync Modal */}
