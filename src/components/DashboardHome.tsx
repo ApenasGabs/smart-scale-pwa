@@ -4,11 +4,18 @@ import {
   BluetoothReading,
   BluetoothStatus,
   BodyMetrics,
+  FastingPlanId,
+  FastingSession,
   HabitLogEntry,
+  HabitLogType,
+  HabitModuleId,
+  HeightUnit,
+  MealType,
   MeasurementRecord,
   UserProfile,
   WeightUnit
 } from '../types';
+import { ALL_HABIT_MODULES } from '../services/habits';
 import { formatWeight } from '../services/units';
 import { CHROME_EXPERIMENTAL_FLAG_URL } from '../services/bluetooth';
 import {
@@ -27,6 +34,7 @@ import {
 } from '../services/dashboardMetrics';
 import { ScaleGauge } from './ScaleGauge';
 import { BleInspector } from './BleInspector';
+import { HabitsSection } from './HabitsSection';
 import { MetricsGrid } from './MetricsGrid';
 import {
   AlertTriangle,
@@ -35,14 +43,11 @@ import {
   Check,
   ChevronRight,
   Copy,
-  Droplets,
   Eye,
   EyeOff,
-  Flame,
   History,
   Minus,
   Radio,
-  Ruler,
   Scale,
   Sparkles,
   TrendingDown,
@@ -53,6 +58,8 @@ interface DashboardHomeProps {
   user: UserProfile;
   records: MeasurementRecord[];
   habitLogs: HabitLogEntry[];
+  fastingSessions?: FastingSession[];
+  enabledHabitModules?: HabitModuleId[];
   privacyMode: boolean;
   status: BluetoothStatus;
   reading: BluetoothReading;
@@ -62,6 +69,7 @@ interface DashboardHomeProps {
   errorMessage: string | null;
   diagnosticPackets: BleDiagnosticPacket[];
   weightUnit?: WeightUnit;
+  heightUnit?: HeightUnit;
   onTogglePrivacy: () => void;
   onOpenHistory: () => void;
   onSelectRecord: (record: MeasurementRecord) => void;
@@ -71,12 +79,22 @@ interface DashboardHomeProps {
   onDisconnect: () => void;
   onSimulate: () => void;
   onClearDiagnostics: () => void;
+  onToggleHabitModule?: (moduleId: HabitModuleId) => void;
+  onQuickAddWater?: (amountMl: number) => void;
+  onOpenHabitModal?: (type: HabitLogType, mealType?: MealType) => void;
+  onDeleteHabitLog?: (id: string) => void;
+  onStartFasting?: (planId: FastingPlanId, targetHours: number) => void;
+  onStopFasting?: () => void;
 }
+
+const noopFn = () => {};
 
 export const DashboardHome: React.FC<DashboardHomeProps> = ({
   user,
   records,
   habitLogs,
+  fastingSessions = [],
+  enabledHabitModules = ALL_HABIT_MODULES,
   privacyMode,
   status,
   reading,
@@ -86,6 +104,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   errorMessage,
   diagnosticPackets,
   weightUnit = 'kg',
+  heightUnit = 'cm',
   onTogglePrivacy,
   onOpenHistory,
   onSelectRecord,
@@ -94,7 +113,13 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   onConnectGatt,
   onDisconnect,
   onSimulate,
-  onClearDiagnostics
+  onClearDiagnostics,
+  onToggleHabitModule = noopFn,
+  onQuickAddWater = noopFn,
+  onOpenHabitModal = noopFn,
+  onDeleteHabitLog = noopFn,
+  onStartFasting = noopFn,
+  onStopFasting = noopFn
 }) => {
   const [showLiveGauge, setShowLiveGauge] = useState(false);
   const [flagCopied, setFlagCopied] = useState(false);
@@ -125,18 +150,6 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
     56,
     6
   );
-
-  // Resumo de hábitos de hoje (água, cintura, calorias)
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const todayHabits = habitLogs.filter((entry) => entry.timestamp.slice(0, 10) === todayStr);
-  const todayWaterMl = todayHabits
-    .filter((entry) => entry.type === 'water_ml')
-    .reduce((acc, entry) => acc + entry.value, 0);
-  const latestWaistCm = todayHabits.find((entry) => entry.type === 'waist_cm')?.value;
-  const todayCaloriesKcal = todayHabits
-    .filter((entry) => entry.type === 'calories_kcal')
-    .reduce((acc, entry) => acc + entry.value, 0);
-  const hasTodayHabits = todayWaterMl > 0 || latestWaistCm !== undefined || todayCaloriesKcal > 0;
 
   const handleCopyFlagUrl = async () => {
     try {
@@ -528,30 +541,21 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         )}
       </button>
 
-      {/* Resumo rápido de hábitos registrados hoje via botão + */}
-      {hasTodayHabits && (
-        <section
-          aria-label="Registros de hoje"
-          className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-wrap items-center gap-3 text-xs"
-        >
-          <span className="font-bold text-slate-300">Hoje:</span>
-          {todayWaterMl > 0 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-300 font-semibold">
-              <Droplets className="w-3.5 h-3.5" /> {todayWaterMl} ml
-            </span>
-          )}
-          {latestWaistCm !== undefined && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-brand-500/10 border border-brand-500/30 text-brand-300 font-semibold">
-              <Ruler className="w-3.5 h-3.5" /> {latestWaistCm} cm
-            </span>
-          )}
-          {todayCaloriesKcal > 0 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-semibold">
-              <Flame className="w-3.5 h-3.5" /> {todayCaloriesKcal} kcal
-            </span>
-          )}
-        </section>
-      )}
+      {/* Módulos de Hábitos Diários (Água, Medidas, Jejum e Calorias) */}
+      <HabitsSection
+        user={user}
+        latestRecord={latestRecord}
+        habitLogs={habitLogs}
+        fastingSessions={fastingSessions}
+        enabledModules={enabledHabitModules}
+        heightUnit={heightUnit}
+        onToggleModule={onToggleHabitModule}
+        onQuickAddWater={onQuickAddWater}
+        onOpenHabitModal={onOpenHabitModal}
+        onDeleteHabitLog={onDeleteHabitLog}
+        onStartFasting={onStartFasting}
+        onStopFasting={onStopFasting}
+      />
 
       {/* Inspetor de Pacotes BLE ao vivo (preservado) */}
       <BleInspector packets={diagnosticPackets} onClear={onClearDiagnostics} />
