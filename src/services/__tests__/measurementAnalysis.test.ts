@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { calculateMetrics } from '../bioimpedance';
+import { BODY_TYPE_DEFINITIONS, calculateMetrics, classifyBodyType } from '../bioimpedance';
 import {
+  BODY_TYPE_MATRIX_CELLS,
   buildDetailedMetricItems,
+  buildReportAnalysis,
   classifyWeightByRuler,
   computeMeasurementComparisons,
   computeWeightRulerThresholds,
@@ -131,5 +133,96 @@ describe('measurementAnalysis', () => {
     expect(legacyDetailed.snapshot.isLegacyFallback).toBe(true);
     expect(legacyDetailed.snapshot.heightCm).toBe(186);
     expect(legacyDetailed.snapshot.age).toBe(27);
+  });
+
+  it('mapeia exatamente os 11 biotipos na matriz IMC x Gordura % e calcula análise do relatório', () => {
+    const matrixIds = BODY_TYPE_MATRIX_CELLS.map((c) => c.id);
+    const definitionIds = Object.keys(BODY_TYPE_DEFINITIONS);
+
+    expect(BODY_TYPE_MATRIX_CELLS).toHaveLength(11);
+    expect(new Set(matrixIds).size).toBe(11);
+    for (const id of definitionIds) {
+      expect(matrixIds).toContain(id);
+    }
+
+    const expectedLabels = [
+      'Atleta',
+      'Obesidade muscular',
+      'Obesidade',
+      'Muscular',
+      'Saudável',
+      'Levemente acima do peso',
+      'Muscular esbelto',
+      'Magro',
+      'Obesidade oculta',
+      'Magro esquelético',
+      'Levemente abaixo do peso'
+    ];
+    for (const label of expectedLabels) {
+      expect(BODY_TYPE_MATRIX_CELLS.map((c) => c.assessment.label)).toContain(label);
+    }
+
+    const refRecord = makeRecord('r-101', '2026-12-05T08:00:00.000Z', 101.0);
+    const report = buildReportAnalysis(refRecord, baseUser);
+
+    expect(report.composition.totalWeightKg).toBe(101.0);
+    expect(report.composition.components).toHaveLength(4);
+    expect(report.composition.components.map((c) => c.id)).toEqual([
+      'water',
+      'fat',
+      'protein',
+      'bone'
+    ]);
+
+    const shareTotal = report.composition.components.reduce(
+      (acc, item) => acc + item.silhouetteSharePct,
+      0
+    );
+    expect(shareTotal).toBeCloseTo(100, 1);
+
+    expect(report.bodyType.detected.id).toBe('obesity');
+    expect(report.bodyType.matrixCells).toHaveLength(11);
+    expect(report.weightControl.idealWeightKg).toBe(74.2);
+    expect(report.weightControl.items.map((i) => i.id)).toEqual(['weight', 'muscle', 'fat']);
+    expect(report.weightControl.items[0].deltaKg).toBe(-26.8);
+    expect(report.weightControl.items[0].actionLabel).toBe('Reduzir');
+  });
+
+  it('calcula fallback seguro na análise do relatório para registros legados sem bodyType ou weightControlAdvice', () => {
+    const modern = makeRecord('r-mod-2', '2026-12-05T08:00:00.000Z', 74.2);
+    const legacy: MeasurementRecord = {
+      id: 'r-leg-2',
+      userId: baseUser.id,
+      timestamp: '2023-05-01T08:00:00.000Z',
+      isStabilized: true,
+      metrics: {
+        weightKg: 74.2,
+        bmi: modern.metrics.bmi,
+        bodyFatPercentage: modern.metrics.bodyFatPercentage,
+        fatMassKg: modern.metrics.fatMassKg,
+        leanBodyMassKg: modern.metrics.leanBodyMassKg,
+        muscleMassKg: modern.metrics.muscleMassKg,
+        waterPercentage: modern.metrics.waterPercentage,
+        waterLiters: modern.metrics.waterLiters,
+        visceralFat: modern.metrics.visceralFat,
+        boneMassKg: modern.metrics.boneMassKg,
+        bmrKcal: modern.metrics.bmrKcal,
+        metabolicAge: modern.metrics.metabolicAge,
+        proteinPercentage: modern.metrics.proteinPercentage
+      }
+    };
+
+    const report = buildReportAnalysis(legacy, baseUser);
+    const expectedBodyType = classifyBodyType(
+      legacy.metrics.bmi.value,
+      legacy.metrics.bodyFatPercentage.value,
+      10,
+      20
+    );
+
+    expect(report.bodyType.detected.id).toBe(expectedBodyType.id);
+    expect(report.weightControl.idealWeightKg).toBe(74.2);
+    expect(report.weightControl.items[0].actionLabel).toBe('Manter');
+    expect(report.snapshot.isLegacyFallback).toBe(true);
   });
 });

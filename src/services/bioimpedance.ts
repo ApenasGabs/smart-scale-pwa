@@ -137,7 +137,7 @@ export const classifyBodyType = (
   return BODY_TYPE_DEFINITIONS.obesity;
 };
 
-const calculateWeightControlAdvice = (
+export const calculateWeightControlAdvice = (
   weightKg: number,
   idealWeightKg: number,
   fatMassKg: number,

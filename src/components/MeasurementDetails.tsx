@@ -12,6 +12,7 @@ import {
   MetricBadgeTone
 } from '../services/measurementAnalysis';
 import { WeightRuler } from './WeightRuler';
+import { ReportAnalysisTab } from './ReportAnalysisTab';
 import {
   Activity,
   ArrowLeft,
@@ -465,9 +466,11 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
         className="flex items-center p-1 bg-slate-900/90 border border-slate-800 rounded-2xl"
       >
         <button
+          id="tab-metrics"
           type="button"
           role="tab"
           aria-selected={detailTab === 'metrics'}
+          aria-controls="panel-metrics"
           onClick={() => setDetailTab('metrics')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-xl transition-all ${
             detailTab === 'metrics'
@@ -479,9 +482,11 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
         </button>
 
         <button
+          id="tab-analysis"
           type="button"
           role="tab"
           aria-selected={detailTab === 'analysis'}
+          aria-controls="panel-analysis"
           onClick={() => setDetailTab('analysis')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-xl transition-all ${
             detailTab === 'analysis'
@@ -494,7 +499,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
       </div>
 
       {detailTab === 'metrics' ? (
-        <div className="space-y-4">
+        <div id="panel-metrics" role="tabpanel" aria-labelledby="tab-metrics" className="space-y-4">
           {/* 1. Card Superior da Medição */}
           <section className="p-4 sm:p-5 bg-gradient-to-br from-slate-800/90 to-slate-900 border border-slate-700/80 rounded-3xl space-y-4 shadow-md">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -891,70 +896,9 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
           </section>
         </div>
       ) : (
-        /* Aba Análise do relatório — base para Fase 2.2 (APE-969) */
-        <section className="p-5 bg-slate-800/70 border border-slate-700/70 rounded-3xl space-y-4">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-2xl bg-brand-500/15 text-brand-400">
-              <FileBarChart2 className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-white">Análise do Relatório</h3>
-              <p className="text-xs text-slate-400">
-                Resumo de biotipo e metas de composição corporal
-              </p>
-            </div>
-          </div>
-
-          {record.metrics.bodyType && (
-            <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-700/60 space-y-1.5">
-              <span className="text-[11px] text-brand-300 font-semibold uppercase tracking-wider">
-                Tipo de Corpo Classificado
-              </span>
-              <div className="text-base font-bold text-white">{record.metrics.bodyType.label}</div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                {record.metrics.bodyType.description}
-              </p>
-            </div>
-          )}
-
-          {record.metrics.weightControlAdvice && (
-            <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-700/60 space-y-2">
-              <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
-                Controle de Peso Sugerido
-              </span>
-              <p className="text-xs text-slate-200 leading-relaxed">
-                {record.metrics.weightControlAdvice.summary}
-              </p>
-              <div className="grid grid-cols-3 gap-2 pt-1 text-center text-xs">
-                <div className="p-2 rounded-xl bg-slate-800/80 border border-slate-700/50">
-                  <span className="text-[10px] text-slate-400 block">Peso</span>
-                  <strong className="font-mono text-white">
-                    {record.metrics.weightControlAdvice.weightDeltaKg > 0 ? '+' : ''}
-                    {record.metrics.weightControlAdvice.weightDeltaKg} kg
-                  </strong>
-                </div>
-                <div className="p-2 rounded-xl bg-slate-800/80 border border-slate-700/50">
-                  <span className="text-[10px] text-slate-400 block">Gordura</span>
-                  <strong className="font-mono text-white">
-                    {record.metrics.weightControlAdvice.fatDeltaKg > 0 ? '+' : ''}
-                    {record.metrics.weightControlAdvice.fatDeltaKg} kg
-                  </strong>
-                </div>
-                <div className="p-2 rounded-xl bg-slate-800/80 border border-slate-700/50">
-                  <span className="text-[10px] text-slate-400 block">Músculo</span>
-                  <strong className="font-mono text-white">
-                    {record.metrics.weightControlAdvice.muscleDeltaKg > 0 ? '+' : ''}
-                    {record.metrics.weightControlAdvice.muscleDeltaKg} kg
-                  </strong>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <p className="text-[11px] text-slate-400">
-            Visualização completa com silhueta anatômica e matriz IMC × Gordura % será expandida na próxima etapa (APE-969).
-          </p>
-        </section>
+        <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis">
+          <ReportAnalysisTab record={record} user={user} />
+        </div>
       )}
 
       {/* Lightbox Modal for Progress Photo */}
