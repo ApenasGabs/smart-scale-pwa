@@ -1,0 +1,445 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import {
+  APPS_SCRIPT_TEMPLATE_VERSION,
+  HABITOS_SHEET_HEADERS,
+  MEDICOES_SHEET_HEADERS,
+  PERFIL_SHEET_HEADERS,
+  buildAppsScriptTemplate
+} from '../appsScriptTemplate';
+import {
+  AppsScriptSyncProvider,
+  SYNC_STORAGE_KEYS,
+  SheetsSyncService,
+  measurementToSheetRow,
+  sheetRowToMeasurement,
+  validateAppsScriptUrl
+} from '../sheetsSync';
+import { OKOK_CSV_HEADERS, StorageService } from '../storage';
+import { calculateMetrics } from '../bioimpedance';
+import { MeasurementRecord, SyncConfig, UserProfile } from '../../types';
+
+class MemoryStorage implements Storage {
+  private store = new Map<string, string>();
+  get length(): number {
+    return this.store.size;
+  }
+  clear(): void {
+    this.store.clear();
+  }
+  getItem(key: string): string | null {
+    return this.store.get(key) ?? null;
+  }
+  key(index: number): string | null {
+    return Array.from(this.store.keys())[index] ?? null;
+  }
+  removeItem(key: string): void {
+    this.store.delete(key);
+  }
+  setItem(key: string, value: string): void {
+    this.store.set(key, String(value));
+  }
+}
+
+const VALID_WEB_APP_URL =
+  'https://script.google.com/macros/s/AKfycbxTestDeployment123/exec';
+
+const SAMPLE_USER: UserProfile = {
+  id: 'user-1',
+  name: 'Gabriel',
+  gender: 'male',
+  heightCm: 178,
+  birthDate: '1994-05-10',
+  activityLevel: 'moderate',
+  targetWeightKg: 75,
+  createdAt: '2026-01-01T10:00:00.000Z'
+};
+
+const makeRecord = (
+  id: string,
+  timestamp: string,
+  weightKg = 78.4,
+  isStabilized = true,
+  user = SAMPLE_USER,
+  notes?: string
+): MeasurementRecord => {
+  const date = new Date(timestamp);
+  return {
+    id,
+    userId: user.id,
+    timestamp,
+    metrics: calculateMetrics(weightKg, 500, user, date),
+    isStabilized,
+    notes,
+    profileSnapshot: {
+      age: 32,
+      heightCm: user.heightCm,
+      gender: user.gender,
+      targetWeightKg: user.targetWeightKg
+    }
+  };
+};
+
+describe('appsScriptTemplate', () => {
+  it('monta cabeçalhos completos das abas Medicoes, Perfil e Habitos', () => {
+    expect(MEDICOES_SHEET_HEADERS.slice(0, 3)).toEqual(['id', 'user_id', 'timestamp']);
+    expect(MEDICOES_SHEET_HEADERS.slice(3, 3 + OKOK_CSV_HEADERS.length)).toEqual([
+      ...OKOK_CSV_HEADERS
+    ]);
+    expect(MEDICOES_SHEET_HEADERS[MEDICOES_SHEET_HEADERS.length - 1]).toBe('notes');
+    expect(MEDICOES_SHEET_HEADERS).toHaveLength(28);
+
+    expect(PERFIL_SHEET_HEADERS).toEqual([
+      'id',
+      'name',
+      'gender',
+      'height_cm',
+      'birth_date',
+      'activity_level',
+      'target_weight_kg',
+      'created_at'
+    ]);
+    expect(HABITOS_SHEET_HEADERS).toContain('habit_type');
+  });
+
+  it('gera template versionado escapando com segurança o token opcional', () => {
+    const script = buildAppsScriptTemplate({ secretToken: 'segredo-"teste"\n123' });
+    expect(script).toContain(APPS_SCRIPT_TEMPLATE_VERSION);
+    expect(script).toContain('function doPost(e)');
+    expect(script).toContain('function doGet()');
+    expect(script).toContain('Medicoes');
+    expect(script).toContain('Perfil');
+    expect(script).toContain('Habitos');
+    expect(script).toContain('const SECRET_TOKEN = "segredo-\\"teste\\"\\n123";');
+  });
+});
+
+describe('validateAppsScriptUrl', () => {
+  it('aceita URLs oficiais do Google Apps Script Web App', () => {
+    const res = validateAppsScriptUrl(`  ${VALID_WEB_APP_URL}  `);
+    expect(res.valid).toBe(true);
+    expect(res.normalizedUrl).toBe(VALID_WEB_APP_URL);
+  });
+
+  it('rejeita HTTP, domínios externos, credenciais embutidas e caminhos inválidos', () => {
+    expect(validateAppsScriptUrl('').valid).toBe(false);
+    expect(
+      validateAppsScriptUrl('http://script.google.com/macros/s/AKfycbx123/exec').valid
+    ).toBe(false);
+    expect(
+      validateAppsScriptUrl('https://evil.example.com/macros/s/AKfycbx123/exec').valid
+    ).toBe(false);
+    expect(
+      validateAppsScriptUrl('https://user:pass@script.google.com/macros/s/AKfycbx123/exec').valid
+    ).toBe(false);
+    expect(
+      validateAppsScriptUrl('https://script.google.com/macros/s/AKfycbx123/dev').valid
+    ).toBe(false);
+    expect(
+      validateAppsScriptUrl('https://script.google.com/a/macros/s/AKfycbx123/exec').valid
+    ).toBe(false);
+  });
+});
+
+describe('SheetsSyncService', () => {
+  let storage: MemoryStorage;
+  let originalFetch: typeof globalThis.fetch;
+  let originalNavigator: Navigator | undefined;
+
+  beforeEach(() => {
+    storage = new MemoryStorage();
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: storage,
+      configurable: true
+    });
+    originalFetch = globalThis.fetch;
+    originalNavigator = globalThis.navigator;
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { onLine: true },
+      configurable: true
+    });
+    StorageService.saveUsers([SAMPLE_USER]);
+    StorageService.setActiveUserId(SAMPLE_USER.id);
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    Object.defineProperty(globalThis, 'navigator', {
+      value: originalNavigator,
+      configurable: true
+    });
+    vi.restoreAllMocks();
+  });
+
+  it('nunca enfileira pacotes BLE intermediários (isStabilized === false)', () => {
+    const service = new SheetsSyncService();
+    const unstable = makeRecord('rec-unstable', '2026-12-05T10:00:00.000Z', 78.1, false);
+    const stable = makeRecord('rec-stable', '2026-12-05T10:00:05.000Z', 78.4, true);
+
+    expect(service.enqueueMeasurement(unstable)).toBe(false);
+    expect(service.getQueue()).toHaveLength(0);
+
+    expect(service.enqueueMeasurement(stable)).toBe(true);
+    // Re-enfileirar mesmo registro atualiza sem duplicar entrada na fila
+    expect(service.enqueueMeasurement(stable)).toBe(true);
+    expect(service.getQueue()).toHaveLength(1);
+    expect(service.getQueue()[0].payloadId).toBe('rec-stable');
+  });
+
+  it('serializa e deserializa medições preservando métricas OKOK e notas', () => {
+    const rec = makeRecord(
+      'rec-ser-1',
+      '2026-12-05T08:15:30.000Z',
+      81.2,
+      true,
+      SAMPLE_USER,
+      'Jejum matinal'
+    );
+    const row = measurementToSheetRow(rec);
+
+    expect(row.id).toBe('rec-ser-1');
+    expect(row.user_id).toBe('user-1');
+    expect(row.weight_kg).toBe(81.2);
+    expect(row.impedance_ohms).toBe(500);
+    expect(row.notes).toBe('Jejum matinal');
+
+    const restored = sheetRowToMeasurement(row, [SAMPLE_USER], SAMPLE_USER);
+    expect(restored).not.toBeNull();
+    expect(restored?.id).toBe('rec-ser-1');
+    expect(restored?.userId).toBe('user-1');
+    expect(restored?.isStabilized).toBe(true);
+    expect(restored?.metrics.weightKg).toBe(81.2);
+    expect(restored?.metrics.impedanceOhms).toBe(500);
+    expect(restored?.notes).toBe('Jejum matinal');
+  });
+
+  it('envia requisições POST com text/plain, token no corpo e trata erro/timeout', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          message: 'Planilha conectada.',
+          sheetNames: ['Medicoes', 'Perfil', 'Habitos']
+        }),
+        { status: 200 }
+      )
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const provider = new AppsScriptSyncProvider(5000);
+    const cfg: SyncConfig = {
+      provider: 'apps_script',
+      enabled: true,
+      webAppUrl: VALID_WEB_APP_URL,
+      secretToken: 'tok-123',
+      autoSync: true
+    };
+
+    const ping = await provider.testConnection(cfg);
+    expect(ping.ok).toBe(true);
+    expect(ping.sheetNames).toEqual(['Medicoes', 'Perfil', 'Habitos']);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [calledUrl, init] = fetchMock.mock.calls[0];
+    expect(calledUrl).toBe(VALID_WEB_APP_URL);
+    expect(init.method).toBe('POST');
+    expect(init.headers).toEqual({ 'Content-Type': 'text/plain;charset=utf-8' });
+    expect(JSON.parse(String(init.body))).toEqual({ action: 'ping', token: 'tok-123' });
+
+    // Resposta ok: false vira Error descritivo
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: false, error: 'Token inválido.' }), { status: 200 })
+    );
+    await expect(provider.testConnection(cfg)).rejects.toThrow('Token inválido.');
+
+    // Timeout via AbortError
+    fetchMock.mockImplementationOnce((_url: string, opts?: RequestInit) => {
+      return new Promise((_resolve, reject) => {
+        opts?.signal?.addEventListener('abort', () => {
+          const abortErr = new Error('Aborted');
+          abortErr.name = 'AbortError';
+          reject(abortErr);
+        });
+      });
+    });
+    const fastProvider = new AppsScriptSyncProvider(20);
+    await expect(fastProvider.testConnection(cfg)).rejects.toThrow('Tempo limite excedido');
+  });
+
+  it('mantém fila offline com backoff exponencial em falhas e limpa após sucesso', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error('Network down'));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const service = new SheetsSyncService();
+    service.saveConfig({
+      provider: 'apps_script',
+      enabled: true,
+      webAppUrl: VALID_WEB_APP_URL,
+      autoSync: true
+    });
+
+    const rec = makeRecord('rec-offline-1', '2026-12-05T11:00:00.000Z', 79.5, true);
+    StorageService.saveMeasurement(rec);
+    service.enqueueMeasurement(rec);
+
+    const t0 = Date.now() + 1_000;
+    await expect(service.flushQueue({ force: false, nowMs: t0 })).rejects.toThrow('Network down');
+
+    const queuedAfterFail = service.getQueue();
+    expect(queuedAfterFail).toHaveLength(1);
+    expect(queuedAfterFail[0].attempts).toBe(1);
+    expect(queuedAfterFail[0].lastError).toBe('Network down');
+    expect(Date.parse(queuedAfterFail[0].nextRetryAt)).toBe(t0 + 5_000);
+    expect(service.getStatus().kind).toBe('error');
+
+    // Antes do backoff vencer, flush sem force não dispara fetch
+    const skipped = await service.flushQueue({ force: false, nowMs: t0 + 2_000 });
+    expect(skipped.pushedMeasurements).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Após o backoff vencer, envio bem-sucedido limpa a fila
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: true, pushedMeasurements: 1, pushedProfiles: 0 }), {
+        status: 200
+      })
+    );
+    const flushed = await service.flushQueue({ force: false, nowMs: t0 + 6_000 });
+    expect(flushed.pushedMeasurements).toBe(1);
+    expect(flushed.remainingQueue).toBe(0);
+    expect(service.getQueue()).toHaveLength(0);
+    expect(localStorage.getItem(SYNC_STORAGE_KEYS.QUEUE)).toBe('[]');
+  });
+
+  it('executa sync bidirecional (Push + Pull) com deduplicação determinística por id e (userId, timestamp)', async () => {
+    const remoteState = {
+      measurements: [
+        // Já existe localmente pelo mesmo id
+        measurementToSheetRow(makeRecord('rec-local-1', '2026-12-05T07:00:00.000Z', 77.0, true)),
+        // Id diferente, mas mesmo (userId, timestamp) de rec-local-2 -> deve deduplicar!
+        measurementToSheetRow(
+          makeRecord('rec-other-device-id', '2026-12-05T08:00:00.000Z', 77.2, true)
+        ),
+        // Medição inédita de outro dispositivo -> deve importar!
+        measurementToSheetRow(makeRecord('rec-remote-new', '2026-12-04T09:30:00.000Z', 76.5, true))
+      ],
+      profiles: [
+        {
+          id: 'user-family-2',
+          name: 'Maria',
+          gender: 'female',
+          height_cm: 165,
+          birth_date: '1997-03-20',
+          activity_level: 'active',
+          target_weight_kg: 60,
+          created_at: '2026-12-01T10:00:00.000Z'
+        }
+      ]
+    };
+
+    const pushCalls: Array<{ measurements: unknown[]; profiles: unknown[] }> = [];
+    globalThis.fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      if (body.action === 'push') {
+        pushCalls.push({ measurements: body.measurements, profiles: body.profiles });
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            pushedMeasurements: body.measurements.length,
+            pushedProfiles: body.profiles.length
+          }),
+          { status: 200 }
+        );
+      }
+      if (body.action === 'pull') {
+        return new Response(JSON.stringify({ ok: true, ...remoteState }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const service = new SheetsSyncService();
+    service.saveConfig({
+      provider: 'apps_script',
+      enabled: true,
+      webAppUrl: VALID_WEB_APP_URL,
+      autoSync: true
+    });
+
+    const local1 = makeRecord('rec-local-1', '2026-12-05T07:00:00.000Z', 77.0, true);
+    const local2 = makeRecord('rec-local-2', '2026-12-05T08:00:00.000Z', 77.2, true);
+    const localNew = makeRecord('rec-local-new', '2026-12-05T09:00:00.000Z', 77.8, true);
+    StorageService.saveMeasurement(local1);
+    StorageService.saveMeasurement(local2);
+    StorageService.saveMeasurement(localNew);
+    service.enqueueMeasurement(localNew);
+
+    const result = await service.syncNow({ force: true });
+
+    expect(result.pulledProfiles).toBe(1);
+    expect(result.pulledMeasurements).toBe(1);
+    expect(result.skippedDuplicates).toBe(2);
+    expect(result.remainingQueue).toBe(0);
+    // rec-local-new veio da fila (push 1), e rec-local-2 não estava no remote pelo id/ts?
+    // Na verdade rec-local-2 bateu com rec-other-device-id em (userId, timestamp), logo não precisa backfill!
+    // Apenas user-1 não estava nos perfis remotos -> backfill enviou user-1.
+    expect(pushCalls[0].measurements).toHaveLength(1);
+    expect(pushCalls[1].profiles).toHaveLength(1);
+
+    const savedMeasurements = StorageService.getMeasurements();
+    expect(savedMeasurements.map((m) => m.id).sort()).toEqual([
+      'rec-local-1',
+      'rec-local-2',
+      'rec-local-new',
+      'rec-remote-new'
+    ]);
+
+    const savedUsers = StorageService.getUsers();
+    expect(savedUsers.map((u) => u.id)).toContain('user-family-2');
+    expect(service.getStatus().kind).toBe('synced');
+  });
+
+  it('sincroniza automaticamente fila pendente quando evento online é disparado', async () => {
+    const listeners = new Map<string, Set<EventListener>>();
+    Object.defineProperty(globalThis, 'window', {
+      value: {
+        addEventListener: (type: string, cb: EventListener) => {
+          if (!listeners.has(type)) listeners.set(type, new Set());
+          listeners.get(type)?.add(cb);
+        },
+        removeEventListener: (type: string, cb: EventListener) => {
+          listeners.get(type)?.delete(cb);
+        }
+      },
+      configurable: true
+    });
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, pushedMeasurements: 1, pushedProfiles: 0 }), {
+        status: 200
+      })
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const service = new SheetsSyncService();
+    service.saveConfig({
+      provider: 'apps_script',
+      enabled: true,
+      webAppUrl: VALID_WEB_APP_URL,
+      autoSync: true
+    });
+
+    const rec = makeRecord('rec-auto-online', '2026-12-05T12:00:00.000Z', 76.9, true);
+    StorageService.saveMeasurement(rec);
+    service.enqueueMeasurement(rec);
+
+    const onSyncComplete = vi.fn();
+    const cleanup = service.initAutoSyncListeners(onSyncComplete);
+
+    listeners.get('online')?.forEach((cb) => cb(new Event('online')));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(service.getQueue()).toHaveLength(0);
+    expect(onSyncComplete).toHaveBeenCalledTimes(1);
+
+    cleanup();
+  });
+});

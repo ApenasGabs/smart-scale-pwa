@@ -143,3 +143,124 @@ export interface BleDiagnosticPacket {
   decodedWeightKg?: number;
   matchedProtocol?: string;
 }
+
+export type SyncProviderId = 'apps_script' | 'google_oauth';
+
+export type SyncStatusKind =
+  | 'unconfigured'
+  | 'idle'
+  | 'syncing'
+  | 'synced'
+  | 'pending'
+  | 'error';
+
+export interface SyncConfig {
+  provider: SyncProviderId;
+  enabled: boolean;
+  webAppUrl: string;
+  secretToken?: string;
+  autoSync: boolean;
+  lastSyncAt?: string;
+  lastError?: string;
+}
+
+export interface SyncQueueItem {
+  id: string;
+  entityType: 'measurement' | 'profile';
+  action: 'upsert';
+  payloadId: string;
+  enqueuedAt: string;
+  attempts: number;
+  nextRetryAt: string;
+  lastError?: string;
+}
+
+export interface SyncStatus {
+  kind: SyncStatusKind;
+  pendingCount: number;
+  lastSyncAt?: string;
+  lastError?: string;
+}
+
+export interface SyncConnectionResult {
+  ok: boolean;
+  message: string;
+  sheetNames?: string[];
+  templateVersion?: string;
+}
+
+export interface RemoteSheetMeasurementRow {
+  id?: string;
+  user_id?: string;
+  timestamp?: string;
+  date?: string | number;
+  time?: string | number;
+  weight_kg?: string | number;
+  bmi?: string | number;
+  fat_percentage?: string | number;
+  fat_mass_kg?: string | number;
+  obesity_percentage?: string | number;
+  muscle_percentage?: string | number;
+  muscle_kg?: string | number;
+  skeletal_muscle_percentage?: string | number;
+  skeletal_muscle_kg?: string | number;
+  protein_percentage?: string | number;
+  water_percentage?: string | number;
+  water_liters?: string | number;
+  bmr_kcal?: string | number;
+  bone_kg?: string | number;
+  metabolic_age?: string | number;
+  lean_body_mass_kg?: string | number;
+  age?: string | number;
+  height_cm?: string | number;
+  target_weight_kg?: string | number;
+  weight_goal_delta_kg?: string | number;
+  visceral_fat?: string | number;
+  impedance_ohms?: string | number;
+  notes?: string;
+}
+
+export interface RemoteSheetProfileRow {
+  id?: string;
+  name?: string;
+  gender?: string;
+  height_cm?: string | number;
+  birth_date?: string;
+  activity_level?: string;
+  target_weight_kg?: string | number;
+  created_at?: string;
+}
+
+export interface SyncPushPayload {
+  measurements: RemoteSheetMeasurementRow[];
+  profiles: RemoteSheetProfileRow[];
+}
+
+export interface SyncPushResult {
+  pushedMeasurements: number;
+  pushedProfiles: number;
+}
+
+export interface SyncPullResult {
+  measurements: RemoteSheetMeasurementRow[];
+  profiles: RemoteSheetProfileRow[];
+}
+
+export interface SyncRunResult {
+  pushedMeasurements: number;
+  pushedProfiles: number;
+  pulledMeasurements: number;
+  pulledProfiles: number;
+  skippedDuplicates: number;
+  remainingQueue: number;
+  syncedAt: string;
+}
+
+export interface SyncProvider {
+  readonly id: SyncProviderId;
+  readonly name: string;
+  isConfigured(config: SyncConfig): boolean;
+  testConnection(config: SyncConfig): Promise<SyncConnectionResult>;
+  push(config: SyncConfig, payload: SyncPushPayload): Promise<SyncPushResult>;
+  pull(config: SyncConfig): Promise<SyncPullResult>;
+}

@@ -1,6 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserProfile, BluetoothStatus, BluetoothReading, BodyMetrics, MeasurementRecord, BleDiagnosticPacket } from './types';
-import { StorageService } from './services/storage';
+import {
+  UserProfile,
+  BluetoothStatus,
+  BluetoothReading,
+  BodyMetrics,
+  MeasurementRecord,
+  BleDiagnosticPacket,
+  SyncStatus
+} from './types';
+import { OkokImportResult, StorageService } from './services/storage';
 import { PhotoStorageService } from './services/photoStorage';
 import { calculateAge, calculateMetrics } from './services/bioimpedance';
 import {
@@ -8,28 +16,36 @@ import {
   computeWeightRulerThresholds
 } from './services/measurementAnalysis';
 import { BluetoothScaleService, scaleService } from './services/bluetooth';
+import { sheetsSyncService } from './services/sheetsSync';
 import { ScaleGauge } from './components/ScaleGauge';
 import { BleInspector } from './components/BleInspector';
 import { MetricsGrid } from './components/MetricsGrid';
 import { HistoryList } from './components/HistoryList';
 import { MeasurementDetails } from './components/MeasurementDetails';
 import { UserModal } from './components/UserModal';
+import { SheetsSyncModal } from './components/SheetsSyncModal';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
-import { 
-  Activity, 
-  History, 
-  Info, 
-  User, 
-  Sparkles, 
-  ShieldCheck, 
+import {
+  Activity,
+  History,
+  Info,
+  User,
+  Sparkles,
+  ShieldCheck,
   Radio,
-  ChevronRight
+  ChevronRight,
+  Cloud,
+  CloudOff,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'measure' | 'history' | 'about'>('measure');
   const [user, setUser] = useState<UserProfile>(StorageService.getActiveUser());
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(sheetsSyncService.getStatus());
   const [status, setStatus] = useState<BluetoothStatus>(scaleService.getStatus());
   const [reading, setReading] = useState<BluetoothReading>({ weightKg: 0, isStabilized: false });
   const [metrics, setMetrics] = useState<BodyMetrics | null>(null);
@@ -81,6 +97,7 @@ export const App: React.FC = () => {
           };
           StorageService.saveMeasurement(newRecord);
           setRecords(StorageService.getMeasurements(user.id));
+          void sheetsSyncService.enqueueAndSyncMeasurement(newRecord);
         }
       }
     });
@@ -89,6 +106,18 @@ export const App: React.FC = () => {
       scaleService.stopSimulation();
     };
   }, [user]);
+
+  useEffect(() => {
+    const unsubscribeStatus = sheetsSyncService.subscribeStatus(setSyncStatus);
+    const cleanupOnline = sheetsSyncService.initAutoSyncListeners(() => {
+      const currentActive = StorageService.getActiveUser();
+      setRecords(StorageService.getMeasurements(currentActive.id));
+    });
+    return () => {
+      unsubscribeStatus();
+      cleanupOnline();
+    };
+  }, []);
 
   const handleStartPassiveScan = async () => {
     setErrorMessage(null);
@@ -126,10 +155,29 @@ export const App: React.FC = () => {
   const handleSaveUser = (updatedUser: UserProfile) => {
     setUser(updatedUser);
     StorageService.saveUser(updatedUser);
+    void sheetsSyncService.enqueueAndSyncProfile(updatedUser);
     // Recalcular métricas se já houver leitura
     if (reading.weightKg > 0) {
       setMetrics(calculateMetrics(reading.weightKg, reading.impedanceOhms, updatedUser));
     }
+  };
+
+  const handleImportComplete = (result: OkokImportResult) => {
+    setRecords(StorageService.getMeasurements(user.id));
+    result.importedRecords.forEach((rec) => {
+      sheetsSyncService.enqueueMeasurement(rec);
+    });
+    if (result.importedRecords.length > 0) {
+      void sheetsSyncService.flushQueue({ force: false }).catch(() => {
+        // Mantém itens na fila para retry automático
+      });
+    }
+  };
+
+  const handleSyncDataChanged = () => {
+    const active = StorageService.getActiveUser();
+    setUser(active);
+    setRecords(StorageService.getMeasurements(active.id));
   };
 
   const handleDeleteRecord = (id: string) => {
@@ -163,6 +211,38 @@ export const App: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsSyncModalOpen(true)}
+              aria-label="Sincronização Google Sheets"
+              title="Sincronização Google Sheets (Offline-first)"
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-xl border transition-colors ${
+                syncStatus.kind === 'error'
+                  ? 'bg-rose-500/10 border-rose-500/40 text-rose-300 hover:bg-rose-500/20'
+                  : syncStatus.kind === 'pending'
+                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-300 hover:bg-amber-500/20'
+                    : syncStatus.kind === 'synced'
+                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20'
+                      : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
+              }`}
+            >
+              {syncStatus.kind === 'syncing' ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-400" />
+              ) : syncStatus.kind === 'error' ? (
+                <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
+              ) : syncStatus.kind === 'unconfigured' ? (
+                <CloudOff className="w-3.5 h-3.5 text-slate-400" />
+              ) : (
+                <Cloud className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden sm:inline">Sheets</span>
+              {syncStatus.pendingCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-mono">
+                  {syncStatus.pendingCount}
+                </span>
+              )}
+            </button>
+
             <button
               onClick={() => setIsUserModalOpen(true)}
               className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 rounded-xl border border-slate-700 transition-colors"
@@ -347,7 +427,7 @@ export const App: React.FC = () => {
                   user={user}
                   onDelete={handleDeleteRecord}
                   onSelectRecord={(rec) => setSelectedRecordId(rec.id)}
-                  onImportComplete={() => setRecords(StorageService.getMeasurements(user.id))}
+                  onImportComplete={handleImportComplete}
                 />
               </div>
             )}
@@ -418,6 +498,14 @@ export const App: React.FC = () => {
           }
         }}
         onSave={handleSaveUser}
+      />
+
+      {/* Google Sheets Sync Modal */}
+      <SheetsSyncModal
+        isOpen={isSyncModalOpen}
+        status={syncStatus}
+        onClose={() => setIsSyncModalOpen(false)}
+        onSyncDataChanged={handleSyncDataChanged}
       />
     </div>
   );
