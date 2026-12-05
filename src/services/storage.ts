@@ -323,7 +323,7 @@ const resolveHeaderField = (raw: SpreadsheetCell): OkokFieldKey | null => {
   return null;
 };
 
-const parseOptionalNumber = (raw: SpreadsheetCell | undefined): number | undefined => {
+export const parseOptionalNumber = (raw: SpreadsheetCell | undefined): number | undefined => {
   if (raw === undefined || raw === null || typeof raw === 'boolean') return undefined;
   if (typeof raw === 'number') {
     return Number.isFinite(raw) ? raw : undefined;
@@ -418,7 +418,7 @@ const parseTimeParts = (
   return { hour, minute, second };
 };
 
-const parseRowTimestamp = (
+export const parseRowTimestamp = (
   dateCell: SpreadsheetCell | undefined,
   timeCell: SpreadsheetCell | undefined,
   datetimeCell: SpreadsheetCell | undefined,
@@ -513,12 +513,180 @@ const parseRowTimestamp = (
   return null;
 };
 
-const getTimestampDedupKey = (isoTimestamp: string): string => {
+export const getTimestampDedupKey = (isoTimestamp: string): string => {
   const ms = Date.parse(isoTimestamp);
   if (Number.isFinite(ms)) {
     return String(Math.floor(ms / 1000));
   }
   return isoTimestamp.trim();
+};
+
+export type OkokCsvColumnKey = (typeof OKOK_CSV_HEADERS)[number];
+
+export const extractOkokCsvRow = (
+  r: MeasurementRecord
+): Record<OkokCsvColumnKey, string | number | undefined> => {
+  const m = r.metrics;
+  const { date, time } = formatCsvDateParts(r.timestamp);
+  const targetWeight = m.targetWeightKg ?? r.profileSnapshot?.targetWeightKg;
+  const goalDelta =
+    m.weightGoalDeltaKg !== undefined
+      ? m.weightGoalDeltaKg
+      : targetWeight !== undefined
+        ? Number((m.weightKg - targetWeight).toFixed(1))
+        : undefined;
+  const musclePercentage =
+    m.musclePercentage?.value ??
+    (m.muscleMassKg?.value !== undefined && m.weightKg > 0
+      ? Number(((m.muscleMassKg.value / m.weightKg) * 100).toFixed(1))
+      : undefined);
+
+  return {
+    date,
+    time,
+    weight_kg: m.weightKg,
+    bmi: m.bmi?.value,
+    fat_percentage: m.bodyFatPercentage?.value,
+    fat_mass_kg: m.fatMassKg?.value,
+    obesity_percentage: m.obesityPercentage?.value,
+    muscle_percentage: musclePercentage,
+    muscle_kg: m.muscleMassKg?.value,
+    skeletal_muscle_percentage: m.skeletalMusclePercentage?.value,
+    skeletal_muscle_kg: m.skeletalMuscleMassKg?.value,
+    protein_percentage: m.proteinPercentage?.value,
+    water_percentage: m.waterPercentage?.value,
+    water_liters: m.waterLiters?.value,
+    bmr_kcal: m.bmrKcal?.value,
+    bone_kg: m.boneMassKg?.value,
+    metabolic_age: m.metabolicAge?.value,
+    lean_body_mass_kg: m.leanBodyMassKg?.value,
+    age: r.profileSnapshot?.age,
+    height_cm: r.profileSnapshot?.heightCm,
+    target_weight_kg: targetWeight,
+    weight_goal_delta_kg: goalDelta,
+    visceral_fat: m.visceralFat?.value,
+    impedance_ohms: m.impedanceOhms
+  };
+};
+
+export type OkokNumericFields = Partial<Record<Exclude<OkokFieldKey, 'date' | 'time' | 'datetime'>, number>>;
+
+export const buildMeasurementFromOkokFields = (
+  fields: OkokNumericFields,
+  user: UserProfile,
+  measurementDate: Date,
+  recordId: string,
+  notes?: string
+): MeasurementRecord | null => {
+  const weightKg = fields.weightKg;
+  if (weightKg === undefined || weightKg <= 0 || weightKg > 400) {
+    return null;
+  }
+
+  const rowImpedance = fields.impedanceOhms;
+  const rowAge = fields.age;
+  const rowHeight = fields.heightCm;
+  const rowTargetWeight = fields.targetWeightKg;
+  const rowGoalDelta = fields.weightGoalDeltaKg;
+
+  const resolvedHeightCm =
+    rowHeight !== undefined && rowHeight >= 50 && rowHeight <= 250
+      ? Math.round(rowHeight)
+      : user.heightCm;
+
+  const resolvedAge =
+    rowAge !== undefined && rowAge >= 5 && rowAge <= 120
+      ? Math.round(rowAge)
+      : calculateAge(user.birthDate, measurementDate);
+
+  let resolvedTargetWeightKg = user.targetWeightKg;
+  if (rowTargetWeight !== undefined && rowTargetWeight > 0) {
+    resolvedTargetWeightKg = Number(rowTargetWeight.toFixed(1));
+  } else if (rowGoalDelta !== undefined && weightKg - rowGoalDelta > 0) {
+    resolvedTargetWeightKg = Number((weightKg - rowGoalDelta).toFixed(1));
+  }
+
+  const snapshotUser: UserProfile = {
+    ...user,
+    heightCm: resolvedHeightCm,
+    targetWeightKg: resolvedTargetWeightKg,
+    birthDate:
+      rowAge !== undefined && rowAge >= 5 && rowAge <= 120
+        ? `${measurementDate.getFullYear() - resolvedAge}-01-01`
+        : user.birthDate
+  };
+
+  const baseline = calculateMetrics(weightKg, rowImpedance, snapshotUser, measurementDate);
+
+  const bmiVal = fields.bmi;
+  const fatPctVal = fields.bodyFatPercentage;
+  const fatMassVal =
+    fields.fatMassKg ??
+    (fatPctVal !== undefined ? Number((weightKg * (fatPctVal / 100)).toFixed(1)) : undefined);
+  const muscleMassVal = fields.muscleMassKg;
+  const musclePctVal =
+    fields.musclePercentage ??
+    (muscleMassVal !== undefined ? Number(((muscleMassVal / weightKg) * 100).toFixed(1)) : undefined);
+  const skeletalKgVal = fields.skeletalMuscleMassKg;
+  const skeletalPctVal =
+    fields.skeletalMusclePercentage ??
+    (skeletalKgVal !== undefined ? Number(((skeletalKgVal / weightKg) * 100).toFixed(1)) : undefined);
+
+  const finalBmi = overrideMetricValue(baseline.bmi, bmiVal, 1);
+  const finalFatPct = overrideMetricValue(baseline.bodyFatPercentage, fatPctVal, 1);
+  const minFat = user.gender === 'male' ? 10 : 18;
+  const maxFat = user.gender === 'male' ? 20 : 28;
+
+  const resolvedGoalDelta =
+    rowGoalDelta !== undefined
+      ? Number(rowGoalDelta.toFixed(1))
+      : baseline.weightGoalDeltaKg;
+
+  const metrics: BodyMetrics = {
+    ...baseline,
+    weightKg: Number(weightKg.toFixed(1)),
+    impedanceOhms: rowImpedance !== undefined ? Math.round(rowImpedance) : baseline.impedanceOhms,
+    targetWeightKg: resolvedTargetWeightKg,
+    weightGoalDeltaKg: resolvedGoalDelta,
+    bmi: finalBmi,
+    bodyFatPercentage: finalFatPct,
+    fatMassKg: overrideMetricValue(baseline.fatMassKg, fatMassVal, 1),
+    obesityPercentage: overrideMetricValue(baseline.obesityPercentage, fields.obesityPercentage, 1),
+    musclePercentage: overrideMetricValue(baseline.musclePercentage, musclePctVal, 1),
+    muscleMassKg: overrideMetricValue(baseline.muscleMassKg, muscleMassVal, 1),
+    skeletalMusclePercentage: overrideMetricValue(
+      baseline.skeletalMusclePercentage,
+      skeletalPctVal,
+      1
+    ),
+    skeletalMuscleMassKg: overrideMetricValue(baseline.skeletalMuscleMassKg, skeletalKgVal, 1),
+    proteinPercentage: overrideMetricValue(baseline.proteinPercentage, fields.proteinPercentage, 1),
+    waterPercentage: overrideMetricValue(baseline.waterPercentage, fields.waterPercentage, 1),
+    waterLiters: overrideMetricValue(baseline.waterLiters, fields.waterLiters, 1),
+    bmrKcal: overrideMetricValue(baseline.bmrKcal, fields.bmrKcal, 0),
+    boneMassKg: overrideMetricValue(baseline.boneMassKg, fields.boneMassKg, 1),
+    metabolicAge: overrideMetricValue(baseline.metabolicAge, fields.metabolicAge, 0),
+    leanBodyMassKg: overrideMetricValue(baseline.leanBodyMassKg, fields.leanBodyMassKg, 1),
+    visceralFat: overrideMetricValue(baseline.visceralFat, fields.visceralFat, 0),
+    bodyType: classifyBodyType(finalBmi.value, finalFatPct.value, minFat, maxFat)
+  };
+
+  const profileSnapshot: ProfileSnapshot = {
+    age: resolvedAge,
+    heightCm: resolvedHeightCm,
+    gender: user.gender,
+    targetWeightKg: resolvedTargetWeightKg
+  };
+
+  return {
+    id: recordId,
+    userId: user.id,
+    timestamp: measurementDate.toISOString(),
+    metrics,
+    isStabilized: true,
+    notes: notes?.trim() ? notes.trim() : undefined,
+    profileSnapshot
+  };
 };
 
 const overrideMetricValue = (
@@ -575,114 +743,35 @@ const buildImportedMeasurement = (
   };
   const getNum = (field: OkokFieldKey): number | undefined => parseOptionalNumber(getCell(field));
 
-  const weightKg = getNum('weightKg');
-  if (weightKg === undefined || weightKg <= 0 || weightKg > 400) {
-    return null;
-  }
-
-  const rowImpedance = getNum('impedanceOhms');
-  const rowAge = getNum('age');
-  const rowHeight = getNum('heightCm');
-  const rowTargetWeight = getNum('targetWeightKg');
-  const rowGoalDelta = getNum('weightGoalDeltaKg');
-
-  const resolvedHeightCm =
-    rowHeight !== undefined && rowHeight >= 50 && rowHeight <= 250
-      ? Math.round(rowHeight)
-      : user.heightCm;
-
-  const resolvedAge =
-    rowAge !== undefined && rowAge >= 5 && rowAge <= 120
-      ? Math.round(rowAge)
-      : calculateAge(user.birthDate, measurementDate);
-
-  let resolvedTargetWeightKg = user.targetWeightKg;
-  if (rowTargetWeight !== undefined && rowTargetWeight > 0) {
-    resolvedTargetWeightKg = Number(rowTargetWeight.toFixed(1));
-  } else if (rowGoalDelta !== undefined && weightKg - rowGoalDelta > 0) {
-    resolvedTargetWeightKg = Number((weightKg - rowGoalDelta).toFixed(1));
-  }
-
-  const snapshotUser: UserProfile = {
-    ...user,
-    heightCm: resolvedHeightCm,
-    targetWeightKg: resolvedTargetWeightKg,
-    birthDate:
-      rowAge !== undefined && rowAge >= 5 && rowAge <= 120
-        ? `${measurementDate.getFullYear() - resolvedAge}-01-01`
-        : user.birthDate
-  };
-
-  const baseline = calculateMetrics(weightKg, rowImpedance, snapshotUser, measurementDate);
-
-  const bmiVal = getNum('bmi');
-  const fatPctVal = getNum('bodyFatPercentage');
-  const fatMassVal =
-    getNum('fatMassKg') ??
-    (fatPctVal !== undefined ? Number((weightKg * (fatPctVal / 100)).toFixed(1)) : undefined);
-  const muscleMassVal = getNum('muscleMassKg');
-  const musclePctVal =
-    getNum('musclePercentage') ??
-    (muscleMassVal !== undefined ? Number(((muscleMassVal / weightKg) * 100).toFixed(1)) : undefined);
-  const skeletalKgVal = getNum('skeletalMuscleMassKg');
-  const skeletalPctVal =
-    getNum('skeletalMusclePercentage') ??
-    (skeletalKgVal !== undefined ? Number(((skeletalKgVal / weightKg) * 100).toFixed(1)) : undefined);
-
-  const finalBmi = overrideMetricValue(baseline.bmi, bmiVal, 1);
-  const finalFatPct = overrideMetricValue(baseline.bodyFatPercentage, fatPctVal, 1);
-  const minFat = user.gender === 'male' ? 10 : 18;
-  const maxFat = user.gender === 'male' ? 20 : 28;
-
-  const resolvedGoalDelta =
-    rowGoalDelta !== undefined
-      ? Number(rowGoalDelta.toFixed(1))
-      : baseline.weightGoalDeltaKg;
-
-  const metrics: BodyMetrics = {
-    ...baseline,
-    weightKg: Number(weightKg.toFixed(1)),
-    impedanceOhms: rowImpedance !== undefined ? Math.round(rowImpedance) : baseline.impedanceOhms,
-    targetWeightKg: resolvedTargetWeightKg,
-    weightGoalDeltaKg: resolvedGoalDelta,
-    bmi: finalBmi,
-    bodyFatPercentage: finalFatPct,
-    fatMassKg: overrideMetricValue(baseline.fatMassKg, fatMassVal, 1),
-    obesityPercentage: overrideMetricValue(baseline.obesityPercentage, getNum('obesityPercentage'), 1),
-    musclePercentage: overrideMetricValue(baseline.musclePercentage, musclePctVal, 1),
-    muscleMassKg: overrideMetricValue(baseline.muscleMassKg, muscleMassVal, 1),
-    skeletalMusclePercentage: overrideMetricValue(
-      baseline.skeletalMusclePercentage,
-      skeletalPctVal,
-      1
-    ),
-    skeletalMuscleMassKg: overrideMetricValue(baseline.skeletalMuscleMassKg, skeletalKgVal, 1),
-    proteinPercentage: overrideMetricValue(baseline.proteinPercentage, getNum('proteinPercentage'), 1),
-    waterPercentage: overrideMetricValue(baseline.waterPercentage, getNum('waterPercentage'), 1),
-    waterLiters: overrideMetricValue(baseline.waterLiters, getNum('waterLiters'), 1),
-    bmrKcal: overrideMetricValue(baseline.bmrKcal, getNum('bmrKcal'), 0),
-    boneMassKg: overrideMetricValue(baseline.boneMassKg, getNum('boneMassKg'), 1),
-    metabolicAge: overrideMetricValue(baseline.metabolicAge, getNum('metabolicAge'), 0),
-    leanBodyMassKg: overrideMetricValue(baseline.leanBodyMassKg, getNum('leanBodyMassKg'), 1),
-    visceralFat: overrideMetricValue(baseline.visceralFat, getNum('visceralFat'), 0),
-    bodyType: classifyBodyType(finalBmi.value, finalFatPct.value, minFat, maxFat)
-  };
-
-  const profileSnapshot: ProfileSnapshot = {
-    age: resolvedAge,
-    heightCm: resolvedHeightCm,
-    gender: user.gender,
-    targetWeightKg: resolvedTargetWeightKg
-  };
-
-  return {
-    id: recordId,
-    userId: user.id,
-    timestamp: measurementDate.toISOString(),
-    metrics,
-    isStabilized: true,
-    profileSnapshot
-  };
+  return buildMeasurementFromOkokFields(
+    {
+      weightKg: getNum('weightKg'),
+      bmi: getNum('bmi'),
+      bodyFatPercentage: getNum('bodyFatPercentage'),
+      fatMassKg: getNum('fatMassKg'),
+      obesityPercentage: getNum('obesityPercentage'),
+      musclePercentage: getNum('musclePercentage'),
+      muscleMassKg: getNum('muscleMassKg'),
+      skeletalMusclePercentage: getNum('skeletalMusclePercentage'),
+      skeletalMuscleMassKg: getNum('skeletalMuscleMassKg'),
+      proteinPercentage: getNum('proteinPercentage'),
+      waterPercentage: getNum('waterPercentage'),
+      waterLiters: getNum('waterLiters'),
+      bmrKcal: getNum('bmrKcal'),
+      boneMassKg: getNum('boneMassKg'),
+      metabolicAge: getNum('metabolicAge'),
+      leanBodyMassKg: getNum('leanBodyMassKg'),
+      visceralFat: getNum('visceralFat'),
+      impedanceOhms: getNum('impedanceOhms'),
+      age: getNum('age'),
+      heightCm: getNum('heightCm'),
+      targetWeightKg: getNum('targetWeightKg'),
+      weightGoalDeltaKg: getNum('weightGoalDeltaKg')
+    },
+    user,
+    measurementDate,
+    recordId
+  );
 };
 
 export const StorageService = {
@@ -821,51 +910,24 @@ export const StorageService = {
     localStorage.setItem(STORAGE_KEYS.MEASUREMENTS, JSON.stringify(records));
   },
 
+  mergeMeasurements(newRecords: MeasurementRecord[]): MeasurementRecord[] {
+    const existing = this.getMeasurements();
+    const merged = [...existing, ...newRecords].sort(
+      (a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)
+    );
+    if (merged.length > MAX_MEASUREMENTS) {
+      merged.length = MAX_MEASUREMENTS;
+    }
+    localStorage.setItem(STORAGE_KEYS.MEASUREMENTS, JSON.stringify(merged));
+    return merged;
+  },
+
   exportToCSV(userId?: string): string {
     const records = this.getMeasurements(userId);
 
     const rows = records.map((r) => {
-      const m = r.metrics;
-      const { date, time } = formatCsvDateParts(r.timestamp);
-      const targetWeight = m.targetWeightKg ?? r.profileSnapshot?.targetWeightKg;
-      const goalDelta =
-        m.weightGoalDeltaKg !== undefined
-          ? m.weightGoalDeltaKg
-          : targetWeight !== undefined
-            ? Number((m.weightKg - targetWeight).toFixed(1))
-            : undefined;
-      const musclePercentage =
-        m.musclePercentage?.value ??
-        (m.muscleMassKg?.value !== undefined && m.weightKg > 0
-          ? Number(((m.muscleMassKg.value / m.weightKg) * 100).toFixed(1))
-          : undefined);
-
-      return [
-        date,
-        time,
-        m.weightKg,
-        m.bmi?.value,
-        m.bodyFatPercentage?.value,
-        m.fatMassKg?.value,
-        m.obesityPercentage?.value,
-        musclePercentage,
-        m.muscleMassKg?.value,
-        m.skeletalMusclePercentage?.value,
-        m.skeletalMuscleMassKg?.value,
-        m.proteinPercentage?.value,
-        m.waterPercentage?.value,
-        m.waterLiters?.value,
-        m.bmrKcal?.value,
-        m.boneMassKg?.value,
-        m.metabolicAge?.value,
-        m.leanBodyMassKg?.value,
-        r.profileSnapshot?.age,
-        r.profileSnapshot?.heightCm,
-        targetWeight,
-        goalDelta,
-        m.visceralFat?.value,
-        m.impedanceOhms
-      ].map(escapeCsvCell);
+      const rowMap = extractOkokCsvRow(r);
+      return OKOK_CSV_HEADERS.map((header) => escapeCsvCell(rowMap[header]));
     });
 
     return [OKOK_CSV_HEADERS.join(','), ...rows.map(row => row.join(','))].join('\n');
@@ -947,13 +1009,7 @@ export const StorageService = {
     }
 
     if (importedRecords.length > 0) {
-      const merged = [...allExisting, ...importedRecords].sort(
-        (a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)
-      );
-      if (merged.length > MAX_MEASUREMENTS) {
-        merged.length = MAX_MEASUREMENTS;
-      }
-      localStorage.setItem(STORAGE_KEYS.MEASUREMENTS, JSON.stringify(merged));
+      this.mergeMeasurements(importedRecords);
     }
 
     return {
