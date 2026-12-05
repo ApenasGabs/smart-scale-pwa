@@ -138,4 +138,40 @@ describe('ProfileSettingsView e propagação de unidades (APE-972)', () => {
     // Garante que o dado canônico em kg não foi corrompido
     expect(records[0].metrics.weightKg).toBe(75.0);
   });
+
+  it('exibe versão atual e botão Verificar atualizações na seção de Perfil/Configurações', () => {
+    const noop = () => undefined;
+    const html = renderToStaticMarkup(
+      <ProfileSettingsView
+        user={userA}
+        users={[userA]}
+        records={records}
+        settings={settingsLbFt}
+        onEditActiveProfile={noop}
+        onAddFamilyMember={noop}
+        onSelectUser={noop}
+        onDeleteUser={noop}
+        onUpdateSettings={noop}
+        otaState={{
+          status: 'up-to-date',
+          currentWebVersion: '0.11.0',
+          currentNativeVersion: '1.0.0',
+          remoteManifest: {
+            webVersion: '0.11.0',
+            nativeVersion: '1.0.0',
+            bundleUrl: 'https://scale.apenasgabs.dev/web-bundle.zip',
+            apkUrl: 'https://github.com/ApenasGabs/smart-scale-pwa/releases/download/v0.11.0/SmartScale-android.apk'
+          },
+          downloadedVersion: null,
+          errorMessage: null,
+          lastCheckedAt: null
+        }}
+      />
+    );
+
+    expect(html).toContain('Versão e Atualizações');
+    expect(html).toContain('Web v0.11.0');
+    expect(html).toContain('APK v1.0.0');
+    expect(html).toContain('Verificar atualizações');
+  });
 });
