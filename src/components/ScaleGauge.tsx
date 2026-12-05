@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BluetoothStatus, WeightUnit } from '../types';
 import { formatWeight, formatWeightValue } from '../services/units';
-import { CHROME_EXPERIMENTAL_FLAG_URL } from '../services/bluetooth';
+import { BluetoothScaleService, CHROME_EXPERIMENTAL_FLAG_URL, ANDROID_APK_RELEASES_URL } from '../services/bluetooth';
 import {
   Bluetooth,
   CheckCircle2,
@@ -169,7 +169,7 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
       )}
 
       {/* Orientações específicas para Android / Flag Chrome */}
-      {isIdle && !isPassiveScanSupported && (
+      {isIdle && !BluetoothScaleService.isNativePlatform() && !isPassiveScanSupported && (
         <div className="w-full mb-3 p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-amber-100 space-y-2">
           <p className="font-bold text-amber-300 flex items-center gap-1.5">
             <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -197,7 +197,16 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
             </button>
           </div>
           <p className="text-[10px] text-slate-400">
-            Dica Android: feche o app oficial OKOK em segundo plano e verifique se o Chrome tem permissão de <strong>Dispositivos por perto / Localização</strong>.
+            Dica Android: feche o app oficial OKOK em segundo plano e verifique se o Chrome tem permissão de <strong>Dispositivos por perto / Localização</strong>. Ou baixe o{' '}
+            <a
+              href={ANDROID_APK_RELEASES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-brand-300 hover:text-brand-200 underline font-semibold"
+            >
+              App Android (.apk)
+            </a>
+            .
           </p>
         </div>
       )}

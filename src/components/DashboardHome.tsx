@@ -17,7 +17,7 @@ import {
 } from '../types';
 import { ALL_HABIT_MODULES } from '../services/habits';
 import { formatWeight } from '../services/units';
-import { CHROME_EXPERIMENTAL_FLAG_URL } from '../services/bluetooth';
+import { BluetoothScaleService, CHROME_EXPERIMENTAL_FLAG_URL, ANDROID_APK_RELEASES_URL } from '../services/bluetooth';
 import {
   classifyWeightByRuler,
   computeMeasurementComparisons,
@@ -406,7 +406,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         </div>
 
         {/* Aviso da flag experimental no PWA Web (preservado) */}
-        {isIdle && !isPassiveScanSupported && !isWeighingActive && (
+        {isIdle && !BluetoothScaleService.isNativePlatform() && !isPassiveScanSupported && !isWeighingActive && (
           <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-amber-100 space-y-2">
             <p className="font-bold text-amber-300 flex items-center gap-1.5">
               <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -432,6 +432,18 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                 {flagCopied ? 'Copiado!' : 'Copiar'}
               </button>
             </div>
+            <p className="text-[11px] text-slate-300 pt-0.5">
+              Ou use o{' '}
+              <a
+                href={ANDROID_APK_RELEASES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-brand-300 hover:text-brand-200 underline font-semibold"
+              >
+                App Android (.apk) nas GitHub Releases
+              </a>{' '}
+              sem precisar ativar flags.
+            </p>
           </div>
         )}
       </section>

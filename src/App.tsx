@@ -34,6 +34,7 @@ import { UserAvatar } from './components/UserAvatar';
 import { UserModal } from './components/UserModal';
 import { SheetsSyncModal } from './components/SheetsSyncModal';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
+import { syncReminderNotifications } from './services/notifications';
 import {
   ArrowLeft,
   Info,
@@ -136,6 +137,10 @@ export const App: React.FC = () => {
       // Tema aplicado diretamente no documento
     });
   }, [settings.themeMode]);
+
+  useEffect(() => {
+    void syncReminderNotifications(settings.reminders);
+  }, [settings.reminders]);
 
   useEffect(() => {
     const unsubscribeStatus = sheetsSyncService.subscribeStatus(setSyncStatus);
