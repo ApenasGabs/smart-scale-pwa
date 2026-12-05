@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { UserProfile, BluetoothStatus, BluetoothReading, BodyMetrics, MeasurementRecord, BleDiagnosticPacket } from './types';
 import { StorageService } from './services/storage';
-import { calculateMetrics } from './services/bioimpedance';
+import { calculateAge, calculateMetrics } from './services/bioimpedance';
 import { BluetoothScaleService, scaleService } from './services/bluetooth';
 import { ScaleGauge } from './components/ScaleGauge';
 import { BleInspector } from './components/BleInspector';
@@ -48,19 +48,26 @@ export const App: React.FC = () => {
       setReading(newReading);
 
       if (newReading.weightKg > 0) {
-        const calculated = calculateMetrics(newReading.weightKg, newReading.impedanceOhms, user);
+        const now = Date.now();
+        const measurementDate = new Date(now);
+        const calculated = calculateMetrics(newReading.weightKg, newReading.impedanceOhms, user, measurementDate);
         setMetrics(calculated);
 
         // Se o peso estabilizou e não foi salvo nos últimos 5 segundos
-        const now = Date.now();
         if (newReading.isStabilized && (now - lastSavedTimestampRef.current > 5000)) {
           lastSavedTimestampRef.current = now;
           const newRecord: MeasurementRecord = {
             id: `rec-${now}`,
             userId: user.id,
-            timestamp: new Date().toISOString(),
+            timestamp: measurementDate.toISOString(),
             metrics: calculated,
-            isStabilized: true
+            isStabilized: true,
+            profileSnapshot: {
+              age: calculateAge(user.birthDate, measurementDate),
+              heightCm: user.heightCm,
+              gender: user.gender,
+              targetWeightKg: user.targetWeightKg
+            }
           };
           StorageService.saveMeasurement(newRecord);
           setRecords(StorageService.getMeasurements(user.id));
