@@ -1,6 +1,6 @@
 import React from 'react';
 import { HabitLogType } from '../types';
-import { Droplets, Flame, PenLine, Radio, Ruler, X } from 'lucide-react';
+import { Clock, Droplets, Flame, PenLine, Radio, Ruler, X } from 'lucide-react';
 
 interface QuickActionSheetProps {
   isOpen: boolean;
@@ -8,6 +8,7 @@ interface QuickActionSheetProps {
   onWeighNow: () => void;
   onManualWeight: () => void;
   onLogHabit: (type: HabitLogType) => void;
+  onOpenFasting?: () => void;
 }
 
 export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
@@ -15,7 +16,8 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
   onClose,
   onWeighNow,
   onManualWeight,
-  onLogHabit
+  onLogHabit,
+  onOpenFasting
 }) => {
   if (!isOpen) return null;
 
@@ -84,7 +86,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
             </div>
           </button>
 
-          <div className="grid grid-cols-3 gap-2 pt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
             <button
               type="button"
               onClick={() => {
@@ -108,7 +110,20 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
               className="p-3 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 flex flex-col items-center gap-1.5 text-center transition-colors"
             >
               <Ruler className="w-5 h-5 text-brand-400" />
-              <span className="text-xs font-semibold text-slate-200">Cintura</span>
+              <span className="text-xs font-semibold text-slate-200">Cintura & Medidas</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenFasting?.();
+              }}
+              data-testid="action-log-fasting"
+              className="p-3 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 flex flex-col items-center gap-1.5 text-center transition-colors"
+            >
+              <Clock className="w-5 h-5 text-violet-400" />
+              <span className="text-xs font-semibold text-slate-200">Jejum</span>
             </button>
 
             <button

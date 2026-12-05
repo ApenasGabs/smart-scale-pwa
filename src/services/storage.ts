@@ -6,12 +6,16 @@ import {
   ProfileSnapshot,
   AppSettings,
   HabitLogEntry,
+  HabitModuleId,
+  FastingPlanId,
+  FastingSession,
   WeightUnit,
   HeightUnit,
   ThemeMode,
   ReminderPreferences
 } from '../types';
 import { calculateAge, calculateMetrics, classifyBodyType } from './bioimpedance';
+import { ALL_HABIT_MODULES } from './habits';
 import { parseSpreadsheetInput, SpreadsheetCell } from './okokSpreadsheet';
 
 const STORAGE_KEYS = {
@@ -19,7 +23,9 @@ const STORAGE_KEYS = {
   ACTIVE_USER_ID: 'smart_scale_active_user_id',
   MEASUREMENTS: 'smart_scale_measurements',
   SETTINGS: 'smart_scale_settings',
-  HABIT_LOGS: 'smart_scale_habit_logs'
+  HABIT_LOGS: 'smart_scale_habit_logs',
+  FASTING_SESSIONS: 'smart_scale_fasting_sessions',
+  HABIT_MODULES: 'smart_scale_habit_modules'
 };
 
 const DEFAULT_REMINDERS: ReminderPreferences = {
@@ -1186,5 +1192,130 @@ export const StorageService = {
       entries.length = MAX_MEASUREMENTS;
     }
     localStorage.setItem(STORAGE_KEYS.HABIT_LOGS, JSON.stringify(entries));
+  },
+
+  deleteHabitLog(id: string): void {
+    const entries = this.getHabitLogs().filter((entry) => entry.id !== id);
+    localStorage.setItem(STORAGE_KEYS.HABIT_LOGS, JSON.stringify(entries));
+  },
+
+  getFastingSessions(userId?: string): FastingSession[] {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.FASTING_SESSIONS);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      const sessions = parsed.filter(
+        (s): s is FastingSession =>
+          Boolean(
+            s &&
+              typeof s === 'object' &&
+              typeof s.id === 'string' &&
+              typeof s.userId === 'string' &&
+              typeof s.planId === 'string' &&
+              typeof s.targetHours === 'number' &&
+              typeof s.startTime === 'string' &&
+              (s.status === 'active' || s.status === 'completed')
+          )
+      );
+      return userId ? sessions.filter((s) => s.userId === userId) : sessions;
+    } catch {
+      return [];
+    }
+  },
+
+  getActiveFastingSession(userId: string): FastingSession | null {
+    const sessions = this.getFastingSessions(userId);
+    return sessions.find((s) => s.status === 'active') ?? null;
+  },
+
+  startFastingSession(
+    userId: string,
+    planId: FastingPlanId,
+    targetHours: number,
+    startTime: string = new Date().toISOString()
+  ): FastingSession {
+    const all = this.getFastingSessions();
+    const nowIso = startTime;
+    const updated = all.map((s) =>
+      s.userId === userId && s.status === 'active'
+        ? { ...s, status: 'completed' as const, endTime: nowIso }
+        : s
+    );
+    const created: FastingSession = {
+      id: `fast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      userId,
+      planId,
+      targetHours: Math.max(1, Math.min(72, targetHours)),
+      startTime: nowIso,
+      status: 'active'
+    };
+    updated.unshift(created);
+    if (updated.length > 200) {
+      updated.length = 200;
+    }
+    localStorage.setItem(STORAGE_KEYS.FASTING_SESSIONS, JSON.stringify(updated));
+    return created;
+  },
+
+  stopFastingSession(
+    userId: string,
+    endTime: string = new Date().toISOString()
+  ): FastingSession | null {
+    const all = this.getFastingSessions();
+    let stopped: FastingSession | null = null;
+    const updated = all.map((s) => {
+      if (s.userId === userId && s.status === 'active' && !stopped) {
+        stopped = { ...s, status: 'completed', endTime };
+        return stopped;
+      }
+      return s;
+    });
+    if (stopped) {
+      localStorage.setItem(STORAGE_KEYS.FASTING_SESSIONS, JSON.stringify(updated));
+    }
+    return stopped;
+  },
+
+  deleteFastingSession(id: string): void {
+    const updated = this.getFastingSessions().filter((s) => s.id !== id);
+    localStorage.setItem(STORAGE_KEYS.FASTING_SESSIONS, JSON.stringify(updated));
+  },
+
+  getEnabledHabitModules(userId: string): HabitModuleId[] {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.HABIT_MODULES);
+      if (!raw) return [...ALL_HABIT_MODULES];
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return [...ALL_HABIT_MODULES];
+      const list = (parsed as Record<string, unknown>)[userId];
+      if (!Array.isArray(list)) return [...ALL_HABIT_MODULES];
+      return list.filter((item): item is HabitModuleId =>
+        ALL_HABIT_MODULES.includes(item as HabitModuleId)
+      );
+    } catch {
+      return [...ALL_HABIT_MODULES];
+    }
+  },
+
+  setEnabledHabitModules(userId: string, modules: HabitModuleId[]): HabitModuleId[] {
+    const valid = modules.filter((m, idx, arr) =>
+      ALL_HABIT_MODULES.includes(m) && arr.indexOf(m) === idx
+    );
+    let map: Record<string, HabitModuleId[]> = {};
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.HABIT_MODULES);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          map = parsed as Record<string, HabitModuleId[]>;
+        }
+      }
+    } catch {
+      map = {};
+    }
+    map[userId] = valid;
+    localStorage.setItem(STORAGE_KEYS.HABIT_MODULES, JSON.stringify(map));
+    return valid;
   }
 };

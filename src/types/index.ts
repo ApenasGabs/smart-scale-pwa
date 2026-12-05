@@ -169,7 +169,18 @@ export interface AppSettings {
   reminders: ReminderPreferences;
 }
 
-export type HabitLogType = 'water_ml' | 'waist_cm' | 'calories_kcal';
+export type HabitModuleId = 'water' | 'measurements' | 'fasting' | 'calories';
+
+export type BodyMeasurementField =
+  | 'waist_cm'
+  | 'hip_cm'
+  | 'neck_cm'
+  | 'arm_cm'
+  | 'thigh_cm';
+
+export type HabitLogType = 'water_ml' | BodyMeasurementField | 'calories_kcal';
+
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
 export interface HabitLogEntry {
   id: string;
@@ -177,6 +188,20 @@ export interface HabitLogEntry {
   type: HabitLogType;
   value: number;
   timestamp: string; // ISO string
+  mealType?: MealType;
+  note?: string;
+}
+
+export type FastingPlanId = '16:8' | '14:10' | '18:6' | 'custom';
+
+export interface FastingSession {
+  id: string;
+  userId: string;
+  planId: FastingPlanId;
+  targetHours: number;
+  startTime: string; // ISO string
+  endTime?: string; // ISO string
+  status: 'active' | 'completed';
 }
 
 export type SyncProviderId = 'apps_script' | 'google_oauth';
