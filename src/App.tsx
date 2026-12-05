@@ -195,6 +195,18 @@ export const App: React.FC = () => {
     setRecords(StorageService.getMeasurements(user.id));
   };
 
+  const handleDeleteRecords = (ids: string[]) => {
+    if (ids.length === 0) return;
+    StorageService.deleteMeasurements(ids);
+    ids.forEach((id) => {
+      void PhotoStorageService.deletePhoto(id).catch(() => {});
+    });
+    if (selectedRecordId && ids.includes(selectedRecordId)) {
+      setSelectedRecordId(null);
+    }
+    setRecords(StorageService.getMeasurements(user.id));
+  };
+
   const handleUpdateRecord = (updated: MeasurementRecord) => {
     setRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
   };
@@ -358,6 +370,7 @@ export const App: React.FC = () => {
                   records={records}
                   user={user}
                   onDelete={handleDeleteRecord}
+                  onDeleteMany={handleDeleteRecords}
                   onSelectRecord={(rec) => setSelectedRecordId(rec.id)}
                   onImportComplete={handleImportComplete}
                 />
