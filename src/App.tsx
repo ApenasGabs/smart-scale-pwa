@@ -6,34 +6,32 @@ import {
   BodyMetrics,
   MeasurementRecord,
   BleDiagnosticPacket,
+  HabitLogEntry,
+  HabitLogType,
   SyncStatus
 } from './types';
 import { OkokImportResult, StorageService } from './services/storage';
 import { PhotoStorageService } from './services/photoStorage';
 import { calculateAge, calculateMetrics } from './services/bioimpedance';
-import {
-  classifyWeightByRuler,
-  computeWeightRulerThresholds
-} from './services/measurementAnalysis';
 import { BluetoothScaleService, scaleService } from './services/bluetooth';
+import { DashboardHome } from './components/DashboardHome';
+import { TrendChartModal } from './components/TrendChartModal';
+import { BottomNav } from './components/BottomNav';
+import { QuickActionSheet } from './components/QuickActionSheet';
+import { ManualWeightModal } from './components/ManualWeightModal';
+import { HabitQuickLogModal } from './components/HabitQuickLogModal';
 import { sheetsSyncService } from './services/sheetsSync';
-import { ScaleGauge } from './components/ScaleGauge';
-import { BleInspector } from './components/BleInspector';
-import { MetricsGrid } from './components/MetricsGrid';
 import { HistoryList } from './components/HistoryList';
 import { MeasurementDetails } from './components/MeasurementDetails';
 import { UserModal } from './components/UserModal';
 import { SheetsSyncModal } from './components/SheetsSyncModal';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
 import {
-  Activity,
-  History,
+  ArrowLeft,
   Info,
   User,
-  Sparkles,
   ShieldCheck,
   Radio,
-  ChevronRight,
   Cloud,
   CloudOff,
   RefreshCw,
@@ -44,6 +42,14 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'measure' | 'history' | 'about'>('measure');
   const [user, setUser] = useState<UserProfile>(StorageService.getActiveUser());
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [privacyMode, setPrivacyMode] = useState<boolean>(() => StorageService.getSettings().privacyMode);
+  const [habitLogs, setHabitLogs] = useState<HabitLogEntry[]>(() =>
+    StorageService.getHabitLogs(StorageService.getActiveUser().id)
+  );
+  const [isTrendChartOpen, setIsTrendChartOpen] = useState(false);
+  const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
+  const [isManualWeightOpen, setIsManualWeightOpen] = useState(false);
+  const [activeHabitType, setActiveHabitType] = useState<HabitLogType | null>(null);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(sheetsSyncService.getStatus());
   const [status, setStatus] = useState<BluetoothStatus>(scaleService.getStatus());
@@ -193,8 +199,30 @@ export const App: React.FC = () => {
     setRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
   };
 
+  const handleTogglePrivacy = () => {
+    setPrivacyMode((prev) => {
+      const next = !prev;
+      StorageService.saveSettings({ privacyMode: next });
+      return next;
+    });
+  };
+
+  const handleSaveManualRecord = (record: MeasurementRecord) => {
+    StorageService.saveMeasurement(record);
+    setRecords(StorageService.getMeasurements(user.id));
+    void sheetsSyncService.enqueueAndSyncMeasurement(record);
+    setMetrics(record.metrics);
+    setActiveTab('measure');
+    setSelectedRecordId(null);
+  };
+
+  const handleSaveHabitLog = (entry: HabitLogEntry) => {
+    StorageService.saveHabitLog(entry);
+    setHabitLogs(StorageService.getHabitLogs(user.id));
+  };
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-brand-500 selection:text-white">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between pb-24 selection:bg-brand-500 selection:text-white">
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-md border-b border-slate-800 px-4 py-3">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
@@ -244,6 +272,22 @@ export const App: React.FC = () => {
             </button>
 
             <button
+              type="button"
+              onClick={() => {
+                setSelectedRecordId(null);
+                setActiveTab((prev) => (prev === 'about' ? 'measure' : 'about'));
+              }}
+              aria-label="Sobre o SmartScale"
+              title="Sobre e Privacidade"
+              className={`p-2 rounded-xl border transition-colors ${
+                activeTab === 'about'
+                  ? 'bg-brand-500/15 border-brand-500/40 text-brand-300'
+                  : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
+              }`}
+            >
+              <Info className="w-4 h-4" />
+            </button>
+            <button
               onClick={() => setIsUserModalOpen(true)}
               className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 rounded-xl border border-slate-700 transition-colors"
             >
@@ -270,158 +314,46 @@ export const App: React.FC = () => {
           />
         ) : (
           <>
-            {/* Tab Navigation */}
-            <div className="flex items-center p-1 bg-slate-900/90 border border-slate-800 rounded-2xl mb-5">
-              <button
-                onClick={() => setActiveTab('measure')}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-xl transition-all ${
-                  activeTab === 'measure'
-                    ? 'bg-brand-500 text-slate-950 shadow-lg shadow-brand-500/20'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Activity className="w-4 h-4" /> Medição
-              </button>
-
-              <button
-                onClick={() => setActiveTab('history')}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-xl transition-all ${
-                  activeTab === 'history'
-                    ? 'bg-brand-500 text-slate-950 shadow-lg shadow-brand-500/20'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <History className="w-4 h-4" /> Histórico ({records.length})
-              </button>
-
-              <button
-                onClick={() => setActiveTab('about')}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-xl transition-all ${
-                  activeTab === 'about'
-                    ? 'bg-brand-500 text-slate-950 shadow-lg shadow-brand-500/20'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Info className="w-4 h-4" /> Sobre
-              </button>
-            </div>
-
             {/* Tab Contents */}
             {activeTab === 'measure' && (
-              <div className="space-y-4 animate-fade-in">
-                <ScaleGauge
-                  weight={reading.weightKg}
-                  isStabilized={reading.isStabilized}
-                  status={status}
-                  targetWeight={user.targetWeightKg}
-                  deviceName={reading.deviceName || scaleService.getDeviceName()}
-                  protocol={reading.protocol}
-                  isPassiveScanSupported={isPassiveScanSupported}
-                  errorMessage={errorMessage}
-                  onStartPassiveScan={handleStartPassiveScan}
-                  onConnect={handleConnect}
-                  onDisconnect={handleDisconnect}
-                  onSimulate={handleSimulate}
-                />
-
-                {latestRecord && (() => {
-                  const snapshotHeight = latestRecord.profileSnapshot?.heightCm ?? user.heightCm;
-                  const latestClass = classifyWeightByRuler(
-                    latestRecord.metrics.weightKg,
-                    computeWeightRulerThresholds(snapshotHeight)
-                  );
-                  const latestBadgeClass =
-                    latestClass.tone === 'sky'
-                      ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
-                      : latestClass.tone === 'emerald'
-                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                        : latestClass.tone === 'amber'
-                          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                          : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-
-                  return (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRecordId(latestRecord.id)}
-                      className="w-full p-4 bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 hover:border-brand-500/50 rounded-2xl flex items-center justify-between gap-3 text-left transition-all"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-brand-400">
-                            Última Medição Salva
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${latestBadgeClass}`}
-                          >
-                            {latestClass.label}
-                          </span>
-                        </div>
-                        <div className="flex items-baseline gap-2 mt-1">
-                          <span className="text-2xl font-black text-white font-mono">
-                            {latestRecord.metrics.weightKg.toFixed(1)} kg
-                          </span>
-                          <span className="text-xs text-slate-400">
-                            • Gordura {latestRecord.metrics.bodyFatPercentage.value}% • IMC{' '}
-                            {latestRecord.metrics.bmi.value}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
-                          {new Date(latestRecord.timestamp).toLocaleString('pt-BR', {
-                            day: '2-digit',
-                            month: '2-digit',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
-                        </p>
-                      </div>
-
-                      <div className="inline-flex items-center gap-1 text-xs font-bold text-brand-300 shrink-0">
-                        Detalhes <ChevronRight className="w-4 h-4" />
-                      </div>
-                    </button>
-                  );
-                })()}
-
-                <BleInspector
-                  packets={diagnosticPackets}
-                  onClear={() => setDiagnosticPackets([])}
-                />
-
-                <div className="pt-2">
-                  <div className="flex items-center justify-between mb-1">
-                    <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-brand-400" /> Composição Corporal Completa
-                    </h3>
-                    <div className="flex items-center gap-3">
-                      {reading.impedanceOhms && (
-                        <span className="text-[11px] font-mono text-slate-400">
-                          Impedância: {reading.impedanceOhms} Ω
-                        </span>
-                      )}
-                      {latestRecord && metrics && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedRecordId(latestRecord.id)}
-                          className="text-[11px] font-semibold text-brand-400 hover:text-brand-300"
-                        >
-                          Ver detalhes
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <MetricsGrid
-                    metrics={metrics}
-                    onOpenDetails={
-                      latestRecord ? () => setSelectedRecordId(latestRecord.id) : undefined
-                    }
-                  />
-                </div>
-              </div>
+              <DashboardHome
+                user={user}
+                records={records}
+                habitLogs={habitLogs}
+                privacyMode={privacyMode}
+                status={status}
+                reading={reading}
+                metrics={metrics}
+                deviceName={scaleService.getDeviceName()}
+                isPassiveScanSupported={isPassiveScanSupported}
+                errorMessage={errorMessage}
+                diagnosticPackets={diagnosticPackets}
+                onTogglePrivacy={handleTogglePrivacy}
+                onOpenHistory={() => setActiveTab('history')}
+                onSelectRecord={(rec) => setSelectedRecordId(rec.id)}
+                onOpenTrendChart={() => setIsTrendChartOpen(true)}
+                onStartPassiveScan={handleStartPassiveScan}
+                onConnectGatt={handleConnect}
+                onDisconnect={handleDisconnect}
+                onSimulate={handleSimulate}
+                onClearDiagnostics={() => setDiagnosticPackets([])}
+              />
             )}
 
             {activeTab === 'history' && (
-              <div className="animate-fade-in">
+              <div className="space-y-4 animate-fade-in">
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('measure')}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white"
+                  >
+                    <ArrowLeft className="w-4 h-4" /> Voltar ao Início
+                  </button>
+                  <span className="text-xs text-slate-400">
+                    {records.length} {records.length === 1 ? 'registro' : 'registros'}
+                  </span>
+                </div>
                 <HistoryList
                   records={records}
                   user={user}
@@ -493,11 +425,50 @@ export const App: React.FC = () => {
           setUser(selected);
           setSelectedRecordId(null);
           setRecords(StorageService.getMeasurements(selected.id));
+          setHabitLogs(StorageService.getHabitLogs(selected.id));
           if (reading.weightKg > 0) {
             setMetrics(calculateMetrics(reading.weightKg, reading.impedanceOhms, selected));
           }
         }}
         onSave={handleSaveUser}
+      />
+
+      {/* Trend Chart Modal */}
+      <TrendChartModal
+        isOpen={isTrendChartOpen}
+        records={records}
+        privacyMode={privacyMode}
+        onClose={() => setIsTrendChartOpen(false)}
+      />
+
+      {/* Quick Action Sheet (+) */}
+      <QuickActionSheet
+        isOpen={isActionSheetOpen}
+        onClose={() => setIsActionSheetOpen(false)}
+        onWeighNow={() => {
+          setSelectedRecordId(null);
+          setActiveTab('measure');
+          void handleStartPassiveScan();
+        }}
+        onManualWeight={() => setIsManualWeightOpen(true)}
+        onLogHabit={(type) => setActiveHabitType(type)}
+      />
+
+      {/* Manual Weight Modal */}
+      <ManualWeightModal
+        isOpen={isManualWeightOpen}
+        user={user}
+        defaultWeightKg={latestRecord?.metrics.weightKg ?? user.targetWeightKg}
+        onClose={() => setIsManualWeightOpen(false)}
+        onSaveRecord={handleSaveManualRecord}
+      />
+
+      {/* Habit Quick Log Modal */}
+      <HabitQuickLogModal
+        habitType={activeHabitType}
+        userId={user.id}
+        onClose={() => setActiveHabitType(null)}
+        onSaveHabit={handleSaveHabitLog}
       />
 
       {/* Google Sheets Sync Modal */}
@@ -506,6 +477,25 @@ export const App: React.FC = () => {
         status={syncStatus}
         onClose={() => setIsSyncModalOpen(false)}
         onSyncDataChanged={handleSyncDataChanged}
+      />
+
+      {/* Bottom Navigation Bar */}
+      <BottomNav
+        activeSection={
+          isUserModalOpen
+            ? 'profile'
+            : activeTab === 'measure' && !selectedRecord
+              ? 'home'
+              : activeTab === 'history'
+                ? 'history'
+                : 'about'
+        }
+        onSelectHome={() => {
+          setSelectedRecordId(null);
+          setActiveTab('measure');
+        }}
+        onOpenActionSheet={() => setIsActionSheetOpen(true)}
+        onOpenProfile={() => setIsUserModalOpen(true)}
       />
     </div>
   );

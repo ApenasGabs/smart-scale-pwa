@@ -144,6 +144,20 @@ export interface BleDiagnosticPacket {
   matchedProtocol?: string;
 }
 
+export interface AppSettings {
+  privacyMode: boolean;
+}
+
+export type HabitLogType = 'water_ml' | 'waist_cm' | 'calories_kcal';
+
+export interface HabitLogEntry {
+  id: string;
+  userId: string;
+  type: HabitLogType;
+  value: number;
+  timestamp: string; // ISO string
+}
+
 export type SyncProviderId = 'apps_script' | 'google_oauth';
 
 export type SyncStatusKind =
