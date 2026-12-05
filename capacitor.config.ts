@@ -8,6 +8,9 @@ const config: CapacitorConfig = {
     androidScheme: 'https'
   },
   plugins: {
+    CapacitorUpdater: {
+      autoUpdate: false
+    },
     BluetoothLe: {
       displayStrings: {
         scanning: 'Procurando balança BLE...',
