@@ -237,7 +237,12 @@ export const App: React.FC = () => {
 
         {activeTab === 'history' && (
           <div className="animate-fade-in">
-            <HistoryList records={records} onDelete={handleDeleteRecord} />
+            <HistoryList
+              records={records}
+              user={user}
+              onDelete={handleDeleteRecord}
+              onImportComplete={() => setRecords(StorageService.getMeasurements(user.id))}
+            />
           </div>
         )}
 
