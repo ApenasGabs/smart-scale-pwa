@@ -1,7 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { SyncConfig, SyncStatus } from '../types';
+import { SyncConfig, SyncProviderId, SyncStatus } from '../types';
 import { buildAppsScriptTemplate } from '../services/appsScriptTemplate';
-import { sheetsSyncService, validateAppsScriptUrl } from '../services/sheetsSync';
+import {
+  fetchSheetsWorkerInfo,
+  getEnvServiceAccountEmail,
+  getEnvTemplateSpreadsheetUrl,
+  sheetsSyncService,
+  validateAppsScriptUrl,
+  validateSpreadsheetUrl
+} from '../services/sheetsSync';
 import {
   AlertCircle,
   Check,
@@ -9,12 +16,14 @@ import {
   Cloud,
   CloudOff,
   Copy,
+  ExternalLink,
   Eye,
   EyeOff,
   FileSpreadsheet,
   KeyRound,
   Link2,
   Loader2,
+  Mail,
   RefreshCw,
   ShieldCheck,
   X
@@ -51,6 +60,8 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
   onClose,
   onSyncDataChanged
 }) => {
+  const [provider, setProvider] = useState<SyncProviderId>('service_account');
+  const [spreadsheetUrl, setSpreadsheetUrl] = useState('');
   const [webAppUrl, setWebAppUrl] = useState('');
   const [secretToken, setSecretToken] = useState('');
   const [enabled, setEnabled] = useState(true);
@@ -58,6 +69,11 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
   const [showToken, setShowToken] = useState(false);
   const [showScriptCode, setShowScriptCode] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [serviceAccountEmail, setServiceAccountEmail] = useState(() =>
+    getEnvServiceAccountEmail()
+  );
+  const [templateUrl, setTemplateUrl] = useState(() => getEnvTemplateSpreadsheetUrl());
   const [isTesting, setIsTesting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [feedback, setFeedback] = useState<ActionFeedback | null>(null);
@@ -65,11 +81,34 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const current = sheetsSyncService.getConfig();
+    const resolvedProvider: SyncProviderId =
+      current.provider === 'apps_script' ? 'apps_script' : 'service_account';
+    setProvider(resolvedProvider);
+    setSpreadsheetUrl(current.spreadsheetUrl ?? '');
     setWebAppUrl(current.webAppUrl);
     setSecretToken(current.secretToken ?? '');
-    setEnabled(current.webAppUrl ? current.enabled : true);
+    const hasConfiguredTarget =
+      resolvedProvider === 'service_account'
+        ? Boolean(current.spreadsheetUrl || current.spreadsheetId)
+        : Boolean(current.webAppUrl);
+    setEnabled(hasConfiguredTarget ? current.enabled : true);
     setAutoSync(current.autoSync);
     setFeedback(null);
+
+    let active = true;
+    void fetchSheetsWorkerInfo().then((info) => {
+      if (!active) return;
+      if (info.serviceAccountEmail) {
+        setServiceAccountEmail(info.serviceAccountEmail);
+      }
+      if (info.templateSpreadsheetUrl) {
+        setTemplateUrl(info.templateSpreadsheetUrl);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, [isOpen]);
 
   const scriptTemplate = useMemo(
@@ -77,19 +116,49 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
     [secretToken]
   );
 
-  const urlCheck = useMemo(() => validateAppsScriptUrl(webAppUrl), [webAppUrl]);
+  const sheetCheck = useMemo(() => validateSpreadsheetUrl(spreadsheetUrl), [spreadsheetUrl]);
+  const appsScriptCheck = useMemo(() => validateAppsScriptUrl(webAppUrl), [webAppUrl]);
+
+  const activeConfigValid =
+    provider === 'service_account' ? sheetCheck.valid : appsScriptCheck.valid;
+  const activeValidationError =
+    provider === 'service_account' ? sheetCheck.error : appsScriptCheck.error;
 
   if (!isOpen) return null;
 
   const buildDraftConfig = (): SyncConfig => ({
-    provider: 'apps_script',
+    provider,
     enabled,
     webAppUrl: webAppUrl.trim(),
     secretToken: secretToken.trim(),
+    spreadsheetUrl: sheetCheck.normalizedUrl ?? spreadsheetUrl.trim(),
+    spreadsheetId: sheetCheck.spreadsheetId ?? '',
     autoSync,
     lastSyncAt: status.lastSyncAt,
     lastError: status.lastError
   });
+
+  const handleCopyServiceEmail = async () => {
+    if (!serviceAccountEmail) {
+      setFeedback({
+        kind: 'error',
+        message:
+          'E-mail da Service Account ainda não configurado no servidor (GOOGLE_SERVICE_ACCOUNT_JSON).'
+      });
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(serviceAccountEmail);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      setFeedback({
+        kind: 'error',
+        message: 'Não foi possível copiar automaticamente. Selecione e copie o e-mail exibido.'
+      });
+    }
+  };
 
   const handleCopyScript = async () => {
     try {
@@ -106,16 +175,21 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
   };
 
   const handleSaveConfig = (): SyncConfig | null => {
-    if (enabled && !urlCheck.valid) {
+    if (enabled && !activeConfigValid) {
       setFeedback({
         kind: 'error',
-        message: urlCheck.error || 'Informe uma URL válida do Google Apps Script.'
+        message:
+          activeValidationError ||
+          (provider === 'service_account'
+            ? 'Cole uma URL válida da sua planilha do Google Sheets.'
+            : 'Informe uma URL válida do Google Apps Script.')
       });
       return null;
     }
 
     const saved = sheetsSyncService.saveConfig(buildDraftConfig());
-    setWebAppUrl(saved.webAppUrl);
+    if (saved.spreadsheetUrl) setSpreadsheetUrl(saved.spreadsheetUrl);
+    if (saved.webAppUrl) setWebAppUrl(saved.webAppUrl);
     setFeedback({
       kind: 'success',
       message: saved.enabled
@@ -126,10 +200,10 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
   };
 
   const handleTestConnection = async () => {
-    if (!urlCheck.valid) {
+    if (!activeConfigValid) {
       setFeedback({
         kind: 'error',
-        message: urlCheck.error || 'URL do Apps Script inválida.'
+        message: activeValidationError || 'Configuração da planilha inválida.'
       });
       return;
     }
@@ -151,7 +225,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
     } catch (err: unknown) {
       setFeedback({
         kind: 'error',
-        message: err instanceof Error ? err.message : 'Falha ao testar conexão com o Apps Script.'
+        message: err instanceof Error ? err.message : 'Falha ao testar conexão com o Google Sheets.'
       });
     } finally {
       setIsTesting(false);
@@ -182,6 +256,8 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
       setIsSyncing(false);
     }
   };
+
+  const resolvedTemplateHref = templateUrl || 'https://sheets.new';
 
   const renderStatusBanner = () => {
     if (status.kind === 'synced') {
@@ -234,7 +310,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                 Falha na última tentativa ({status.pendingCount} na fila)
               </p>
               <p className="text-[11px] text-rose-300/90 break-words">
-                {status.lastError || 'Erro de conexão com o webhook.'}
+                {status.lastError || 'Erro de conexão com o Google Sheets.'}
               </p>
             </div>
           </div>
@@ -276,7 +352,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                 Sincronização Google Sheets
               </h2>
               <p className="text-xs text-slate-400">
-                Offline-first via Google Apps Script pessoal (custo zero)
+                Offline-first com backup automático na sua planilha pessoal
               </p>
             </div>
           </div>
@@ -293,135 +369,278 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
         {/* Status atual */}
         {renderStatusBanner()}
 
-        {/* Passo 1: Copiar Script */}
-        <section className="p-4 bg-slate-800/50 border border-slate-700/70 rounded-2xl space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-brand-300">
-                1. Copie e publique o Apps Script na sua planilha
-              </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Cria automaticamente as abas <code className="text-slate-200">Medicoes</code>,{' '}
-                <code className="text-slate-200">Perfil</code> e{' '}
-                <code className="text-slate-200">Habitos</code>.
-              </p>
-            </div>
+        {/* Seletor de Modo */}
+        <div
+          role="tablist"
+          aria-label="Método de conexão com Google Sheets"
+          className="grid grid-cols-2 gap-1.5 p-1 bg-slate-950/80 border border-slate-800 rounded-2xl"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={provider === 'service_account'}
+            onClick={() => {
+              setProvider('service_account');
+              setFeedback(null);
+            }}
+            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              provider === 'service_account'
+                ? 'bg-brand-500 text-slate-950'
+                : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+            }`}
+          >
+            Planilha Padrão (Simples)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={provider === 'apps_script'}
+            onClick={() => {
+              setProvider('apps_script');
+              setFeedback(null);
+            }}
+            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              provider === 'apps_script'
+                ? 'bg-brand-500 text-slate-950'
+                : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+            }`}
+          >
+            Apps Script (Avançado)
+          </button>
+        </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowScriptCode((prev) => !prev)}
-                className="px-2.5 py-1.5 text-xs font-medium rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
-              >
-                {showScriptCode ? 'Ocultar código' : 'Ver código'}
-              </button>
-              <button
-                type="button"
-                onClick={handleCopyScript}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-brand-500/15 hover:bg-brand-500/25 text-brand-300 border border-brand-500/40 transition-colors"
-              >
-                {copiedScript ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" /> Script copiado
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" /> Copiar Script
-                  </>
+        {provider === 'service_account' ? (
+          <>
+            {/* Passo 1 e 2: Planilha Padrão + E-mail de Serviço */}
+            <section className="p-4 bg-slate-800/50 border border-slate-700/70 rounded-2xl space-y-3">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-brand-300">
+                  1. Crie sua cópia e compartilhe como Editor
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Já preparada com as 22 colunas OKOK e abas{' '}
+                  <code className="text-slate-200">Medicoes</code>,{' '}
+                  <code className="text-slate-200">Perfil</code> e{' '}
+                  <code className="text-slate-200">Habitos</code>.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={resolvedTemplateHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Abrir Planilha Padrão
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleCopyServiceEmail}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-brand-500/15 hover:bg-brand-500/25 text-brand-300 border border-brand-500/40 transition-colors"
+                >
+                  {copiedEmail ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" /> E-mail copiado
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" /> Copiar e-mail de serviço
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {serviceAccountEmail ? (
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] text-slate-300">
+                  <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <code className="truncate select-all">{serviceAccountEmail}</code>
+                </div>
+              ) : (
+                <p className="text-[11px] text-amber-300/90">
+                  E-mail de serviço não detectado no ambiente; configure{' '}
+                  <code className="text-amber-200">GOOGLE_SERVICE_ACCOUNT_JSON</code> no Cloudflare Pages.
+                </p>
+              )}
+
+              <ol className="list-decimal list-inside space-y-1 text-xs text-slate-300">
+                <li>
+                  Clique em <strong>Abrir Planilha Padrão</strong> e faça sua cópia no Google Drive.
+                </li>
+                <li>
+                  Clique em <strong>Compartilhar</strong> na planilha, cole o{' '}
+                  <strong>e-mail de serviço</strong> e defina permissão como <strong>Editor</strong>.
+                </li>
+                <li>Copie a URL normal da planilha e cole no campo abaixo.</li>
+              </ol>
+            </section>
+
+            {/* Passo 3: Campo único da URL da planilha */}
+            <section className="space-y-3">
+              <div>
+                <label
+                  htmlFor="spreadsheet-url"
+                  className="block text-xs font-semibold text-slate-300 uppercase mb-1"
+                >
+                  2. URL da sua Planilha Google Sheets
+                </label>
+                <div className="relative">
+                  <input
+                    id="spreadsheet-url"
+                    type="url"
+                    value={spreadsheetUrl}
+                    onChange={(e) => setSpreadsheetUrl(e.target.value)}
+                    placeholder="https://docs.google.com/spreadsheets/d/.../edit"
+                    className="w-full pl-9 pr-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs sm:text-sm focus:outline-none focus:border-brand-500 transition-colors"
+                  />
+                  <Link2 className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                </div>
+                {spreadsheetUrl.trim().length > 0 && !sheetCheck.valid && (
+                  <p className="mt-1 text-[11px] text-rose-400">{sheetCheck.error}</p>
                 )}
-              </button>
-            </div>
-          </div>
+                {sheetCheck.valid && sheetCheck.spreadsheetId && (
+                  <p className="mt-1 text-[11px] text-emerald-400">
+                    ID detectado: <code className="text-emerald-300">{sheetCheck.spreadsheetId}</code>
+                  </p>
+                )}
+              </div>
+            </section>
+          </>
+        ) : (
+          <>
+            {/* Modo Apps Script (Avançado) */}
+            <section className="p-4 bg-slate-800/50 border border-slate-700/70 rounded-2xl space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-brand-300">
+                    1. Copie e publique o Apps Script na sua planilha
+                  </h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Cria automaticamente as abas <code className="text-slate-200">Medicoes</code>,{' '}
+                    <code className="text-slate-200">Perfil</code> e{' '}
+                    <code className="text-slate-200">Habitos</code>.
+                  </p>
+                </div>
 
-          <ol className="list-decimal list-inside space-y-1 text-xs text-slate-300">
-            <li>Crie uma planilha no Google Sheets e abra <strong>Extensões &gt; Apps Script</strong>.</li>
-            <li>Apague o conteúdo padrão, cole o script copiado acima e salve.</li>
-            <li>Clique em <strong>Implantar &gt; Nova implantação &gt; App da Web</strong>.</li>
-            <li>Defina acesso para <strong>Qualquer pessoa</strong>, autorize e cole a URL <code className="text-brand-300">/exec</code> abaixo.</li>
-          </ol>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowScriptCode((prev) => !prev)}
+                    className="px-2.5 py-1.5 text-xs font-medium rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
+                  >
+                    {showScriptCode ? 'Ocultar código' : 'Ver código'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyScript}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-brand-500/15 hover:bg-brand-500/25 text-brand-300 border border-brand-500/40 transition-colors"
+                  >
+                    {copiedScript ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" /> Script copiado
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" /> Copiar Script
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
 
-          {showScriptCode && (
-            <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-48">
-              <code>{scriptTemplate}</code>
-            </pre>
-          )}
-        </section>
+              <ol className="list-decimal list-inside space-y-1 text-xs text-slate-300">
+                <li>Crie uma planilha no Google Sheets e abra <strong>Extensões &gt; Apps Script</strong>.</li>
+                <li>Apague o conteúdo padrão, cole o script copiado acima e salve.</li>
+                <li>Clique em <strong>Implantar &gt; Nova implantação &gt; App da Web</strong>.</li>
+                <li>Defina acesso para <strong>Qualquer pessoa</strong>, autorize e cole a URL <code className="text-brand-300">/exec</code> abaixo.</li>
+              </ol>
 
-        {/* Passo 2: Configuração do Webhook */}
-        <section className="space-y-3">
-          <div>
-            <label
-              htmlFor="apps-script-url"
-              className="block text-xs font-semibold text-slate-300 uppercase mb-1"
-            >
-              2. URL do Web App (Google Apps Script)
-            </label>
-            <div className="relative">
-              <input
-                id="apps-script-url"
-                type="url"
-                value={webAppUrl}
-                onChange={(e) => setWebAppUrl(e.target.value)}
-                placeholder="https://script.google.com/macros/s/.../exec"
-                className="w-full pl-9 pr-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs sm:text-sm focus:outline-none focus:border-brand-500 transition-colors"
-              />
-              <Link2 className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-            </div>
-            {webAppUrl.trim().length > 0 && !urlCheck.valid && (
-              <p className="mt-1 text-[11px] text-rose-400">{urlCheck.error}</p>
-            )}
-          </div>
+              {showScriptCode && (
+                <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-48">
+                  <code>{scriptTemplate}</code>
+                </pre>
+              )}
+            </section>
 
-          <div>
-            <label
-              htmlFor="apps-script-token"
-              className="block text-xs font-semibold text-slate-300 uppercase mb-1"
-            >
-              Token Secreto Opcional
-            </label>
-            <div className="relative">
-              <input
-                id="apps-script-token"
-                type={showToken ? 'text' : 'password'}
-                value={secretToken}
-                onChange={(e) => setSecretToken(e.target.value)}
-                placeholder="Opcional — incluído automaticamente ao copiar o script"
-                className="w-full pl-9 pr-10 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs sm:text-sm focus:outline-none focus:border-brand-500 transition-colors"
-              />
-              <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-              <button
-                type="button"
-                onClick={() => setShowToken((prev) => !prev)}
-                aria-label={showToken ? 'Ocultar token' : 'Mostrar token'}
-                className="absolute right-2.5 top-2.5 p-1 text-slate-400 hover:text-white rounded-md"
-              >
-                {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
+            <section className="space-y-3">
+              <div>
+                <label
+                  htmlFor="apps-script-url"
+                  className="block text-xs font-semibold text-slate-300 uppercase mb-1"
+                >
+                  2. URL do Web App (Google Apps Script)
+                </label>
+                <div className="relative">
+                  <input
+                    id="apps-script-url"
+                    type="url"
+                    value={webAppUrl}
+                    onChange={(e) => setWebAppUrl(e.target.value)}
+                    placeholder="https://script.google.com/macros/s/.../exec"
+                    className="w-full pl-9 pr-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs sm:text-sm focus:outline-none focus:border-brand-500 transition-colors"
+                  />
+                  <Link2 className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                </div>
+                {webAppUrl.trim().length > 0 && !appsScriptCheck.valid && (
+                  <p className="mt-1 text-[11px] text-rose-400">{appsScriptCheck.error}</p>
+                )}
+              </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={enabled}
-                onChange={(e) => setEnabled(e.target.checked)}
-                className="rounded border-slate-600 bg-slate-800 text-brand-500 focus:ring-brand-500"
-              />
-              Ativar sincronização com Google Sheets
-            </label>
+              <div>
+                <label
+                  htmlFor="apps-script-token"
+                  className="block text-xs font-semibold text-slate-300 uppercase mb-1"
+                >
+                  Token Secreto Opcional
+                </label>
+                <div className="relative">
+                  <input
+                    id="apps-script-token"
+                    type={showToken ? 'text' : 'password'}
+                    value={secretToken}
+                    onChange={(e) => setSecretToken(e.target.value)}
+                    placeholder="Opcional — incluído automaticamente ao copiar o script"
+                    className="w-full pl-9 pr-10 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs sm:text-sm focus:outline-none focus:border-brand-500 transition-colors"
+                  />
+                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <button
+                    type="button"
+                    onClick={() => setShowToken((prev) => !prev)}
+                    aria-label={showToken ? 'Ocultar token' : 'Mostrar token'}
+                    className="absolute right-2.5 top-2.5 p-1 text-slate-400 hover:text-white rounded-md"
+                  >
+                    {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            </section>
+          </>
+        )}
 
-            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={autoSync}
-                onChange={(e) => setAutoSync(e.target.checked)}
-                className="rounded border-slate-600 bg-slate-800 text-brand-500 focus:ring-brand-500"
-              />
-              Enviar ao estabilizar / voltar online
-            </label>
-          </div>
-        </section>
+        {/* Preferências comuns */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={enabled}
+              onChange={(e) => setEnabled(e.target.checked)}
+              className="rounded border-slate-600 bg-slate-800 text-brand-500 focus:ring-brand-500"
+            />
+            Ativar sincronização com Google Sheets
+          </label>
+
+          <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={autoSync}
+              onChange={(e) => setAutoSync(e.target.checked)}
+              className="rounded border-slate-600 bg-slate-800 text-brand-500 focus:ring-brand-500"
+            />
+            Enviar ao estabilizar / voltar online
+          </label>
+        </div>
 
         {feedback && (
           <div
@@ -449,7 +668,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
             <button
               type="button"
               onClick={handleTestConnection}
-              disabled={isTesting || isSyncing || !urlCheck.valid}
+              disabled={isTesting || isSyncing || !activeConfigValid}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 transition-colors"
             >
               {isTesting ? (
@@ -463,7 +682,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
             <button
               type="button"
               onClick={handleSyncNow}
-              disabled={isTesting || isSyncing || !urlCheck.valid}
+              disabled={isTesting || isSyncing || !activeConfigValid}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-slate-950 text-xs font-bold rounded-xl shadow-md shadow-brand-500/20 transition-colors"
             >
               {isSyncing ? (

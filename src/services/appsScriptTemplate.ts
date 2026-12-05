@@ -1,36 +1,12 @@
-import { OKOK_CSV_HEADERS } from './storage';
+import {
+  HABITOS_SHEET_HEADERS,
+  MEDICOES_SHEET_HEADERS,
+  PERFIL_SHEET_HEADERS
+} from '../shared/sheetsSchema';
+
+export { HABITOS_SHEET_HEADERS, MEDICOES_SHEET_HEADERS, PERFIL_SHEET_HEADERS };
 
 export const APPS_SCRIPT_TEMPLATE_VERSION = '1.0.0';
-
-export const MEDICOES_SHEET_HEADERS = [
-  'id',
-  'user_id',
-  'timestamp',
-  ...OKOK_CSV_HEADERS,
-  'notes'
-] as const;
-
-export const PERFIL_SHEET_HEADERS = [
-  'id',
-  'name',
-  'gender',
-  'height_cm',
-  'birth_date',
-  'activity_level',
-  'target_weight_kg',
-  'created_at'
-] as const;
-
-export const HABITOS_SHEET_HEADERS = [
-  'id',
-  'user_id',
-  'habit_type',
-  'recorded_at',
-  'value',
-  'unit',
-  'notes',
-  'metadata_json'
-] as const;
 
 export interface AppsScriptTemplateOptions {
   secretToken?: string;
