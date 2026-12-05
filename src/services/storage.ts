@@ -1,4 +1,12 @@
-import { UserProfile, MeasurementRecord } from '../types';
+import {
+  UserProfile,
+  MeasurementRecord,
+  BodyMetrics,
+  MetricDetail,
+  ProfileSnapshot
+} from '../types';
+import { calculateAge, calculateMetrics, classifyBodyType } from './bioimpedance';
+import { parseSpreadsheetInput, SpreadsheetCell } from './okokSpreadsheet';
 
 const STORAGE_KEYS = {
   USERS: 'smart_scale_users',
@@ -6,6 +14,43 @@ const STORAGE_KEYS = {
   MEASUREMENTS: 'smart_scale_measurements',
   SETTINGS: 'smart_scale_settings'
 };
+
+const MAX_MEASUREMENTS = 2000;
+
+export const OKOK_CSV_HEADERS = [
+  'date',
+  'time',
+  'weight_kg',
+  'bmi',
+  'fat_percentage',
+  'fat_mass_kg',
+  'obesity_percentage',
+  'muscle_percentage',
+  'muscle_kg',
+  'skeletal_muscle_percentage',
+  'skeletal_muscle_kg',
+  'protein_percentage',
+  'water_percentage',
+  'water_liters',
+  'bmr_kcal',
+  'bone_kg',
+  'metabolic_age',
+  'lean_body_mass_kg',
+  'age',
+  'height_cm',
+  'target_weight_kg',
+  'weight_goal_delta_kg',
+  'visceral_fat',
+  'impedance_ohms'
+] as const;
+
+export interface OkokImportResult {
+  importedCount: number;
+  skippedCount: number;
+  invalidCount: number;
+  totalParsed: number;
+  importedRecords: MeasurementRecord[];
+}
 
 const DEFAULT_USER: UserProfile = {
   id: 'default-user',
@@ -18,6 +63,621 @@ const DEFAULT_USER: UserProfile = {
   createdAt: new Date().toISOString()
 };
 
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+const formatCsvDateParts = (isoTimestamp: string): { date: string; time: string } => {
+  const parsed = new Date(isoTimestamp);
+  if (Number.isNaN(parsed.getTime())) {
+    return { date: '', time: '' };
+  }
+  const date = `${parsed.getFullYear()}-${pad2(parsed.getMonth() + 1)}-${pad2(parsed.getDate())}`;
+  const time = `${pad2(parsed.getHours())}:${pad2(parsed.getMinutes())}:${pad2(parsed.getSeconds())}`;
+  return { date, time };
+};
+
+const escapeCsvCell = (value: string | number | undefined): string => {
+  if (value === undefined || value === null) return '';
+  const str = String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+};
+
+const normalizeHeader = (raw: SpreadsheetCell): string => {
+  return String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+};
+
+type OkokFieldKey =
+  | 'date'
+  | 'time'
+  | 'datetime'
+  | 'weightKg'
+  | 'bmi'
+  | 'bodyFatPercentage'
+  | 'fatMassKg'
+  | 'obesityPercentage'
+  | 'musclePercentage'
+  | 'muscleMassKg'
+  | 'skeletalMusclePercentage'
+  | 'skeletalMuscleMassKg'
+  | 'proteinPercentage'
+  | 'waterPercentage'
+  | 'waterLiters'
+  | 'bmrKcal'
+  | 'boneMassKg'
+  | 'metabolicAge'
+  | 'leanBodyMassKg'
+  | 'visceralFat'
+  | 'impedanceOhms'
+  | 'age'
+  | 'heightCm'
+  | 'targetWeightKg'
+  | 'weightGoalDeltaKg';
+
+const HEADER_ALIASES: Record<string, OkokFieldKey> = {
+  // Date / Time
+  data: 'date',
+  date: 'date',
+  fecha: 'date',
+  tempo: 'time',
+  hora: 'time',
+  time: 'time',
+  datetime: 'datetime',
+  'data e hora': 'datetime',
+  'data/hora': 'datetime',
+  timestamp: 'datetime',
+
+  // Weight
+  'peso (kg)': 'weightKg',
+  'peso(kg)': 'weightKg',
+  peso: 'weightKg',
+  'weight (kg)': 'weightKg',
+  'weight(kg)': 'weightKg',
+  weight: 'weightKg',
+  weight_kg: 'weightKg',
+
+  // BMI
+  imc: 'bmi',
+  bmi: 'bmi',
+
+  // Body fat %
+  'percentagem de gordura (%)': 'bodyFatPercentage',
+  'percentagem de gordura(%)': 'bodyFatPercentage',
+  'percentual de gordura (%)': 'bodyFatPercentage',
+  'gordura corporal (%)': 'bodyFatPercentage',
+  'gordura (%)': 'bodyFatPercentage',
+  'body fat (%)': 'bodyFatPercentage',
+  'body fat(%)': 'bodyFatPercentage',
+  'fat (%)': 'bodyFatPercentage',
+  'fat(%)': 'bodyFatPercentage',
+  fat_percentage: 'bodyFatPercentage',
+
+  // Fat mass kg
+  'peso da gordura (kg)': 'fatMassKg',
+  'peso da gordura(kg)': 'fatMassKg',
+  'massa gorda (kg)': 'fatMassKg',
+  'fat mass (kg)': 'fatMassKg',
+  'fat mass(kg)': 'fatMassKg',
+  fat_mass_kg: 'fatMassKg',
+
+  // Obesity %
+  'obesidade (%)': 'obesityPercentage',
+  'obesidade(%)': 'obesityPercentage',
+  'obesity (%)': 'obesityPercentage',
+  'obesity(%)': 'obesityPercentage',
+  obesity_percentage: 'obesityPercentage',
+
+  // Muscle %
+  'registro de massa muscular (%)': 'musclePercentage',
+  'registro de massa muscular(%)': 'musclePercentage',
+  'taxa de massa muscular (%)': 'musclePercentage',
+  'massa muscular (%)': 'musclePercentage',
+  'muscle (%)': 'musclePercentage',
+  'muscle(%)': 'musclePercentage',
+  'muscle rate (%)': 'musclePercentage',
+  'muscle rate(%)': 'musclePercentage',
+  muscle_percentage: 'musclePercentage',
+
+  // Muscle mass kg
+  'peso da massa muscular (kg)': 'muscleMassKg',
+  'peso da massa muscular(kg)': 'muscleMassKg',
+  'massa muscular (kg)': 'muscleMassKg',
+  'muscle mass (kg)': 'muscleMassKg',
+  'muscle mass(kg)': 'muscleMassKg',
+  muscle_kg: 'muscleMassKg',
+
+  // Skeletal muscle %
+  'percentual da massa muscular esqueletica (%)': 'skeletalMusclePercentage',
+  'percentual da massa muscular esqueletica(%)': 'skeletalMusclePercentage',
+  'massa muscular esqueletica (%)': 'skeletalMusclePercentage',
+  'skeletal muscle (%)': 'skeletalMusclePercentage',
+  'skeletal muscle(%)': 'skeletalMusclePercentage',
+  skeletal_muscle_percentage: 'skeletalMusclePercentage',
+
+  // Skeletal muscle kg
+  'peso da massa muscular esqueletica (kg)': 'skeletalMuscleMassKg',
+  'peso da massa muscular esqueletica(kg)': 'skeletalMuscleMassKg',
+  'massa muscular esqueletica (kg)': 'skeletalMuscleMassKg',
+  'skeletal muscle mass (kg)': 'skeletalMuscleMassKg',
+  'skeletal muscle mass(kg)': 'skeletalMuscleMassKg',
+  skeletal_muscle_kg: 'skeletalMuscleMassKg',
+
+  // Protein %
+  'proteina (%)': 'proteinPercentage',
+  'proteina(%)': 'proteinPercentage',
+  'protein (%)': 'proteinPercentage',
+  'protein(%)': 'proteinPercentage',
+  protein_percentage: 'proteinPercentage',
+
+  // Water %
+  'agua (%)': 'waterPercentage',
+  'agua(%)': 'waterPercentage',
+  'agua corporal (%)': 'waterPercentage',
+  'water (%)': 'waterPercentage',
+  'water(%)': 'waterPercentage',
+  'body water (%)': 'waterPercentage',
+  'body water(%)': 'waterPercentage',
+  water_percentage: 'waterPercentage',
+
+  // Water liters / mass
+  'peso da agua (kg)': 'waterLiters',
+  'peso da agua(kg)': 'waterLiters',
+  'peso da agua (l)': 'waterLiters',
+  'peso da agua (kg/l)': 'waterLiters',
+  'volume de agua (l)': 'waterLiters',
+  'water mass (kg)': 'waterLiters',
+  'water mass(kg)': 'waterLiters',
+  'water (kg)': 'waterLiters',
+  'water(kg)': 'waterLiters',
+  water_liters: 'waterLiters',
+
+  // BMR
+  'metabolismo (kcal)': 'bmrKcal',
+  'metabolismo(kcal)': 'bmrKcal',
+  'metabolismo basal': 'bmrKcal',
+  tmb: 'bmrKcal',
+  'bmr (kcal)': 'bmrKcal',
+  'bmr(kcal)': 'bmrKcal',
+  bmr: 'bmrKcal',
+  bmr_kcal: 'bmrKcal',
+
+  // Bone mass
+  'ossos (kg)': 'boneMassKg',
+  'ossos(kg)': 'boneMassKg',
+  'massa ossea (kg)': 'boneMassKg',
+  'bone mass (kg)': 'boneMassKg',
+  'bone mass(kg)': 'boneMassKg',
+  'bone (kg)': 'boneMassKg',
+  bone_kg: 'boneMassKg',
+
+  // Metabolic age
+  'idade metabolica': 'metabolicAge',
+  'metabolic age': 'metabolicAge',
+  metabolic_age: 'metabolicAge',
+
+  // LBM
+  'lbm (kg)': 'leanBodyMassKg',
+  'lbm(kg)': 'leanBodyMassKg',
+  'massa livre de gordura (kg)': 'leanBodyMassKg',
+  'massa magra (kg)': 'leanBodyMassKg',
+  'lean body mass (kg)': 'leanBodyMassKg',
+  'lean body mass(kg)': 'leanBodyMassKg',
+  lean_body_mass_kg: 'leanBodyMassKg',
+
+  // Visceral fat
+  'gordura visceral': 'visceralFat',
+  'visceral fat': 'visceralFat',
+  visceral_fat: 'visceralFat',
+
+  // Impedance
+  impedancia: 'impedanceOhms',
+  'impedancia (ω)': 'impedanceOhms',
+  'impedancia (ohm)': 'impedanceOhms',
+  'impedancia (ohms)': 'impedanceOhms',
+  impedance: 'impedanceOhms',
+  impedance_ohms: 'impedanceOhms',
+
+  // Snapshot profile fields
+  idade: 'age',
+  age: 'age',
+  'altura (cm)': 'heightCm',
+  'altura(cm)': 'heightCm',
+  altura: 'heightCm',
+  'height (cm)': 'heightCm',
+  'height(cm)': 'heightCm',
+  height_cm: 'heightCm',
+  'peso objetivo (kg)': 'targetWeightKg',
+  'peso objetivo(kg)': 'targetWeightKg',
+  'peso objetivo': 'targetWeightKg',
+  'meta de peso (kg)': 'targetWeightKg',
+  'target weight (kg)': 'targetWeightKg',
+  'target weight(kg)': 'targetWeightKg',
+  target_weight_kg: 'targetWeightKg',
+  'objetivo (kg)': 'weightGoalDeltaKg',
+  'objetivo(kg)': 'weightGoalDeltaKg',
+  objetivo: 'weightGoalDeltaKg',
+  'goal (kg)': 'weightGoalDeltaKg',
+  'goal(kg)': 'weightGoalDeltaKg',
+  weight_goal_delta_kg: 'weightGoalDeltaKg'
+};
+
+const resolveHeaderField = (raw: SpreadsheetCell): OkokFieldKey | null => {
+  const norm = normalizeHeader(raw);
+  if (!norm) return null;
+  if (HEADER_ALIASES[norm]) return HEADER_ALIASES[norm];
+  const compact = norm.replace(/[_\s]+/g, ' ');
+  if (HEADER_ALIASES[compact]) return HEADER_ALIASES[compact];
+  return null;
+};
+
+const parseOptionalNumber = (raw: SpreadsheetCell | undefined): number | undefined => {
+  if (raw === undefined || raw === null || typeof raw === 'boolean') return undefined;
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) ? raw : undefined;
+  }
+
+  let str = String(raw).trim();
+  if (!str || str === '-' || str === '--' || /^n\/?a$/i.test(str)) {
+    return undefined;
+  }
+
+  str = str
+    .replace(/\s*(kg|kcal|cm|pts|anos|ohms?|ω|%)\s*$/i, '')
+    .replace(/\s+/g, '');
+
+  if (str.includes(',') && str.includes('.')) {
+    if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+      str = str.replace(/\./g, '').replace(',', '.');
+    } else {
+      str = str.replace(/,/g, '');
+    }
+  } else if (/^[+-]?\d+,\d+$/.test(str)) {
+    str = str.replace(',', '.');
+  }
+
+  const num = Number(str);
+  return Number.isFinite(num) ? num : undefined;
+};
+
+const excelSerialToDateParts = (
+  serial: number,
+  is1904DateMode: boolean
+): { year: number; month: number; day: number; hour: number; minute: number; second: number } => {
+  const days = Math.floor(serial);
+  const frac = serial - days;
+  const baseUtc = is1904DateMode ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30);
+  const dateObj = new Date(baseUtc + days * 86400000);
+  const totalSec = Math.round(frac * 86400);
+  const hour = Math.floor(totalSec / 3600) % 24;
+  const minute = Math.floor((totalSec % 3600) / 60);
+  const second = totalSec % 60;
+
+  return {
+    year: dateObj.getUTCFullYear(),
+    month: dateObj.getUTCMonth() + 1,
+    day: dateObj.getUTCDate(),
+    hour,
+    minute,
+    second
+  };
+};
+
+const parseTimeParts = (
+  rawTime: SpreadsheetCell | undefined
+): { hour: number; minute: number; second: number } | null => {
+  if (rawTime === undefined || rawTime === null || typeof rawTime === 'boolean') return null;
+
+  if (typeof rawTime === 'number' && Number.isFinite(rawTime)) {
+    const frac = rawTime >= 1 ? rawTime - Math.floor(rawTime) : rawTime;
+    const totalSec = Math.round(Math.max(0, frac) * 86400);
+    return {
+      hour: Math.floor(totalSec / 3600) % 24,
+      minute: Math.floor((totalSec % 3600) / 60),
+      second: totalSec % 60
+    };
+  }
+
+  const str = String(rawTime).trim();
+  if (!str) return null;
+
+  const numVal = Number(str);
+  if (Number.isFinite(numVal) && numVal >= 0 && numVal < 1 && !str.includes(':')) {
+    const totalSec = Math.round(numVal * 86400);
+    return {
+      hour: Math.floor(totalSec / 3600) % 24,
+      minute: Math.floor((totalSec % 3600) / 60),
+      second: totalSec % 60
+    };
+  }
+
+  const match = str.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(am|pm))?$/i);
+  if (!match) return null;
+
+  let hour = Number(match[1]);
+  const minute = Number(match[2]);
+  const second = match[3] ? Number(match[3]) : 0;
+  const meridiem = match[4]?.toLowerCase();
+
+  if (meridiem === 'pm' && hour < 12) hour += 12;
+  if (meridiem === 'am' && hour === 12) hour = 0;
+
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  return { hour, minute, second };
+};
+
+const parseRowTimestamp = (
+  dateCell: SpreadsheetCell | undefined,
+  timeCell: SpreadsheetCell | undefined,
+  datetimeCell: SpreadsheetCell | undefined,
+  is1904DateMode: boolean
+): Date | null => {
+  if (datetimeCell !== undefined && datetimeCell !== null && String(datetimeCell).trim() !== '') {
+    if (typeof datetimeCell === 'number' && datetimeCell > 20000 && datetimeCell < 100000) {
+      const p = excelSerialToDateParts(datetimeCell, is1904DateMode);
+      return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    }
+    const dtStr = String(datetimeCell).trim();
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(dtStr) && /(Z|[+-]\d{2}:?\d{2})$/i.test(dtStr)) {
+      const isoDate = new Date(dtStr);
+      if (!Number.isNaN(isoDate.getTime())) return isoDate;
+    }
+    const combinedMatch = dtStr.match(
+      /^(\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})[\sT]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:am|pm))?)$/i
+    );
+    if (combinedMatch) {
+      return parseRowTimestamp(combinedMatch[1], combinedMatch[2], undefined, is1904DateMode);
+    }
+    const fallback = new Date(dtStr);
+    if (!Number.isNaN(fallback.getTime())) return fallback;
+  }
+
+  if (dateCell === undefined || dateCell === null || String(dateCell).trim() === '') {
+    return null;
+  }
+
+  const parsedTime = parseTimeParts(timeCell);
+
+  if (typeof dateCell === 'number' && dateCell > 20000 && dateCell < 100000) {
+    const p = excelSerialToDateParts(dateCell, is1904DateMode);
+    const hour = parsedTime ? parsedTime.hour : p.hour;
+    const minute = parsedTime ? parsedTime.minute : p.minute;
+    const second = parsedTime ? parsedTime.second : p.second;
+    return new Date(p.year, p.month - 1, p.day, hour, minute, second);
+  }
+
+  const dateStr = String(dateCell).trim();
+
+  // Check if pure numeric string representing Excel serial
+  const serialNum = Number(dateStr);
+  if (Number.isFinite(serialNum) && serialNum > 20000 && serialNum < 100000 && /^\d+(\.\d+)?$/.test(dateStr)) {
+    const p = excelSerialToDateParts(serialNum, is1904DateMode);
+    const hour = parsedTime ? parsedTime.hour : p.hour;
+    const minute = parsedTime ? parsedTime.minute : p.minute;
+    const second = parsedTime ? parsedTime.second : p.second;
+    return new Date(p.year, p.month - 1, p.day, hour, minute, second);
+  }
+
+  // ISO with explicit Z or offset
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(dateStr) && /(Z|[+-]\d{2}:?\d{2})$/i.test(dateStr)) {
+    const d = new Date(dateStr);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
+  // YYYY-MM-DD or YYYY/MM/DD [optional time]
+  const ymdMatch = dateStr.match(
+    /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[\sT]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:am|pm))?))?$/i
+  );
+  if (ymdMatch) {
+    const year = Number(ymdMatch[1]);
+    const month = Number(ymdMatch[2]);
+    const day = Number(ymdMatch[3]);
+    const inlineTime = ymdMatch[4] ? parseTimeParts(ymdMatch[4]) : null;
+    const t = parsedTime ?? inlineTime ?? { hour: 0, minute: 0, second: 0 };
+    const d = new Date(year, month - 1, day, t.hour, t.minute, t.second);
+    if (d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day) {
+      return d;
+    }
+    return null;
+  }
+
+  // DD/MM/YYYY or DD-MM-YYYY [optional time]
+  const dmyMatch = dateStr.match(
+    /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:[\sT]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:am|pm))?))?$/i
+  );
+  if (dmyMatch) {
+    const day = Number(dmyMatch[1]);
+    const month = Number(dmyMatch[2]);
+    const year = Number(dmyMatch[3]);
+    const inlineTime = dmyMatch[4] ? parseTimeParts(dmyMatch[4]) : null;
+    const t = parsedTime ?? inlineTime ?? { hour: 0, minute: 0, second: 0 };
+    const d = new Date(year, month - 1, day, t.hour, t.minute, t.second);
+    if (d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day) {
+      return d;
+    }
+    return null;
+  }
+
+  return null;
+};
+
+const getTimestampDedupKey = (isoTimestamp: string): string => {
+  const ms = Date.parse(isoTimestamp);
+  if (Number.isFinite(ms)) {
+    return String(Math.floor(ms / 1000));
+  }
+  return isoTimestamp.trim();
+};
+
+const overrideMetricValue = (
+  base: MetricDetail,
+  value: number | undefined,
+  decimals = 1
+): MetricDetail => {
+  if (value === undefined) return base;
+  return {
+    ...base,
+    value: Number(value.toFixed(decimals))
+  };
+};
+
+const findHeaderRow = (
+  rows: SpreadsheetCell[][]
+): { headerRowIdx: number; colMap: Map<OkokFieldKey, number> } | null => {
+  const maxInspect = Math.min(rows.length, 6);
+  let bestIdx = -1;
+  let bestMap = new Map<OkokFieldKey, number>();
+
+  for (let i = 0; i < maxInspect; i++) {
+    const row = rows[i];
+    const map = new Map<OkokFieldKey, number>();
+    row.forEach((cell, colIdx) => {
+      const field = resolveHeaderField(cell);
+      if (field && !map.has(field)) {
+        map.set(field, colIdx);
+      }
+    });
+
+    const hasWeight = map.has('weightKg');
+    const hasDate = map.has('date') || map.has('datetime');
+    if (hasWeight && hasDate && map.size > bestMap.size) {
+      bestIdx = i;
+      bestMap = map;
+    }
+  }
+
+  if (bestIdx < 0) return null;
+  return { headerRowIdx: bestIdx, colMap: bestMap };
+};
+
+const buildImportedMeasurement = (
+  row: SpreadsheetCell[],
+  colMap: Map<OkokFieldKey, number>,
+  user: UserProfile,
+  measurementDate: Date,
+  recordId: string
+): MeasurementRecord | null => {
+  const getCell = (field: OkokFieldKey): SpreadsheetCell | undefined => {
+    const idx = colMap.get(field);
+    return idx !== undefined ? row[idx] : undefined;
+  };
+  const getNum = (field: OkokFieldKey): number | undefined => parseOptionalNumber(getCell(field));
+
+  const weightKg = getNum('weightKg');
+  if (weightKg === undefined || weightKg <= 0 || weightKg > 400) {
+    return null;
+  }
+
+  const rowImpedance = getNum('impedanceOhms');
+  const rowAge = getNum('age');
+  const rowHeight = getNum('heightCm');
+  const rowTargetWeight = getNum('targetWeightKg');
+  const rowGoalDelta = getNum('weightGoalDeltaKg');
+
+  const resolvedHeightCm =
+    rowHeight !== undefined && rowHeight >= 50 && rowHeight <= 250
+      ? Math.round(rowHeight)
+      : user.heightCm;
+
+  const resolvedAge =
+    rowAge !== undefined && rowAge >= 5 && rowAge <= 120
+      ? Math.round(rowAge)
+      : calculateAge(user.birthDate, measurementDate);
+
+  let resolvedTargetWeightKg = user.targetWeightKg;
+  if (rowTargetWeight !== undefined && rowTargetWeight > 0) {
+    resolvedTargetWeightKg = Number(rowTargetWeight.toFixed(1));
+  } else if (rowGoalDelta !== undefined && weightKg - rowGoalDelta > 0) {
+    resolvedTargetWeightKg = Number((weightKg - rowGoalDelta).toFixed(1));
+  }
+
+  const snapshotUser: UserProfile = {
+    ...user,
+    heightCm: resolvedHeightCm,
+    targetWeightKg: resolvedTargetWeightKg,
+    birthDate:
+      rowAge !== undefined && rowAge >= 5 && rowAge <= 120
+        ? `${measurementDate.getFullYear() - resolvedAge}-01-01`
+        : user.birthDate
+  };
+
+  const baseline = calculateMetrics(weightKg, rowImpedance, snapshotUser, measurementDate);
+
+  const bmiVal = getNum('bmi');
+  const fatPctVal = getNum('bodyFatPercentage');
+  const fatMassVal =
+    getNum('fatMassKg') ??
+    (fatPctVal !== undefined ? Number((weightKg * (fatPctVal / 100)).toFixed(1)) : undefined);
+  const muscleMassVal = getNum('muscleMassKg');
+  const musclePctVal =
+    getNum('musclePercentage') ??
+    (muscleMassVal !== undefined ? Number(((muscleMassVal / weightKg) * 100).toFixed(1)) : undefined);
+  const skeletalKgVal = getNum('skeletalMuscleMassKg');
+  const skeletalPctVal =
+    getNum('skeletalMusclePercentage') ??
+    (skeletalKgVal !== undefined ? Number(((skeletalKgVal / weightKg) * 100).toFixed(1)) : undefined);
+
+  const finalBmi = overrideMetricValue(baseline.bmi, bmiVal, 1);
+  const finalFatPct = overrideMetricValue(baseline.bodyFatPercentage, fatPctVal, 1);
+  const minFat = user.gender === 'male' ? 10 : 18;
+  const maxFat = user.gender === 'male' ? 20 : 28;
+
+  const resolvedGoalDelta =
+    rowGoalDelta !== undefined
+      ? Number(rowGoalDelta.toFixed(1))
+      : baseline.weightGoalDeltaKg;
+
+  const metrics: BodyMetrics = {
+    ...baseline,
+    weightKg: Number(weightKg.toFixed(1)),
+    impedanceOhms: rowImpedance !== undefined ? Math.round(rowImpedance) : baseline.impedanceOhms,
+    targetWeightKg: resolvedTargetWeightKg,
+    weightGoalDeltaKg: resolvedGoalDelta,
+    bmi: finalBmi,
+    bodyFatPercentage: finalFatPct,
+    fatMassKg: overrideMetricValue(baseline.fatMassKg, fatMassVal, 1),
+    obesityPercentage: overrideMetricValue(baseline.obesityPercentage, getNum('obesityPercentage'), 1),
+    musclePercentage: overrideMetricValue(baseline.musclePercentage, musclePctVal, 1),
+    muscleMassKg: overrideMetricValue(baseline.muscleMassKg, muscleMassVal, 1),
+    skeletalMusclePercentage: overrideMetricValue(
+      baseline.skeletalMusclePercentage,
+      skeletalPctVal,
+      1
+    ),
+    skeletalMuscleMassKg: overrideMetricValue(baseline.skeletalMuscleMassKg, skeletalKgVal, 1),
+    proteinPercentage: overrideMetricValue(baseline.proteinPercentage, getNum('proteinPercentage'), 1),
+    waterPercentage: overrideMetricValue(baseline.waterPercentage, getNum('waterPercentage'), 1),
+    waterLiters: overrideMetricValue(baseline.waterLiters, getNum('waterLiters'), 1),
+    bmrKcal: overrideMetricValue(baseline.bmrKcal, getNum('bmrKcal'), 0),
+    boneMassKg: overrideMetricValue(baseline.boneMassKg, getNum('boneMassKg'), 1),
+    metabolicAge: overrideMetricValue(baseline.metabolicAge, getNum('metabolicAge'), 0),
+    leanBodyMassKg: overrideMetricValue(baseline.leanBodyMassKg, getNum('leanBodyMassKg'), 1),
+    visceralFat: overrideMetricValue(baseline.visceralFat, getNum('visceralFat'), 0),
+    bodyType: classifyBodyType(finalBmi.value, finalFatPct.value, minFat, maxFat)
+  };
+
+  const profileSnapshot: ProfileSnapshot = {
+    age: resolvedAge,
+    heightCm: resolvedHeightCm,
+    gender: user.gender,
+    targetWeightKg: resolvedTargetWeightKg
+  };
+
+  return {
+    id: recordId,
+    userId: user.id,
+    timestamp: measurementDate.toISOString(),
+    metrics,
+    isStabilized: true,
+    profileSnapshot
+  };
+};
+
 export const StorageService = {
   getUsers(): UserProfile[] {
     try {
@@ -26,7 +686,22 @@ export const StorageService = {
         this.saveUsers([DEFAULT_USER]);
         return [DEFAULT_USER];
       }
-      return JSON.parse(data);
+      const parsed = JSON.parse(data);
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        return [DEFAULT_USER];
+      }
+      return parsed
+        .filter((u): u is Partial<UserProfile> => Boolean(u && typeof u === 'object' && u.id))
+        .map((u) => ({
+          id: String(u.id),
+          name: u.name || 'Meu Perfil',
+          gender: u.gender === 'female' ? 'female' : 'male',
+          heightCm: typeof u.heightCm === 'number' && u.heightCm > 0 ? u.heightCm : 175,
+          birthDate: u.birthDate || '1995-06-15',
+          activityLevel: u.activityLevel || 'moderate',
+          targetWeightKg: typeof u.targetWeightKg === 'number' ? u.targetWeightKg : undefined,
+          createdAt: u.createdAt || new Date().toISOString()
+        }));
     } catch {
       return [DEFAULT_USER];
     }
@@ -70,7 +745,19 @@ export const StorageService = {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.MEASUREMENTS);
       if (!data) return [];
-      const records: MeasurementRecord[] = JSON.parse(data);
+      const parsed = JSON.parse(data);
+      if (!Array.isArray(parsed)) return [];
+      const records = parsed.filter(
+        (r): r is MeasurementRecord =>
+          Boolean(
+            r &&
+              typeof r === 'object' &&
+              typeof r.id === 'string' &&
+              typeof r.timestamp === 'string' &&
+              r.metrics &&
+              typeof r.metrics.weightKg === 'number'
+          )
+      );
       if (userId) {
         return records.filter(r => r.userId === userId);
       }
@@ -82,11 +769,9 @@ export const StorageService = {
 
   saveMeasurement(record: MeasurementRecord): void {
     const records = this.getMeasurements();
-    // Inserir no início (ordem decrescente)
     records.unshift(record);
-    // Limitar histórico local a 1000 medições
-    if (records.length > 1000) {
-      records.length = 1000;
+    if (records.length > MAX_MEASUREMENTS) {
+      records.length = MAX_MEASUREMENTS;
     }
     localStorage.setItem(STORAGE_KEYS.MEASUREMENTS, JSON.stringify(records));
   },
@@ -98,33 +783,151 @@ export const StorageService = {
 
   exportToCSV(userId?: string): string {
     const records = this.getMeasurements(userId);
-    const headers = [
-      'datetime',
-      'weight_kg',
-      'bmi',
-      'fat_percentage',
-      'muscle_kg',
-      'water_percentage',
-      'visceral_fat',
-      'bone_kg',
-      'bmr_kcal',
-      'impedance_ohms'
-    ];
 
-    const rows = records.map(r => [
-      r.timestamp,
-      r.metrics.weightKg,
-      r.metrics.bmi.value,
-      r.metrics.bodyFatPercentage.value,
-      r.metrics.muscleMassKg.value,
-      r.metrics.waterPercentage.value,
-      r.metrics.visceralFat.value,
-      r.metrics.boneMassKg.value,
-      r.metrics.bmrKcal.value,
-      r.metrics.impedanceOhms || ''
-    ]);
+    const rows = records.map((r) => {
+      const m = r.metrics;
+      const { date, time } = formatCsvDateParts(r.timestamp);
+      const targetWeight = m.targetWeightKg ?? r.profileSnapshot?.targetWeightKg;
+      const goalDelta =
+        m.weightGoalDeltaKg !== undefined
+          ? m.weightGoalDeltaKg
+          : targetWeight !== undefined
+            ? Number((m.weightKg - targetWeight).toFixed(1))
+            : undefined;
+      const musclePercentage =
+        m.musclePercentage?.value ??
+        (m.muscleMassKg?.value !== undefined && m.weightKg > 0
+          ? Number(((m.muscleMassKg.value / m.weightKg) * 100).toFixed(1))
+          : undefined);
 
-    return [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
+      return [
+        date,
+        time,
+        m.weightKg,
+        m.bmi?.value,
+        m.bodyFatPercentage?.value,
+        m.fatMassKg?.value,
+        m.obesityPercentage?.value,
+        musclePercentage,
+        m.muscleMassKg?.value,
+        m.skeletalMusclePercentage?.value,
+        m.skeletalMuscleMassKg?.value,
+        m.proteinPercentage?.value,
+        m.waterPercentage?.value,
+        m.waterLiters?.value,
+        m.bmrKcal?.value,
+        m.boneMassKg?.value,
+        m.metabolicAge?.value,
+        m.leanBodyMassKg?.value,
+        r.profileSnapshot?.age,
+        r.profileSnapshot?.heightCm,
+        targetWeight,
+        goalDelta,
+        m.visceralFat?.value,
+        m.impedanceOhms
+      ].map(escapeCsvCell);
+    });
+
+    return [OKOK_CSV_HEADERS.join(','), ...rows.map(row => row.join(','))].join('\n');
+  },
+
+  importFromOKOK(input: string | ArrayBuffer | Uint8Array, user?: UserProfile): OkokImportResult {
+    const targetUser = user ?? this.getActiveUser();
+    const { rows, is1904DateMode } = parseSpreadsheetInput(input);
+
+    const headerInfo = findHeaderRow(rows);
+    if (!headerInfo) {
+      return {
+        importedCount: 0,
+        skippedCount: 0,
+        invalidCount: 0,
+        totalParsed: 0,
+        importedRecords: []
+      };
+    }
+
+    const { headerRowIdx, colMap } = headerInfo;
+    const allExisting = this.getMeasurements();
+    const existingKeys = new Set<string>(
+      allExisting
+        .filter(r => r.userId === targetUser.id)
+        .map(r => getTimestampDedupKey(r.timestamp))
+    );
+
+    const importedRecords: MeasurementRecord[] = [];
+    let skippedCount = 0;
+    let invalidCount = 0;
+    let totalParsed = 0;
+
+    for (let i = headerRowIdx + 1; i < rows.length; i++) {
+      const row = rows[i];
+      if (!row || row.every(cell => cell === null || String(cell).trim() === '')) {
+        continue;
+      }
+      totalParsed++;
+
+      const dateIdx = colMap.get('date');
+      const timeIdx = colMap.get('time');
+      const datetimeIdx = colMap.get('datetime');
+
+      const measurementDate = parseRowTimestamp(
+        dateIdx !== undefined ? row[dateIdx] : undefined,
+        timeIdx !== undefined ? row[timeIdx] : undefined,
+        datetimeIdx !== undefined ? row[datetimeIdx] : undefined,
+        is1904DateMode
+      );
+
+      if (!measurementDate) {
+        invalidCount++;
+        continue;
+      }
+
+      const iso = measurementDate.toISOString();
+      const dedupKey = getTimestampDedupKey(iso);
+      if (existingKeys.has(dedupKey)) {
+        skippedCount++;
+        continue;
+      }
+
+      const record = buildImportedMeasurement(
+        row,
+        colMap,
+        targetUser,
+        measurementDate,
+        `imp-${measurementDate.getTime()}-${importedRecords.length}`
+      );
+
+      if (!record) {
+        invalidCount++;
+        continue;
+      }
+
+      existingKeys.add(dedupKey);
+      importedRecords.push(record);
+    }
+
+    if (importedRecords.length > 0) {
+      const merged = [...allExisting, ...importedRecords].sort(
+        (a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)
+      );
+      if (merged.length > MAX_MEASUREMENTS) {
+        merged.length = MAX_MEASUREMENTS;
+      }
+      localStorage.setItem(STORAGE_KEYS.MEASUREMENTS, JSON.stringify(merged));
+    }
+
+    return {
+      importedCount: importedRecords.length,
+      skippedCount,
+      invalidCount,
+      totalParsed,
+      importedRecords
+    };
+  },
+
+  async importFromOKOKFile(file: File, user?: UserProfile): Promise<OkokImportResult> {
+    const buffer = await file.arrayBuffer();
+    return this.importFromOKOK(buffer, user);
   },
 
   exportToJSON(): string {

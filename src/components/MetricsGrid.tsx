@@ -1,19 +1,33 @@
 import React from 'react';
 import { BodyMetrics, HealthRating } from '../types';
-import { 
-  Activity, 
-  Flame, 
-  Droplets, 
-  Dumbbell, 
-  Heart, 
-  Zap, 
-  Clock, 
+import {
+  Activity,
+  Flame,
+  Droplets,
+  Dumbbell,
+  Heart,
+  Zap,
+  Clock,
   Sparkles,
-  ShieldCheck
+  ShieldCheck,
+  Scale,
+  Percent,
+  BicepsFlexed,
+  Target
 } from 'lucide-react';
 
 interface MetricsGridProps {
   metrics: BodyMetrics | null;
+}
+
+interface MetricCardItem {
+  id: string;
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  subtitle: string;
+  rating: HealthRating;
+  ratingLabel: string;
 }
 
 export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
@@ -22,7 +36,9 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       <div className="p-8 text-center text-slate-500 bg-slate-800/40 border border-slate-700/50 rounded-2xl">
         <Sparkles className="w-8 h-8 mx-auto mb-2 text-slate-600" />
         <p className="text-sm font-medium">Nenhuma pesagem ativa no momento.</p>
-        <p className="text-xs text-slate-400 mt-1">Conecte sua balança ou clique em "Simular" para calcular sua composição corporal.</p>
+        <p className="text-xs text-slate-400 mt-1">
+          Conecte sua balança ou clique em "Simular" para calcular sua composição corporal.
+        </p>
       </div>
     );
   }
@@ -30,19 +46,61 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
   const getRatingBadge = (rating: HealthRating, label: string) => {
     switch (rating) {
       case 'healthy':
-        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-md">{label}</span>;
+        return (
+          <span className="px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-md">
+            {label}
+          </span>
+        );
       case 'moderate':
-        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-md">{label}</span>;
+        return (
+          <span className="px-2 py-0.5 text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-md">
+            {label}
+          </span>
+        );
       case 'high':
       case 'very_high':
-        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded-md">{label}</span>;
+        return (
+          <span className="px-2 py-0.5 text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded-md">
+            {label}
+          </span>
+        );
       case 'low':
       default:
-        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20 rounded-md">{label}</span>;
+        return (
+          <span className="px-2 py-0.5 text-[11px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20 rounded-md">
+            {label}
+          </span>
+        );
     }
   };
 
-  const cards = [
+  const musclePctFallback =
+    metrics.weightKg > 0
+      ? Number(((metrics.muscleMassKg.value / metrics.weightKg) * 100).toFixed(1))
+      : 0;
+  const musclePercentageVal = metrics.musclePercentage?.value ?? musclePctFallback;
+
+  const hasTargetGoal =
+    metrics.targetWeightKg !== undefined && metrics.weightGoalDeltaKg !== undefined;
+  const goalDelta = metrics.weightGoalDeltaKg ?? 0;
+
+  let goalRating: HealthRating = 'low';
+  let goalRatingLabel = 'Sem meta';
+  if (hasTargetGoal) {
+    const absDelta = Math.abs(goalDelta);
+    if (absDelta <= 1) {
+      goalRating = 'healthy';
+      goalRatingLabel = 'Na meta';
+    } else if (absDelta <= 5) {
+      goalRating = 'moderate';
+      goalRatingLabel = goalDelta > 0 ? 'Acima' : 'Abaixo';
+    } else {
+      goalRating = goalDelta > 0 ? 'high' : 'low';
+      goalRatingLabel = goalDelta > 0 ? 'Acima da meta' : 'Abaixo da meta';
+    }
+  }
+
+  const cards: MetricCardItem[] = [
     {
       id: 'fat',
       icon: <Flame className="w-4 h-4 text-amber-400" />,
@@ -50,9 +108,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       value: `${metrics.bodyFatPercentage.value}%`,
       subtitle: `${metrics.fatMassKg.value} kg de massa gorda`,
       rating: metrics.bodyFatPercentage.rating,
-      ratingLabel: metrics.bodyFatPercentage.ratingLabel,
-      min: metrics.bodyFatPercentage.minHealthy,
-      max: metrics.bodyFatPercentage.maxHealthy,
+      ratingLabel: metrics.bodyFatPercentage.ratingLabel
     },
     {
       id: 'muscle',
@@ -61,7 +117,31 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       value: `${metrics.muscleMassKg.value} kg`,
       subtitle: `Massa magra total: ${metrics.leanBodyMassKg.value} kg`,
       rating: metrics.muscleMassKg.rating,
-      ratingLabel: metrics.muscleMassKg.ratingLabel,
+      ratingLabel: metrics.muscleMassKg.ratingLabel
+    },
+    {
+      id: 'muscle_pct',
+      icon: <Percent className="w-4 h-4 text-emerald-300" />,
+      label: 'Massa Muscular %',
+      value: `${musclePercentageVal}%`,
+      subtitle: `${metrics.muscleMassKg.value} kg de tecido muscular`,
+      rating: metrics.musclePercentage?.rating ?? metrics.muscleMassKg.rating,
+      ratingLabel: metrics.musclePercentage?.ratingLabel ?? metrics.muscleMassKg.ratingLabel
+    },
+    {
+      id: 'skeletal_muscle',
+      icon: <BicepsFlexed className="w-4 h-4 text-teal-300" />,
+      label: 'Músculo Esquelético',
+      value:
+        metrics.skeletalMusclePercentage !== undefined
+          ? `${metrics.skeletalMusclePercentage.value}%`
+          : '--',
+      subtitle:
+        metrics.skeletalMuscleMassKg !== undefined
+          ? `${metrics.skeletalMuscleMassKg.value} kg esqueléticos`
+          : 'Disponível em novas medições',
+      rating: metrics.skeletalMusclePercentage?.rating ?? 'low',
+      ratingLabel: metrics.skeletalMusclePercentage?.ratingLabel ?? 'Legado'
     },
     {
       id: 'water',
@@ -70,9 +150,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       value: `${metrics.waterPercentage.value}%`,
       subtitle: `${metrics.waterLiters.value} Litros de água`,
       rating: metrics.waterPercentage.rating,
-      ratingLabel: metrics.waterPercentage.ratingLabel,
-      min: metrics.waterPercentage.minHealthy,
-      max: metrics.waterPercentage.maxHealthy,
+      ratingLabel: metrics.waterPercentage.ratingLabel
     },
     {
       id: 'visceral',
@@ -81,9 +159,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       value: `${metrics.visceralFat.value}`,
       subtitle: 'Índice de 1 a 50',
       rating: metrics.visceralFat.rating,
-      ratingLabel: metrics.visceralFat.ratingLabel,
-      min: 1,
-      max: 9,
+      ratingLabel: metrics.visceralFat.ratingLabel
     },
     {
       id: 'bmi',
@@ -92,9 +168,33 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       value: `${metrics.bmi.value}`,
       subtitle: 'kg/m²',
       rating: metrics.bmi.rating,
-      ratingLabel: metrics.bmi.ratingLabel,
-      min: 18.5,
-      max: 24.9,
+      ratingLabel: metrics.bmi.ratingLabel
+    },
+    {
+      id: 'obesity',
+      icon: <Scale className="w-4 h-4 text-orange-400" />,
+      label: 'Obesidade %',
+      value:
+        metrics.obesityPercentage !== undefined
+          ? `${metrics.obesityPercentage.value > 0 ? '+' : ''}${metrics.obesityPercentage.value}%`
+          : '--',
+      subtitle:
+        metrics.idealWeightKg !== undefined
+          ? `Peso ideal: ${metrics.idealWeightKg} kg`
+          : 'Desvio do peso padrão',
+      rating: metrics.obesityPercentage?.rating ?? 'low',
+      ratingLabel: metrics.obesityPercentage?.ratingLabel ?? 'Legado'
+    },
+    {
+      id: 'goal_delta',
+      icon: <Target className="w-4 h-4 text-brand-400" />,
+      label: 'Objetivo / Delta',
+      value: hasTargetGoal ? `${goalDelta > 0 ? '+' : ''}${goalDelta} kg` : 'Sem meta',
+      subtitle: hasTargetGoal
+        ? `Meta configurada: ${metrics.targetWeightKg} kg`
+        : 'Defina sua meta no perfil',
+      rating: goalRating,
+      ratingLabel: goalRatingLabel
     },
     {
       id: 'bmr',
@@ -103,7 +203,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       value: `${metrics.bmrKcal.value}`,
       subtitle: 'kcal / dia',
       rating: metrics.bmrKcal.rating,
-      ratingLabel: metrics.bmrKcal.ratingLabel,
+      ratingLabel: metrics.bmrKcal.ratingLabel
     },
     {
       id: 'bone',
@@ -112,7 +212,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       value: `${metrics.boneMassKg.value} kg`,
       subtitle: 'Estrutura esquelética',
       rating: metrics.boneMassKg.rating,
-      ratingLabel: metrics.boneMassKg.ratingLabel,
+      ratingLabel: metrics.boneMassKg.ratingLabel
     },
     {
       id: 'metabolic_age',
@@ -121,35 +221,45 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       value: `${metrics.metabolicAge.value} anos`,
       subtitle: metrics.metabolicAge.ratingLabel,
       rating: metrics.metabolicAge.rating,
-      ratingLabel: metrics.metabolicAge.ratingLabel,
-    },
+      ratingLabel: metrics.metabolicAge.ratingLabel
+    }
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
-      {cards.map((c) => (
-        <div 
-          key={c.id}
-          className="p-3.5 bg-slate-800/60 border border-slate-700/60 rounded-2xl flex flex-col justify-between hover:border-slate-600 transition-all"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <div className="p-1.5 bg-slate-700/50 rounded-lg">
-              {c.icon}
-            </div>
-            {getRatingBadge(c.rating, c.ratingLabel)}
-          </div>
+    <div className="mt-3 space-y-3">
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+        {metrics.bodyType && (
+          <span className="px-2.5 py-1 rounded-lg bg-brand-500/10 border border-brand-500/30 text-brand-300 font-semibold">
+            Biotipo: {metrics.bodyType.label}
+          </span>
+        )}
+        <span className="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/70">
+          Proteína: <strong className="text-white">{metrics.proteinPercentage.value}%</strong>
+        </span>
+        <span className="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/70">
+          LBM: <strong className="text-white">{metrics.leanBodyMassKg.value} kg</strong>
+        </span>
+      </div>
 
-          <div>
-            <span className="text-[11px] font-medium text-slate-400">{c.label}</span>
-            <div className="text-xl font-bold text-white tracking-tight mt-0.5">
-              {c.value}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {cards.map((c) => (
+          <div
+            key={c.id}
+            className="p-3.5 bg-slate-800/60 border border-slate-700/60 rounded-2xl flex flex-col justify-between hover:border-slate-600 transition-all"
+          >
+            <div className="flex items-center justify-between gap-1.5 mb-2">
+              <div className="p-1.5 bg-slate-700/50 rounded-lg shrink-0">{c.icon}</div>
+              {getRatingBadge(c.rating, c.ratingLabel)}
             </div>
-            <p className="text-[10px] text-slate-500 mt-0.5 truncate">
-              {c.subtitle}
-            </p>
+
+            <div>
+              <span className="text-[11px] font-medium text-slate-400">{c.label}</span>
+              <div className="text-xl font-bold text-white tracking-tight mt-0.5">{c.value}</div>
+              <p className="text-[10px] text-slate-400 mt-0.5 truncate">{c.subtitle}</p>
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 };
