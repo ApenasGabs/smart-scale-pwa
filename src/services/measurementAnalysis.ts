@@ -1,8 +1,30 @@
-import { Gender, HealthRating, MeasurementRecord, UserProfile } from '../types';
-import { calculateAge } from './bioimpedance';
+import {
+  BodyTypeAssessment,
+  BodyTypeId,
+  Gender,
+  HealthRating,
+  MeasurementRecord,
+  UserProfile,
+  WeightControlAdvice
+} from '../types';
+import {
+  BODY_TYPE_DEFINITIONS,
+  calculateAge,
+  calculateWeightControlAdvice,
+  classifyBodyType
+} from './bioimpedance';
 
 export type WeightRulerCategoryId = 'low' | 'healthy' | 'high' | 'obese';
 export type MetricBadgeTone = 'sky' | 'emerald' | 'teal' | 'amber' | 'orange' | 'rose';
+
+export const METRIC_BADGE_CLASSES: Record<MetricBadgeTone, string> = {
+  sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+  emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  teal: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
+  amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  orange: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+  rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+};
 
 export interface WeightRulerThresholds {
   heightCm: number;
@@ -687,4 +709,343 @@ export const buildDetailedMetricItems = (
   ];
 
   return { snapshot, items };
+};
+
+export type BodyCompositionComponentId = 'water' | 'fat' | 'protein' | 'bone';
+
+export interface BodyCompositionComponent {
+  id: BodyCompositionComponentId;
+  label: string;
+  kg: number;
+  percentage: number;
+  silhouetteSharePct: number;
+  standardMinPct: number;
+  standardMaxPct: number;
+  scaleMinPct: number;
+  scaleMaxPct: number;
+  status: 'low' | 'standard' | 'high';
+  statusLabel: string;
+  tone: MetricBadgeTone;
+}
+
+export interface BodyTypeMatrixCell {
+  id: BodyTypeId;
+  assessment: BodyTypeAssessment;
+  fatRow: 'high' | 'normal' | 'low';
+  bmiCol: 'low' | 'normal' | 'high';
+  subPosition?: 'left' | 'right';
+}
+
+export interface WeightControlBarItem {
+  id: 'weight' | 'muscle' | 'fat';
+  label: string;
+  currentKg: number;
+  targetKg: number;
+  deltaKg: number;
+  scaleMaxKg: number;
+  actionLabel: string;
+  tone: MetricBadgeTone;
+}
+
+export interface ReportAnalysisData {
+  snapshot: ResolvedMeasurementSnapshot;
+  composition: {
+    totalWeightKg: number;
+    componentsSumKg: number;
+    components: BodyCompositionComponent[];
+  };
+  bodyType: {
+    detected: BodyTypeAssessment;
+    bmiValue: number;
+    fatPercentage: number;
+    minHealthyFat: number;
+    maxHealthyFat: number;
+    matrixCells: BodyTypeMatrixCell[];
+  };
+  weightControl: {
+    idealWeightKg: number;
+    currentWeightKg: number;
+    targetWeightKg?: number;
+    summary: string;
+    advice: WeightControlAdvice;
+    items: WeightControlBarItem[];
+  };
+}
+
+export const BODY_TYPE_MATRIX_CELLS: BodyTypeMatrixCell[] = [
+  // Gordura Alta
+  {
+    id: 'hidden_obesity',
+    assessment: BODY_TYPE_DEFINITIONS.hidden_obesity,
+    fatRow: 'high',
+    bmiCol: 'low'
+  },
+  {
+    id: 'slightly_overweight',
+    assessment: BODY_TYPE_DEFINITIONS.slightly_overweight,
+    fatRow: 'high',
+    bmiCol: 'normal'
+  },
+  {
+    id: 'obesity',
+    assessment: BODY_TYPE_DEFINITIONS.obesity,
+    fatRow: 'high',
+    bmiCol: 'high'
+  },
+  // Gordura Normal
+  {
+    id: 'slightly_underweight',
+    assessment: BODY_TYPE_DEFINITIONS.slightly_underweight,
+    fatRow: 'normal',
+    bmiCol: 'low'
+  },
+  {
+    id: 'healthy',
+    assessment: BODY_TYPE_DEFINITIONS.healthy,
+    fatRow: 'normal',
+    bmiCol: 'normal'
+  },
+  {
+    id: 'muscular_obesity',
+    assessment: BODY_TYPE_DEFINITIONS.muscular_obesity,
+    fatRow: 'normal',
+    bmiCol: 'high'
+  },
+  // Gordura Baixa
+  {
+    id: 'skeletal_thin',
+    assessment: BODY_TYPE_DEFINITIONS.skeletal_thin,
+    fatRow: 'low',
+    bmiCol: 'low',
+    subPosition: 'left'
+  },
+  {
+    id: 'thin',
+    assessment: BODY_TYPE_DEFINITIONS.thin,
+    fatRow: 'low',
+    bmiCol: 'low',
+    subPosition: 'right'
+  },
+  {
+    id: 'lean_muscular',
+    assessment: BODY_TYPE_DEFINITIONS.lean_muscular,
+    fatRow: 'low',
+    bmiCol: 'normal',
+    subPosition: 'left'
+  },
+  {
+    id: 'muscular',
+    assessment: BODY_TYPE_DEFINITIONS.muscular,
+    fatRow: 'low',
+    bmiCol: 'normal',
+    subPosition: 'right'
+  },
+  {
+    id: 'athlete',
+    assessment: BODY_TYPE_DEFINITIONS.athlete,
+    fatRow: 'low',
+    bmiCol: 'high'
+  }
+];
+
+const classifyStandardRange = (
+  value: number,
+  minStd: number,
+  maxStd: number,
+  highIsRisk: boolean
+): { status: 'low' | 'standard' | 'high'; statusLabel: string; tone: MetricBadgeTone } => {
+  if (value < minStd) {
+    return { status: 'low', statusLabel: 'Baixo', tone: 'sky' };
+  }
+  if (value <= maxStd) {
+    return { status: 'standard', statusLabel: 'Padrão', tone: 'emerald' };
+  }
+  return highIsRisk
+    ? { status: 'high', statusLabel: 'Alto', tone: 'rose' }
+    : { status: 'high', statusLabel: 'Elevado', tone: 'teal' };
+};
+
+export const buildReportAnalysis = (
+  record: MeasurementRecord,
+  fallbackUser: UserProfile
+): ReportAnalysisData => {
+  const m = record.metrics;
+  const snapshot = resolveMeasurementSnapshot(record, fallbackUser);
+  const isMale = snapshot.gender === 'male';
+  const safeWeightKg = Math.max(1, Number(m.weightKg.toFixed(1)));
+
+  const minFat = m.bodyFatPercentage.minHealthy ?? (isMale ? 10 : 18);
+  const maxFat = m.bodyFatPercentage.maxHealthy ?? (isMale ? 20 : 28);
+  const minWater = m.waterPercentage.minHealthy ?? (isMale ? 55 : 45);
+  const maxWater = m.waterPercentage.maxHealthy ?? (isMale ? 65 : 60);
+  const minMusclePct = m.musclePercentage?.minHealthy ?? (isMale ? 60 : 50);
+  const minProtein = 16;
+  const maxProtein = 22;
+  const minBonePct = isMale ? 3.8 : 3.4;
+  const maxBonePct = isMale ? 5.2 : 4.6;
+
+  const waterKg = Number(Math.max(0, m.waterLiters.value).toFixed(1));
+  const waterPct = Number(Math.max(0, m.waterPercentage.value).toFixed(1));
+  const fatKg = Number(Math.max(0, m.fatMassKg.value).toFixed(1));
+  const fatPct = Number(Math.max(0, m.bodyFatPercentage.value).toFixed(1));
+  const proteinPct = Number(Math.max(0, m.proteinPercentage.value).toFixed(1));
+  const proteinKg = Number(Math.max(0, safeWeightKg * (proteinPct / 100)).toFixed(1));
+  const boneKg = Number(Math.max(0, m.boneMassKg.value).toFixed(1));
+  const bonePct = Number(((boneKg / safeWeightKg) * 100).toFixed(1));
+
+  const rawSumPct = Math.max(1, waterPct + fatPct + proteinPct + bonePct);
+  const waterShare = Number(((waterPct / rawSumPct) * 100).toFixed(2));
+  const fatShare = Number(((fatPct / rawSumPct) * 100).toFixed(2));
+  const proteinShare = Number(((proteinPct / rawSumPct) * 100).toFixed(2));
+  const boneShare = Number(Math.max(0, 100 - (waterShare + fatShare + proteinShare)).toFixed(2));
+
+  const components: BodyCompositionComponent[] = [
+    {
+      id: 'water',
+      label: 'Água',
+      kg: waterKg,
+      percentage: waterPct,
+      silhouetteSharePct: waterShare,
+      standardMinPct: minWater,
+      standardMaxPct: maxWater,
+      scaleMinPct: 30,
+      scaleMaxPct: 75,
+      ...classifyStandardRange(waterPct, minWater, maxWater, false)
+    },
+    {
+      id: 'fat',
+      label: 'Gordura',
+      kg: fatKg,
+      percentage: fatPct,
+      silhouetteSharePct: fatShare,
+      standardMinPct: minFat,
+      standardMaxPct: maxFat,
+      scaleMinPct: 4,
+      scaleMaxPct: 55,
+      ...classifyStandardRange(fatPct, minFat, maxFat, true)
+    },
+    {
+      id: 'protein',
+      label: 'Proteína',
+      kg: proteinKg,
+      percentage: proteinPct,
+      silhouetteSharePct: proteinShare,
+      standardMinPct: minProtein,
+      standardMaxPct: maxProtein,
+      scaleMinPct: 8,
+      scaleMaxPct: 28,
+      ...classifyStandardRange(proteinPct, minProtein, maxProtein, false)
+    },
+    {
+      id: 'bone',
+      label: 'Osso',
+      kg: boneKg,
+      percentage: bonePct,
+      silhouetteSharePct: boneShare,
+      standardMinPct: minBonePct,
+      standardMaxPct: maxBonePct,
+      scaleMinPct: 2,
+      scaleMaxPct: 7,
+      ...classifyStandardRange(bonePct, minBonePct, maxBonePct, false)
+    }
+  ];
+
+  const componentsSumKg = Number((waterKg + fatKg + proteinKg + boneKg).toFixed(1));
+
+  const detectedBodyType =
+    m.bodyType ?? classifyBodyType(m.bmi.value, fatPct, minFat, maxFat);
+
+  const musclePctVal =
+    m.musclePercentage?.value ??
+    Number(((m.muscleMassKg.value / safeWeightKg) * 100).toFixed(1));
+
+  const advice =
+    m.weightControlAdvice ??
+    calculateWeightControlAdvice(
+      safeWeightKg,
+      snapshot.idealWeightKg,
+      fatKg,
+      fatPct,
+      m.muscleMassKg.value,
+      musclePctVal,
+      minFat,
+      maxFat,
+      minMusclePct,
+      snapshot.gender
+    );
+
+  const buildWeightAction = (
+    delta: number,
+    preferGainTone = false
+  ): { actionLabel: string; tone: MetricBadgeTone } => {
+    if (Math.abs(delta) < 0.05) {
+      return { actionLabel: 'Manter', tone: 'emerald' };
+    }
+    if (delta > 0) {
+      return { actionLabel: 'Ganhar', tone: preferGainTone ? 'teal' : 'sky' };
+    }
+    return { actionLabel: 'Reduzir', tone: 'amber' };
+  };
+
+  const targetMuscleKg = Number(Math.max(0, m.muscleMassKg.value + advice.muscleDeltaKg).toFixed(1));
+  const targetFatKg = Number(Math.max(0, fatKg + advice.fatDeltaKg).toFixed(1));
+
+  const weightAction = buildWeightAction(advice.weightDeltaKg);
+  const muscleAction = buildWeightAction(advice.muscleDeltaKg, true);
+  const fatAction = buildWeightAction(advice.fatDeltaKg);
+
+  const weightControlItems: WeightControlBarItem[] = [
+    {
+      id: 'weight',
+      label: 'Peso (Kg)',
+      currentKg: safeWeightKg,
+      targetKg: advice.idealWeightKg,
+      deltaKg: advice.weightDeltaKg,
+      scaleMaxKg: Number((Math.max(safeWeightKg, advice.idealWeightKg) * 1.15).toFixed(1)),
+      ...weightAction
+    },
+    {
+      id: 'muscle',
+      label: 'Massa muscular (Kg)',
+      currentKg: Number(m.muscleMassKg.value.toFixed(1)),
+      targetKg: targetMuscleKg,
+      deltaKg: advice.muscleDeltaKg,
+      scaleMaxKg: Number((Math.max(m.muscleMassKg.value, targetMuscleKg) * 1.2).toFixed(1)),
+      ...muscleAction
+    },
+    {
+      id: 'fat',
+      label: 'Gordura (Kg)',
+      currentKg: fatKg,
+      targetKg: targetFatKg,
+      deltaKg: advice.fatDeltaKg,
+      scaleMaxKg: Number((Math.max(fatKg, targetFatKg, 15) * 1.2).toFixed(1)),
+      ...fatAction
+    }
+  ];
+
+  return {
+    snapshot,
+    composition: {
+      totalWeightKg: safeWeightKg,
+      componentsSumKg,
+      components
+    },
+    bodyType: {
+      detected: detectedBodyType,
+      bmiValue: m.bmi.value,
+      fatPercentage: fatPct,
+      minHealthyFat: minFat,
+      maxHealthyFat: maxFat,
+      matrixCells: BODY_TYPE_MATRIX_CELLS
+    },
+    weightControl: {
+      idealWeightKg: advice.idealWeightKg,
+      currentWeightKg: safeWeightKg,
+      targetWeightKg: snapshot.targetWeightKg,
+      summary: advice.summary,
+      advice,
+      items: weightControlItems
+    }
+  };
 };
