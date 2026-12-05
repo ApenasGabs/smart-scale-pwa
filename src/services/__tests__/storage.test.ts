@@ -448,4 +448,35 @@ describe('StorageService - Retrocompatibilidade, Exportação CSV 22 colunas e I
     expect(roundTripRes.importedCount).toBe(2);
     expect(StorageService.getMeasurements('user-other')).toHaveLength(2);
   });
+
+  it('deve atualizar e limpar notas e marcador hasPhoto em MeasurementRecord via updateMeasurement', () => {
+    const metrics = calculateMetrics(82.5, 510, testUser, new Date('2026-12-03T07:00:00Z'));
+    const rec: MeasurementRecord = {
+      id: 'rec-notes-1',
+      userId: testUser.id,
+      timestamp: '2026-12-03T07:00:00.000Z',
+      metrics,
+      isStabilized: true
+    };
+    StorageService.saveMeasurement(rec);
+
+    const updatedNotes = StorageService.updateMeasurement('rec-notes-1', {
+      notes: '  Em jejum após corrida leve  ',
+      hasPhoto: true
+    });
+    expect(updatedNotes?.notes).toBe('Em jejum após corrida leve');
+    expect(updatedNotes?.hasPhoto).toBe(true);
+
+    const reloaded = StorageService.getMeasurements(testUser.id).find((r) => r.id === 'rec-notes-1');
+    expect(reloaded?.notes).toBe('Em jejum após corrida leve');
+    expect(reloaded?.hasPhoto).toBe(true);
+
+    const cleared = StorageService.updateMeasurement('rec-notes-1', {
+      notes: '   ',
+      hasPhoto: false
+    });
+    expect(cleared?.notes).toBeUndefined();
+    expect(cleared?.hasPhoto).toBeUndefined();
+    expect(StorageService.updateMeasurement('nao-existe', { notes: 'x' })).toBeNull();
+  });
 });

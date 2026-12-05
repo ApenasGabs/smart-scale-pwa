@@ -776,6 +776,39 @@ export const StorageService = {
     localStorage.setItem(STORAGE_KEYS.MEASUREMENTS, JSON.stringify(records));
   },
 
+  updateMeasurement(
+    id: string,
+    patch: Partial<Pick<MeasurementRecord, 'notes' | 'hasPhoto'>>
+  ): MeasurementRecord | null {
+    const records = this.getMeasurements();
+    const index = records.findIndex((r) => r.id === id);
+    if (index < 0) return null;
+
+    const current = records[index];
+    const updated: MeasurementRecord = { ...current };
+
+    if ('notes' in patch) {
+      const normalized = patch.notes?.trim();
+      if (normalized) {
+        updated.notes = normalized;
+      } else {
+        delete updated.notes;
+      }
+    }
+
+    if ('hasPhoto' in patch) {
+      if (patch.hasPhoto) {
+        updated.hasPhoto = true;
+      } else {
+        delete updated.hasPhoto;
+      }
+    }
+
+    records[index] = updated;
+    localStorage.setItem(STORAGE_KEYS.MEASUREMENTS, JSON.stringify(records));
+    return updated;
+  },
+
   deleteMeasurement(id: string): void {
     const records = this.getMeasurements().filter(r => r.id !== id);
     localStorage.setItem(STORAGE_KEYS.MEASUREMENTS, JSON.stringify(records));
