@@ -34,7 +34,15 @@ import { UserAvatar } from './components/UserAvatar';
 import { UserModal } from './components/UserModal';
 import { SheetsSyncModal } from './components/SheetsSyncModal';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
+import { NativeUpdateBanner } from './components/NativeUpdateBanner';
 import { syncReminderNotifications } from './services/notifications';
+import {
+  checkAndApplyOtaUpdate,
+  getCurrentOtaVersionInfo,
+  OtaCheckResult,
+  OtaUpdateStatus,
+  OtaVersionInfo
+} from './services/otaUpdater';
 import {
   ArrowLeft,
   Info,
@@ -77,6 +85,9 @@ export const App: React.FC = () => {
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
   const [diagnosticPackets, setDiagnosticPackets] = useState<BleDiagnosticPacket[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [otaVersionInfo, setOtaVersionInfo] = useState<OtaVersionInfo | null>(null);
+  const [otaStatus, setOtaStatus] = useState<OtaUpdateStatus>('idle');
+  const [otaResult, setOtaResult] = useState<OtaCheckResult | null>(null);
   const isPassiveScanSupported = BluetoothScaleService.isPassiveScanSupported();
   
   const lastSavedTimestampRef = useRef<number>(0);
@@ -141,6 +152,41 @@ export const App: React.FC = () => {
   useEffect(() => {
     void syncReminderNotifications(settings.reminders);
   }, [settings.reminders]);
+
+  const handleCheckUpdates = async () => {
+    setOtaStatus('checking');
+    const result = await checkAndApplyOtaUpdate({
+      autoApply: true,
+      onStatusChange: setOtaStatus
+    });
+    setOtaVersionInfo(result.current);
+    setOtaStatus(result.status);
+    setOtaResult(result);
+  };
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const info = await getCurrentOtaVersionInfo();
+      if (!active) return;
+      setOtaVersionInfo(info);
+      if (info.isNative) {
+        const result = await checkAndApplyOtaUpdate({
+          autoApply: true,
+          onStatusChange: (nextStatus) => {
+            if (active) setOtaStatus(nextStatus);
+          }
+        });
+        if (!active) return;
+        setOtaVersionInfo(result.current);
+        setOtaStatus(result.status);
+        setOtaResult(result);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const unsubscribeStatus = sheetsSyncService.subscribeStatus(setSyncStatus);
@@ -408,6 +454,7 @@ export const App: React.FC = () => {
       {/* Main Content Container */}
       <main className="max-w-3xl w-full mx-auto p-4 flex-1">
         <PwaInstallBanner />
+        <NativeUpdateBanner otaResult={otaResult} />
 
         {selectedRecord ? (
           <MeasurementDetails
@@ -503,6 +550,10 @@ export const App: React.FC = () => {
                 onSelectUser={handleSelectUser}
                 onDeleteUser={handleDeleteUser}
                 onUpdateSettings={handleUpdateSettings}
+                otaVersionInfo={otaVersionInfo}
+                otaStatus={otaStatus}
+                otaResult={otaResult}
+                onCheckUpdates={handleCheckUpdates}
               />
             )}
 

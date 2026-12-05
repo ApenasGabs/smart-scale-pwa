@@ -89,6 +89,8 @@ describe('ProfileSettingsView e propagação de unidades (APE-972)', () => {
     expect(html).toContain('Lembrete de notificação');
     expect(html).toContain('Lembrete de pesagem');
     expect(html).toContain('Lembrete de hidratação');
+    expect(html).toContain('Versão e atualizações');
+    expect(html).toContain('Verificar atualizações');
   });
 
   it('reflete unidades lb e ft em DashboardHome, HistoryList e ReportAnalysisTab sem alterar kg no storage', () => {
