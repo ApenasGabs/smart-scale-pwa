@@ -78,6 +78,8 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(html).toContain('Melhor em 30 dias');
     expect(html).toContain('Comece a pesar');
     expect(html).toContain('chrome://flags/#enable-experimental-web-platform-features');
+    expect(html).toContain('Baixar App Android (APK)');
+    expect(html).toContain('https://github.com/ApenasGabs/smart-scale-pwa/releases/latest');
     expect(html).toContain('Tendência de Peso');
     expect(html).toContain('Inspetor de Pacotes BLE ao vivo');
   });

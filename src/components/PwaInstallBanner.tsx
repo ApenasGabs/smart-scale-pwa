@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BluetoothScaleService } from '../services/bluetooth';
+import { ANDROID_APK_RELEASES_URL, BluetoothScaleService } from '../services/bluetooth';
 import { Download, Share, Smartphone, X, Info } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -11,6 +11,8 @@ export const PwaInstallBanner: React.FC = () => {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isDismissed, setIsDismissed] = useState(false);
   const isIOS = BluetoothScaleService.isIOS();
+  const isAndroid = BluetoothScaleService.isAndroid();
+  const isNative = BluetoothScaleService.isNativePlatform();
   const isBTSupported = BluetoothScaleService.isSupported();
 
   useEffect(() => {
@@ -23,7 +25,7 @@ export const PwaInstallBanner: React.FC = () => {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
-  if (isDismissed) return null;
+  if (isDismissed || isNative) return null;
 
   const handleInstallClick = async () => {
     if (!installPrompt) return;
@@ -78,6 +80,43 @@ export const PwaInstallBanner: React.FC = () => {
           </button>
           <button
             onClick={() => setIsDismissed(true)}
+            className="text-slate-400 hover:text-white p-1"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Banner discreto para App Android nativo (APK) no PWA Web Android
+  if (isAndroid) {
+    return (
+      <div className="p-3.5 mb-4 bg-brand-950/40 border border-brand-800/60 rounded-2xl flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2 bg-brand-500/10 text-brand-400 rounded-xl shrink-0">
+            <Smartphone className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h4 className="text-xs font-bold text-white">App Android Nativo (APK)</h4>
+            <p className="text-[11px] text-slate-400">
+              Conecte direto à balança OKOK sem precisar ativar flags no Chrome
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <a
+            href={ANDROID_APK_RELEASES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-500 hover:bg-brand-600 text-slate-950 font-bold text-xs rounded-xl shadow-md transition-all active:scale-95"
+          >
+            <Download className="w-3.5 h-3.5" /> APK
+          </a>
+          <button
+            onClick={() => setIsDismissed(true)}
+            aria-label="Fechar banner APK"
             className="text-slate-400 hover:text-white p-1"
           >
             <X className="w-4 h-4" />

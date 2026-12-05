@@ -17,7 +17,7 @@ import {
 } from '../types';
 import { ALL_HABIT_MODULES } from '../services/habits';
 import { formatWeight } from '../services/units';
-import { CHROME_EXPERIMENTAL_FLAG_URL } from '../services/bluetooth';
+import { ANDROID_APK_RELEASES_URL, CHROME_EXPERIMENTAL_FLAG_URL } from '../services/bluetooth';
 import {
   classifyWeightByRuler,
   computeMeasurementComparisons,
@@ -43,6 +43,7 @@ import {
   Check,
   ChevronRight,
   Copy,
+  Download,
   Eye,
   EyeOff,
   History,
@@ -431,6 +432,20 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                 )}
                 {flagCopied ? 'Copiado!' : 'Copiar'}
               </button>
+            </div>
+            <div className="pt-1 border-t border-amber-500/20 flex items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-300">
+                Prefere não ativar a flag?
+              </span>
+              <a
+                href={ANDROID_APK_RELEASES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-300 hover:text-brand-200 underline underline-offset-2 shrink-0"
+              >
+                <Download className="w-3 h-3" />
+                Baixar App Android (APK)
+              </a>
             </div>
           </div>
         )}

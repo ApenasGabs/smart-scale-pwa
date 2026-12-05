@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SmartScale</string>
+    <string name="title_activity_main">SmartScale</string>
+    <string name="package_name">dev.apenasgabs.smartscale</string>
+    <string name="custom_url_scheme">dev.apenasgabs.smartscale</string>
+</resources>

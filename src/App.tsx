@@ -20,6 +20,7 @@ import { applyThemeToDocument, subscribeToSystemTheme } from './services/theme';
 import { PhotoStorageService } from './services/photoStorage';
 import { calculateAge, calculateMetrics } from './services/bioimpedance';
 import { BluetoothScaleService, scaleService } from './services/bluetooth';
+import { NativeNotificationsService } from './services/notifications';
 import { DashboardHome } from './components/DashboardHome';
 import { TrendChartModal } from './components/TrendChartModal';
 import { BottomNav } from './components/BottomNav';
@@ -136,6 +137,10 @@ export const App: React.FC = () => {
       // Tema aplicado diretamente no documento
     });
   }, [settings.themeMode]);
+
+  useEffect(() => {
+    void NativeNotificationsService.syncReminders(settings.reminders);
+  }, [settings.reminders]);
 
   useEffect(() => {
     const unsubscribeStatus = sheetsSyncService.subscribeStatus(setSyncStatus);

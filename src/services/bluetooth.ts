@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { BleClient, type ScanResult } from '@capacitor-community/bluetooth-le';
 import { BleDiagnosticPacket, BluetoothReading, BluetoothStatus, UserProfile } from '../types';
 import {
   decodeScalePacket,
@@ -28,6 +30,9 @@ export interface BluetoothAdvertisingEventLike extends Event {
 export const CHROME_EXPERIMENTAL_FLAG_URL =
   'chrome://flags/#enable-experimental-web-platform-features';
 
+export const ANDROID_APK_RELEASES_URL =
+  'https://github.com/ApenasGabs/smart-scale-pwa/releases/latest';
+
 const dataViewToHex = (dataView: DataView): string => {
   const bytes: string[] = [];
   for (let i = 0; i < dataView.byteLength; i++) {
@@ -54,13 +59,28 @@ export class BluetoothScaleService {
   private onReadingCallback: ((reading: BluetoothReading) => void) | null = null;
   private onDiagnosticCallback: ((packet: BleDiagnosticPacket) => void) | null = null;
   private simulationInterval: number | null = null;
+  private nativeScanActive = false;
   private packetCounter = 0;
 
+  public static isNativePlatform(): boolean {
+    try {
+      return Capacitor.isNativePlatform();
+    } catch {
+      return false;
+    }
+  }
+
   public static isSupported(): boolean {
+    if (BluetoothScaleService.isNativePlatform()) {
+      return true;
+    }
     return typeof navigator !== 'undefined' && 'bluetooth' in navigator && !!navigator.bluetooth;
   }
 
   public static isPassiveScanSupported(): boolean {
+    if (BluetoothScaleService.isNativePlatform()) {
+      return true;
+    }
     if (!BluetoothScaleService.isSupported()) return false;
     return typeof navigator.bluetooth.requestLEScan === 'function';
   }
@@ -214,11 +234,74 @@ export class BluetoothScaleService {
   }
 
   /**
-   * Scanner Passivo BLE (Web Bluetooth Scanning API)
+   * Converte um ScanResult do @capacitor-community/bluetooth-le para o formato
+   * BluetoothAdvertisingEventLike consumido por handleAdvertisementEvent.
+   */
+  public static scanResultToAdvertisementEvent(result: ScanResult): BluetoothAdvertisingEventLike {
+    const manufacturerData = new Map<number, DataView>();
+    if (result.manufacturerData) {
+      for (const [key, dataView] of Object.entries(result.manufacturerData)) {
+        const normalizedKey = key.trim();
+        const companyId =
+          normalizedKey.startsWith('0x') || normalizedKey.startsWith('0X')
+            ? Number.parseInt(normalizedKey, 16)
+            : Number(normalizedKey);
+        if (Number.isFinite(companyId) && dataView) {
+          manufacturerData.set(companyId, dataView);
+        }
+      }
+    }
+
+    const serviceData = new Map<string | number, DataView>();
+    if (result.serviceData) {
+      for (const [uuid, dataView] of Object.entries(result.serviceData)) {
+        if (dataView) {
+          serviceData.set(uuid, dataView);
+        }
+      }
+    }
+
+    return {
+      device: {
+        id: result.device?.deviceId,
+        name: result.localName || result.device?.name
+      },
+      name: result.localName || result.device?.name,
+      rssi: typeof result.rssi === 'number' ? result.rssi : undefined,
+      manufacturerData,
+      serviceData
+    } as BluetoothAdvertisingEventLike;
+  }
+
+  /**
+   * Scanner Passivo BLE (Nativo via Capacitor ou Web Bluetooth Scanning API)
    * Necessário para balanças OKOK / Chipsea que transmitem pacotes não-conectáveis (ADV_NONCONN_IND)
    * e por isso nunca aparecem no seletor padrão navigator.bluetooth.requestDevice().
    */
   public async startPassiveScan(): Promise<void> {
+    if (BluetoothScaleService.isNativePlatform()) {
+      this.stopSimulation();
+      this.stopPassiveScan();
+
+      try {
+        this.setStatus('scanning');
+        await BleClient.initialize({ androidNeverForLocation: true });
+        await BleClient.requestLEScan({ allowDuplicates: true }, (result) => {
+          const eventLike = BluetoothScaleService.scanResultToAdvertisementEvent(result);
+          this.handleAdvertisementEvent(eventLike, 'broadcast-lescan');
+        });
+        this.nativeScanActive = true;
+        this.connectionMode = 'broadcast';
+        this.deviceName = 'Escutando Broadcast BLE (Android)...';
+        this.setStatus('measuring');
+        return;
+      } catch (err: unknown) {
+        this.stopPassiveScan();
+        this.setStatus('error');
+        throw err;
+      }
+    }
+
     if (!BluetoothScaleService.isSupported()) {
       this.setStatus('unsupported');
       throw new Error('Web Bluetooth não é suportado neste navegador.');
@@ -265,6 +348,13 @@ export class BluetoothScaleService {
   }
 
   public stopPassiveScan(): void {
+    if (this.nativeScanActive) {
+      this.nativeScanActive = false;
+      void BleClient.stopLEScan().catch(() => {
+        // Ignora erro caso o scan nativo já tenha sido encerrado
+      });
+    }
+
     if (this.activeLEScan) {
       try {
         if (this.activeLEScan.active) {
@@ -276,7 +366,7 @@ export class BluetoothScaleService {
       this.activeLEScan = null;
     }
 
-    if (this.boundGlobalAdvertisementHandler && BluetoothScaleService.isSupported()) {
+    if (this.boundGlobalAdvertisementHandler && typeof navigator !== 'undefined' && navigator.bluetooth) {
       navigator.bluetooth.removeEventListener(
         'advertisementreceived',
         this.boundGlobalAdvertisementHandler
@@ -286,6 +376,11 @@ export class BluetoothScaleService {
   }
 
   public async connect(): Promise<void> {
+    if (BluetoothScaleService.isNativePlatform()) {
+      await this.startPassiveScan();
+      return;
+    }
+
     if (!BluetoothScaleService.isSupported()) {
       this.setStatus('unsupported');
       throw new Error('Web Bluetooth não é suportado neste navegador. Se estiver no iOS, utilize o app Bluefy.');

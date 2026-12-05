@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { Capacitor } from '@capacitor/core';
+import { BleClient, type ScanResult } from '@capacitor-community/bluetooth-le';
 import {
   BluetoothScaleService,
   BluetoothAdvertisingEventLike,
@@ -141,5 +143,74 @@ describe('BluetoothScaleService - Scanner Passivo BLE (requestLEScan)', () => {
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0].companyIdHex).toBe('0x004C');
     expect(diagnostics[0].decodedWeightKg).toBeUndefined();
+  });
+});
+
+describe('BluetoothScaleService - Adaptador BLE Nativo (Capacitor)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('deve reportar isSupported e isPassiveScanSupported como true em plataforma nativa', () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+
+    expect(BluetoothScaleService.isNativePlatform()).toBe(true);
+    expect(BluetoothScaleService.isSupported()).toBe(true);
+    expect(BluetoothScaleService.isPassiveScanSupported()).toBe(true);
+  });
+
+  it('deve inicializar BleClient, escanear e decodificar payload real OKOK C0 (0x89C0)', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    const initSpy = vi.spyOn(BleClient, 'initialize').mockResolvedValue();
+    const stopSpy = vi.spyOn(BleClient, 'stopLEScan').mockResolvedValue();
+
+    let capturedCallback: ((result: ScanResult) => void) | undefined;
+    const scanSpy = vi
+      .spyOn(BleClient, 'requestLEScan')
+      .mockImplementation(async (_options, callback) => {
+        capturedCallback = callback;
+      });
+
+    const service = new BluetoothScaleService();
+    const readings: BluetoothReading[] = [];
+    const diagnostics: BleDiagnosticPacket[] = [];
+
+    service.onReading((r) => readings.push(r));
+    service.onDiagnosticPacket((d) => diagnostics.push(d));
+
+    await service.startPassiveScan();
+
+    expect(initSpy).toHaveBeenCalledWith({ androidNeverForLocation: true });
+    expect(scanSpy).toHaveBeenCalledWith({ allowDuplicates: true }, expect.any(Function));
+    expect(capturedCallback).toBeDefined();
+
+    // Payload real OKOK C0 (companyId 0x89C0 = 35264):
+    // 27 8c 13 88 08 08 25 18 05 c0 5e d2 dd
+    const c0Bytes = new Uint8Array([
+      0x27, 0x8c, 0x13, 0x88, 0x08, 0x08, 0x25, 0x18, 0x05, 0xc0, 0x5e, 0xd2, 0xdd
+    ]);
+
+    capturedCallback!({
+      device: { deviceId: 'AA:BB:CC:DD:EE:FF', name: 'OKOK-Scale-C0' },
+      localName: 'OKOK-Scale-C0',
+      rssi: -62,
+      manufacturerData: {
+        [String(0x89C0)]: new DataView(c0Bytes.buffer)
+      }
+    });
+
+    expect(readings).toHaveLength(1);
+    expect(readings[0].weightKg).toBeGreaterThan(0);
+    expect(readings[0].protocol).toBe('broadcast-lescan');
+    expect(readings[0].deviceName).toBe('OKOK-Scale-C0');
+
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0].companyIdHex).toBe('0x89C0');
+    expect(diagnostics[0].decodedWeightKg).toBe(readings[0].weightKg);
+    expect(diagnostics[0].rssi).toBe(-62);
+
+    service.disconnect();
+    expect(stopSpy).toHaveBeenCalledTimes(1);
+    expect(service.getStatus()).toBe('disconnected');
   });
 });
