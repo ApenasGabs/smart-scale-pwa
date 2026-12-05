@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { MeasurementRecord, UserProfile } from '../types';
+import { HeightUnit, MeasurementRecord, UserProfile, WeightUnit } from '../types';
+import { formatHeight, formatWeight, formatWeightDelta, formatWeightValue } from '../services/units';
 import { StorageService } from '../services/storage';
 import { MeasurementPhotoResult, PhotoStorageService } from '../services/photoStorage';
 import {
@@ -51,6 +52,8 @@ interface MeasurementDetailsProps {
   record: MeasurementRecord;
   allRecords: MeasurementRecord[];
   user: UserProfile;
+  weightUnit?: WeightUnit;
+  heightUnit?: HeightUnit;
   onBack: () => void;
   onUpdateRecord: (updated: MeasurementRecord) => void;
   onDeleteRecord?: (id: string) => void;
@@ -129,6 +132,8 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
   record,
   allRecords,
   user,
+  weightUnit = 'kg',
+  heightUnit = 'cm',
   onBack,
   onUpdateRecord,
   onDeleteRecord,
@@ -509,9 +514,9 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                 </span>
                 <div className="flex items-baseline gap-2 mt-0.5">
                   <span className="text-4xl sm:text-5xl font-black text-white font-mono tracking-tight">
-                    {record.metrics.weightKg.toFixed(1)}
+                    {formatWeightValue(record.metrics.weightKg, weightUnit)}
                   </span>
-                  <span className="text-lg font-bold text-brand-400">kg</span>
+                  <span className="text-lg font-bold text-brand-400">{weightUnit}</span>
                 </div>
                 <p className="text-xs text-slate-400 mt-1">{formatDateTimePt(record.timestamp)}</p>
               </div>
@@ -703,7 +708,12 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
           </section>
 
           {/* 2. Régua Graduada Personalizada pela Altura */}
-          <WeightRuler weightKg={record.metrics.weightKg} heightCm={snapshot.heightCm} />
+          <WeightRuler
+            weightKg={record.metrics.weightKg}
+            heightCm={snapshot.heightCm}
+            weightUnit={weightUnit}
+            heightUnit={heightUnit}
+          />
 
           {/* 3. Comparativos */}
           <section
@@ -745,11 +755,10 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     </div>
                     <div>
                       <div className="text-lg font-extrabold text-white font-mono">
-                        {comparisons.previous.weightDeltaKg > 0 ? '+' : ''}
-                        {comparisons.previous.weightDeltaKg.toFixed(1)} kg
+                        {formatWeightDelta(comparisons.previous.weightDeltaKg, weightUnit)}
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        Anterior: {comparisons.previous.previousRecord.metrics.weightKg.toFixed(1)} kg
+                        Anterior: {formatWeight(comparisons.previous.previousRecord.metrics.weightKg, weightUnit)}
                       </p>
                     </div>
                   </div>
@@ -790,14 +799,15 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     </div>
                     <div>
                       <div className="text-lg font-extrabold text-white font-mono">
-                        {comparisons.best30Days.bestRecord.metrics.weightKg.toFixed(1)} kg
+                        {formatWeight(comparisons.best30Days.bestRecord.metrics.weightKg, weightUnit)}
                       </div>
                       <p className="text-[11px] text-slate-400">
                         {comparisons.best30Days.isCurrentBest
                           ? 'Esta medição é o melhor peso em 30 dias!'
-                          : `Diferença atual: ${
-                              comparisons.best30Days.weightDeltaFromBestKg > 0 ? '+' : ''
-                            }${comparisons.best30Days.weightDeltaFromBestKg.toFixed(1)} kg`}
+                          : `Diferença atual: ${formatWeightDelta(
+                              comparisons.best30Days.weightDeltaFromBestKg,
+                              weightUnit
+                            )}`}
                       </p>
                     </div>
                   </div>
@@ -847,7 +857,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                 <span className="text-[10px] text-slate-400 flex items-center gap-1">
                   <Ruler className="w-3 h-3 text-brand-400" /> Altura
                 </span>
-                <strong className="text-white">{snapshot.heightCm} cm</strong>
+                <strong className="text-white">{formatHeight(snapshot.heightCm, heightUnit)}</strong>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/50">
                 <span className="text-[10px] text-slate-400 block">Sexo</span>
@@ -859,11 +869,10 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                 <span className="text-[10px] text-slate-400 block">Meta / Delta</span>
                 <strong className="text-white">
                   {snapshot.targetWeightKg !== undefined
-                    ? `${snapshot.targetWeightKg} kg (${
-                        snapshot.weightGoalDeltaKg !== undefined && snapshot.weightGoalDeltaKg > 0
-                          ? '+'
-                          : ''
-                      }${snapshot.weightGoalDeltaKg ?? 0})`
+                    ? `${formatWeight(snapshot.targetWeightKg, weightUnit)} (${formatWeightDelta(
+                        snapshot.weightGoalDeltaKg ?? 0,
+                        weightUnit
+                      )})`
                     : 'Não definida'}
                 </strong>
               </div>

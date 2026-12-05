@@ -19,7 +19,16 @@ const STORAGE_KEYS = {
 };
 
 const DEFAULT_SETTINGS: AppSettings = {
-  privacyMode: false
+  privacyMode: false,
+  weightUnit: 'kg',
+  heightUnit: 'cm',
+  theme: 'dark',
+  reminders: {
+    weighingEnabled: false,
+    weighingTime: '07:30',
+    hydrationEnabled: false,
+    hydrationTime: '10:00'
+  }
 };
 
 const MAX_MEASUREMENTS = 2000;
@@ -796,6 +805,8 @@ export const StorageService = {
           birthDate: u.birthDate || '1995-06-15',
           activityLevel: u.activityLevel || 'moderate',
           targetWeightKg: typeof u.targetWeightKg === 'number' ? u.targetWeightKg : undefined,
+          avatarColor: typeof u.avatarColor === 'string' ? u.avatarColor : undefined,
+          avatarEmoji: typeof u.avatarEmoji === 'string' ? u.avatarEmoji : undefined,
           createdAt: u.createdAt || new Date().toISOString()
         }));
     } catch {
@@ -1060,20 +1071,48 @@ export const StorageService = {
   getSettings(): AppSettings {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-      if (!raw) return { ...DEFAULT_SETTINGS };
+      if (!raw) return { ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_SETTINGS.reminders } };
       const parsed = JSON.parse(raw);
+      const weightUnit =
+        parsed?.weightUnit === 'lb' || parsed?.weightUnit === 'st' ? parsed.weightUnit : 'kg';
+      const heightUnit = parsed?.heightUnit === 'ft' ? 'ft' : 'cm';
+      const theme =
+        parsed?.theme === 'light' || parsed?.theme === 'dark' || parsed?.theme === 'system'
+          ? parsed.theme
+          : DEFAULT_SETTINGS.theme;
+      const remindersRaw = parsed?.reminders && typeof parsed.reminders === 'object' ? parsed.reminders : {};
       return {
-        privacyMode: Boolean(parsed?.privacyMode)
+        privacyMode: Boolean(parsed?.privacyMode),
+        weightUnit,
+        heightUnit,
+        theme,
+        reminders: {
+          weighingEnabled: Boolean(remindersRaw.weighingEnabled),
+          weighingTime:
+            typeof remindersRaw.weighingTime === 'string' && /^\d{2}:\d{2}$/.test(remindersRaw.weighingTime)
+              ? remindersRaw.weighingTime
+              : DEFAULT_SETTINGS.reminders.weighingTime,
+          hydrationEnabled: Boolean(remindersRaw.hydrationEnabled),
+          hydrationTime:
+            typeof remindersRaw.hydrationTime === 'string' && /^\d{2}:\d{2}$/.test(remindersRaw.hydrationTime)
+              ? remindersRaw.hydrationTime
+              : DEFAULT_SETTINGS.reminders.hydrationTime
+        }
       };
     } catch {
-      return { ...DEFAULT_SETTINGS };
+      return { ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_SETTINGS.reminders } };
     }
   },
 
   saveSettings(patch: Partial<AppSettings>): AppSettings {
+    const current = this.getSettings();
     const next: AppSettings = {
-      ...this.getSettings(),
-      ...patch
+      ...current,
+      ...patch,
+      reminders: {
+        ...current.reminders,
+        ...(patch.reminders ?? {})
+      }
     };
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(next));
     return next;

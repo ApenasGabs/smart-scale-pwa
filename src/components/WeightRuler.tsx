@@ -1,15 +1,18 @@
 import React from 'react';
+import { HeightUnit, WeightUnit } from '../types';
 import {
   classifyWeightByRuler,
   computeWeightRulerThresholds,
-  formatThresholdKg,
   getWeightRulerPositionPct,
   MetricBadgeTone
 } from '../services/measurementAnalysis';
+import { convertWeightFromKg, formatHeight, formatWeight } from '../services/units';
 
 interface WeightRulerProps {
   weightKg: number;
   heightCm: number;
+  weightUnit?: WeightUnit;
+  heightUnit?: HeightUnit;
 }
 
 const BADGE_CLASSES: Record<MetricBadgeTone, string> = {
@@ -21,7 +24,12 @@ const BADGE_CLASSES: Record<MetricBadgeTone, string> = {
   rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
 };
 
-export const WeightRuler: React.FC<WeightRulerProps> = ({ weightKg, heightCm }) => {
+export const WeightRuler: React.FC<WeightRulerProps> = ({
+  weightKg,
+  heightCm,
+  weightUnit = 'kg',
+  heightUnit = 'cm'
+}) => {
   const thresholds = computeWeightRulerThresholds(heightCm);
   const classification = classifyWeightByRuler(weightKg, thresholds);
   const positionPct = getWeightRulerPositionPct(weightKg, thresholds);
@@ -47,7 +55,7 @@ export const WeightRuler: React.FC<WeightRulerProps> = ({ weightKg, heightCm }) 
             Régua de Peso Personalizada
           </h3>
           <p className="text-[11px] text-slate-400">
-            Limiares proporcionais à altura de <strong className="text-slate-200">{thresholds.heightCm} cm</strong>
+            Limiares proporcionais à altura de <strong className="text-slate-200">{formatHeight(thresholds.heightCm, heightUnit)}</strong>
           </p>
         </div>
 
@@ -70,7 +78,7 @@ export const WeightRuler: React.FC<WeightRulerProps> = ({ weightKg, heightCm }) 
             <span
               className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold font-mono shadow-md border whitespace-nowrap ${pinBorderColor}`}
             >
-              {weightKg.toFixed(1)} kg
+              {formatWeight(weightKg, weightUnit)}
             </span>
           </div>
           <span
@@ -95,13 +103,13 @@ export const WeightRuler: React.FC<WeightRulerProps> = ({ weightKg, heightCm }) 
           {/* Threshold ticks at 25%, 50%, 75% */}
           <div className="relative h-5 mt-1.5 text-[10px] font-mono text-slate-300">
             <span className="absolute left-[25%] -translate-x-1/2 whitespace-nowrap">
-              {formatThresholdKg(thresholds.lowMaxKg)}
+              {convertWeightFromKg(thresholds.lowMaxKg, weightUnit).toFixed(1)}
             </span>
             <span className="absolute left-[50%] -translate-x-1/2 whitespace-nowrap">
-              {formatThresholdKg(thresholds.healthyMaxKg)}
+              {convertWeightFromKg(thresholds.healthyMaxKg, weightUnit).toFixed(1)}
             </span>
             <span className="absolute left-[75%] -translate-x-1/2 whitespace-nowrap">
-              {formatThresholdKg(thresholds.highMaxKg)} kg
+              {formatWeight(thresholds.highMaxKg, weightUnit)}
             </span>
           </div>
         </div>

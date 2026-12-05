@@ -8,13 +8,19 @@ import {
   BleDiagnosticPacket,
   HabitLogEntry,
   HabitLogType,
-  SyncStatus
+  SyncStatus,
+  AppSettings,
+  WeightUnit,
+  HeightUnit,
+  ThemeMode
 } from './types';
 import { OkokImportResult, StorageService } from './services/storage';
+import { applyTheme, subscribeSystemTheme } from './services/theme';
 import { PhotoStorageService } from './services/photoStorage';
 import { calculateAge, calculateMetrics } from './services/bioimpedance';
 import { BluetoothScaleService, scaleService } from './services/bluetooth';
 import { DashboardHome } from './components/DashboardHome';
+import { ProfileSettingsView } from './components/ProfileSettingsView';
 import { TrendChartModal } from './components/TrendChartModal';
 import { BottomNav } from './components/BottomNav';
 import { QuickActionSheet } from './components/QuickActionSheet';
@@ -39,10 +45,13 @@ import {
 } from 'lucide-react';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'measure' | 'history' | 'about'>('measure');
+  const [activeTab, setActiveTab] = useState<'measure' | 'history' | 'about' | 'profile'>('measure');
   const [user, setUser] = useState<UserProfile>(StorageService.getActiveUser());
+  const [users, setUsers] = useState<UserProfile[]>(() => StorageService.getUsers());
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
-  const [privacyMode, setPrivacyMode] = useState<boolean>(() => StorageService.getSettings().privacyMode);
+  const [userModalMode, setUserModalMode] = useState<'edit' | 'create'>('edit');
+  const [settings, setSettings] = useState<AppSettings>(() => StorageService.getSettings());
+  const privacyMode = settings.privacyMode;
   const [habitLogs, setHabitLogs] = useState<HabitLogEntry[]>(() =>
     StorageService.getHabitLogs(StorageService.getActiveUser().id)
   );
@@ -125,6 +134,14 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    applyTheme(settings.theme);
+    if (settings.theme !== 'system') return;
+    return subscribeSystemTheme(() => {
+      applyTheme('system');
+    });
+  }, [settings.theme]);
+
   const handleStartPassiveScan = async () => {
     setErrorMessage(null);
     try {
@@ -161,10 +178,26 @@ export const App: React.FC = () => {
   const handleSaveUser = (updatedUser: UserProfile) => {
     setUser(updatedUser);
     StorageService.saveUser(updatedUser);
+    StorageService.setActiveUserId(updatedUser.id);
+    setUsers(StorageService.getUsers());
+    setRecords(StorageService.getMeasurements(updatedUser.id));
+    setHabitLogs(StorageService.getHabitLogs(updatedUser.id));
     void sheetsSyncService.enqueueAndSyncProfile(updatedUser);
     // Recalcular métricas se já houver leitura
     if (reading.weightKg > 0) {
       setMetrics(calculateMetrics(reading.weightKg, reading.impedanceOhms, updatedUser));
+    }
+  };
+
+  const handleSelectUser = (selected: UserProfile) => {
+    StorageService.setActiveUserId(selected.id);
+    setUser(selected);
+    setUsers(StorageService.getUsers());
+    setSelectedRecordId(null);
+    setRecords(StorageService.getMeasurements(selected.id));
+    setHabitLogs(StorageService.getHabitLogs(selected.id));
+    if (reading.weightKg > 0) {
+      setMetrics(calculateMetrics(reading.weightKg, reading.impedanceOhms, selected));
     }
   };
 
@@ -212,11 +245,30 @@ export const App: React.FC = () => {
   };
 
   const handleTogglePrivacy = () => {
-    setPrivacyMode((prev) => {
-      const next = !prev;
-      StorageService.saveSettings({ privacyMode: next });
-      return next;
-    });
+    setSettings((prev) => StorageService.saveSettings({ privacyMode: !prev.privacyMode }));
+  };
+
+  const handleChangeWeightUnit = (weightUnit: WeightUnit) => {
+    setSettings(StorageService.saveSettings({ weightUnit }));
+  };
+
+  const handleChangeHeightUnit = (heightUnit: HeightUnit) => {
+    setSettings(StorageService.saveSettings({ heightUnit }));
+  };
+
+  const handleChangeTheme = (theme: ThemeMode) => {
+    setSettings(StorageService.saveSettings({ theme }));
+  };
+
+  const handleUpdateReminders = (patch: Partial<AppSettings['reminders']>) => {
+    setSettings((prev) =>
+      StorageService.saveSettings({
+        reminders: {
+          ...prev.reminders,
+          ...patch
+        }
+      })
+    );
   };
 
   const handleSaveManualRecord = (record: MeasurementRecord) => {
@@ -234,19 +286,19 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between pb-24 selection:bg-brand-500 selection:text-white">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col justify-between pb-24 selection:bg-brand-500 selection:text-white transition-colors">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+      <header className="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 px-4 py-3 transition-colors">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-400 flex items-center justify-center text-slate-950 shadow-md shadow-brand-500/20">
               <Radio className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-base font-extrabold text-white tracking-tight flex items-center gap-1.5">
-                SmartScale <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-brand-500/20 text-brand-400 border border-brand-500/30">PWA</span>
+              <h1 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
+                SmartScale <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-brand-500/20 text-brand-700 dark:text-brand-400 border border-brand-500/30">PWA</span>
               </h1>
-              <p className="text-[11px] text-slate-400">Bioimpedância & Web Bluetooth</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Bioimpedância & Web Bluetooth</p>
             </div>
           </div>
 
@@ -300,10 +352,13 @@ export const App: React.FC = () => {
               <Info className="w-4 h-4" />
             </button>
             <button
-              onClick={() => setIsUserModalOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 rounded-xl border border-slate-700 transition-colors"
+              onClick={() => {
+                setUserModalMode('edit');
+                setIsUserModalOpen(true);
+              }}
+              className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 rounded-xl border border-slate-300 dark:border-slate-700 transition-colors"
             >
-              <User className="w-3.5 h-3.5 text-brand-400" />
+              <User className="w-3.5 h-3.5 text-brand-500 dark:text-brand-400" />
               <span>{user.name}</span>
             </button>
           </div>
@@ -319,6 +374,8 @@ export const App: React.FC = () => {
             record={selectedRecord}
             allRecords={records}
             user={user}
+            weightUnit={settings.weightUnit}
+            heightUnit={settings.heightUnit}
             onBack={() => setSelectedRecordId(null)}
             onUpdateRecord={handleUpdateRecord}
             onDeleteRecord={handleDeleteRecord}
@@ -333,6 +390,7 @@ export const App: React.FC = () => {
                 records={records}
                 habitLogs={habitLogs}
                 privacyMode={privacyMode}
+                weightUnit={settings.weightUnit}
                 status={status}
                 reading={reading}
                 metrics={metrics}
@@ -369,12 +427,36 @@ export const App: React.FC = () => {
                 <HistoryList
                   records={records}
                   user={user}
+                  weightUnit={settings.weightUnit}
+                  heightUnit={settings.heightUnit}
                   onDelete={handleDeleteRecord}
                   onDeleteMany={handleDeleteRecords}
                   onSelectRecord={(rec) => setSelectedRecordId(rec.id)}
                   onImportComplete={handleImportComplete}
                 />
               </div>
+            )}
+
+            {activeTab === 'profile' && (
+              <ProfileSettingsView
+                user={user}
+                users={users}
+                records={records}
+                settings={settings}
+                onSelectUser={handleSelectUser}
+                onOpenMyProfile={() => {
+                  setUserModalMode('edit');
+                  setIsUserModalOpen(true);
+                }}
+                onOpenNewFamilyMember={() => {
+                  setUserModalMode('create');
+                  setIsUserModalOpen(true);
+                }}
+                onChangeWeightUnit={handleChangeWeightUnit}
+                onChangeHeightUnit={handleChangeHeightUnit}
+                onChangeTheme={handleChangeTheme}
+                onUpdateReminders={handleUpdateReminders}
+              />
             )}
 
             {activeTab === 'about' && (
@@ -433,16 +515,14 @@ export const App: React.FC = () => {
       <UserModal
         user={user}
         isOpen={isUserModalOpen}
-        onClose={() => setIsUserModalOpen(false)}
-        onSelectUser={(selected) => {
-          setUser(selected);
-          setSelectedRecordId(null);
-          setRecords(StorageService.getMeasurements(selected.id));
-          setHabitLogs(StorageService.getHabitLogs(selected.id));
-          if (reading.weightKg > 0) {
-            setMetrics(calculateMetrics(reading.weightKg, reading.impedanceOhms, selected));
-          }
+        initialMode={userModalMode}
+        weightUnit={settings.weightUnit}
+        heightUnit={settings.heightUnit}
+        onClose={() => {
+          setUsers(StorageService.getUsers());
+          setIsUserModalOpen(false);
         }}
+        onSelectUser={handleSelectUser}
         onSave={handleSaveUser}
       />
 
@@ -451,6 +531,7 @@ export const App: React.FC = () => {
         isOpen={isTrendChartOpen}
         records={records}
         privacyMode={privacyMode}
+        weightUnit={settings.weightUnit}
         onClose={() => setIsTrendChartOpen(false)}
       />
 
@@ -495,7 +576,7 @@ export const App: React.FC = () => {
       {/* Bottom Navigation Bar */}
       <BottomNav
         activeSection={
-          isUserModalOpen
+          isUserModalOpen || activeTab === 'profile'
             ? 'profile'
             : activeTab === 'measure' && !selectedRecord
               ? 'home'
@@ -508,7 +589,10 @@ export const App: React.FC = () => {
           setActiveTab('measure');
         }}
         onOpenActionSheet={() => setIsActionSheetOpen(true)}
-        onOpenProfile={() => setIsUserModalOpen(true)}
+        onOpenProfile={() => {
+          setSelectedRecordId(null);
+          setActiveTab('profile');
+        }}
       />
     </div>
   );

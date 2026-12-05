@@ -6,8 +6,10 @@ import {
   BodyMetrics,
   HabitLogEntry,
   MeasurementRecord,
-  UserProfile
+  UserProfile,
+  WeightUnit
 } from '../types';
+import { formatWeight } from '../services/units';
 import { CHROME_EXPERIMENTAL_FLAG_URL } from '../services/bluetooth';
 import {
   classifyWeightByRuler,
@@ -52,6 +54,7 @@ interface DashboardHomeProps {
   records: MeasurementRecord[];
   habitLogs: HabitLogEntry[];
   privacyMode: boolean;
+  weightUnit?: WeightUnit;
   status: BluetoothStatus;
   reading: BluetoothReading;
   metrics: BodyMetrics | null;
@@ -75,6 +78,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   records,
   habitLogs,
   privacyMode,
+  weightUnit = 'kg',
   status,
   reading,
   metrics,
@@ -229,8 +233,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                 className="text-4xl sm:text-5xl font-black tracking-tight text-white font-mono"
               >
                 {displayWeight !== null
-                  ? formatPrivacyWeight(displayWeight, privacyMode, 1)
-                  : '--.- kg'}
+                  ? formatPrivacyWeight(displayWeight, privacyMode, 1, weightUnit)
+                  : `--.- ${weightUnit}`}
               </span>
               {weightClass && (
                 <span
@@ -247,7 +251,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               <p className="text-xs text-slate-400 mt-1">
                 IMC {latestRecord.metrics.bmi.value} • Gordura{' '}
                 {latestRecord.metrics.bodyFatPercentage.value}% • Massa muscular{' '}
-                {latestRecord.metrics.muscleMassKg.value} kg
+                {formatWeight(latestRecord.metrics.muscleMassKg.value, weightUnit)}
               </p>
             )}
           </div>
@@ -305,7 +309,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               <p className="text-[11px] text-slate-400">Comparado com a última vez</p>
               <p className="text-sm font-bold text-white font-mono mt-0.5">
                 {comparisons?.previous
-                  ? formatPrivacyDelta(comparisons.previous.weightDeltaKg, privacyMode)
+                  ? formatPrivacyDelta(comparisons.previous.weightDeltaKg, privacyMode, weightUnit)
                   : 'Primeira medição'}
               </p>
             </div>
@@ -341,9 +345,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   ? formatPrivacyWeight(
                       comparisons.best30Days.bestRecord.metrics.weightKg,
                       privacyMode,
-                      1
+                      1,
+                      weightUnit
                     )
-                  : '--.- kg'}
+                  : `--.- ${weightUnit}`}
               </p>
             </div>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-brand-500/15 border border-brand-500/30 text-[11px] font-bold text-brand-300">
@@ -351,7 +356,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               {comparisons?.best30Days?.isCurrentBest
                 ? 'Atual!'
                 : comparisons?.best30Days
-                  ? formatPrivacyDelta(comparisons.best30Days.weightDeltaFromBestKg, privacyMode)
+                  ? formatPrivacyDelta(comparisons.best30Days.weightDeltaFromBestKg, privacyMode, weightUnit)
                   : '30d'}
             </span>
           </div>
@@ -473,7 +478,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
           <div className="text-right shrink-0">
             <span className="text-sm font-extrabold font-mono text-brand-300">
               {trendSummary.deltaValue !== null
-                ? formatPrivacyDelta(trendSummary.deltaValue, privacyMode)
+                ? formatPrivacyDelta(trendSummary.deltaValue, privacyMode, weightUnit)
                 : '--'}
             </span>
             <p className="text-[10px] text-slate-500">no período</p>
