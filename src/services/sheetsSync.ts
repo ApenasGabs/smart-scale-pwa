@@ -16,6 +16,12 @@ import {
   UserProfile
 } from '../types';
 import {
+  OAuthSheetsProvider,
+  clearOAuthSession,
+  provisionOAuthSpreadsheet,
+  requestGoogleOAuthToken
+} from './googleOAuthSync';
+import {
   StorageService,
   buildMeasurementFromOkokFields,
   extractOkokCsvRow,
@@ -595,6 +601,7 @@ export class SheetsSyncService {
   private customProvider: SyncProvider | null;
   private readonly serviceAccountProvider = new ServiceAccountSyncProvider();
   private readonly appsScriptProvider = new AppsScriptSyncProvider();
+  private readonly googleOAuthProvider = new OAuthSheetsProvider();
   private statusListeners = new Set<StatusListener>();
   private inFlightSync: Promise<SyncRunResult> | null = null;
   private isSyncingFlag = false;
@@ -609,9 +616,9 @@ export class SheetsSyncService {
 
   private getProvider(config: SyncConfig): SyncProvider {
     if (this.customProvider) return this.customProvider;
-    return config.provider === 'apps_script'
-      ? this.appsScriptProvider
-      : this.serviceAccountProvider;
+    if (config.provider === 'apps_script') return this.appsScriptProvider;
+    if (config.provider === 'google_oauth') return this.googleOAuthProvider;
+    return this.serviceAccountProvider;
   }
 
   getConfig(): SyncConfig {
@@ -1140,6 +1147,59 @@ export class SheetsSyncService {
     return () => {
       window.removeEventListener('online', handleOnline);
     };
+  }
+
+  /**
+   * Autentica com Google OAuth 2.0 (escopo drive.file), localiza ou cria
+   * automaticamente a planilha "SmartScale - Histórico" e executa o sync inicial.
+   */
+  async connectGoogleOAuth(options?: {
+    clientId?: string;
+    syncAfterConnect?: boolean;
+  }): Promise<{
+    spreadsheetId: string;
+    spreadsheetUrl: string;
+    created: boolean;
+    syncResult?: SyncRunResult;
+  }> {
+    const session = await requestGoogleOAuthToken({ clientId: options?.clientId });
+    const current = this.getConfig();
+    const preferredId =
+      current.provider === 'google_oauth' ? current.spreadsheetId : undefined;
+    const provisioned = await provisionOAuthSpreadsheet(session.accessToken, preferredId);
+
+    this.saveConfig({
+      ...current,
+      provider: 'google_oauth',
+      enabled: true,
+      spreadsheetId: provisioned.spreadsheetId,
+      spreadsheetUrl: provisioned.spreadsheetUrl,
+      lastError: undefined
+    });
+
+    let syncResult: SyncRunResult | undefined;
+    if (options?.syncAfterConnect !== false && isOnline()) {
+      syncResult = await this.syncNow({ force: true });
+    }
+
+    return {
+      ...provisioned,
+      syncResult
+    };
+  }
+
+  disconnectGoogleOAuth(): void {
+    clearOAuthSession();
+    const current = this.getConfig();
+    if (current.provider === 'google_oauth') {
+      this.saveConfig({
+        ...current,
+        enabled: false,
+        lastError: undefined
+      });
+    } else {
+      this.notifyListeners();
+    }
   }
 }
 

@@ -2,7 +2,8 @@ import {
   MEDICOES_SHEET_HEADERS,
   PERFIL_SHEET_HEADERS,
   SHEET_SCHEMA_MAP,
-  SheetTabName
+  SheetTabName,
+  rowsToObjects
 } from '../../src/shared/sheetsSchema';
 
 export interface Env {
@@ -338,35 +339,6 @@ const ensureSheetsAndHeaders = async (
     spreadsheetTitle: meta.properties?.title,
     sheetNames: requiredTabs
   };
-};
-
-const rowsToObjects = (values: unknown[][] | undefined): Array<Record<string, unknown>> => {
-  if (!values || values.length < 2) return [];
-  const headers = values[0].map((h) => String(h ?? '').trim());
-  const out: Array<Record<string, unknown>> = [];
-
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    if (!Array.isArray(row)) continue;
-    const obj: Record<string, unknown> = {};
-    let hasAnyValue = false;
-
-    for (let c = 0; c < headers.length; c++) {
-      const header = headers[c];
-      if (!header) continue;
-      const val = row[c];
-      if (val !== undefined && val !== null && String(val).trim() !== '') {
-        hasAnyValue = true;
-      }
-      obj[header] = val ?? '';
-    }
-
-    if (hasAnyValue) {
-      out.push(obj);
-    }
-  }
-
-  return out;
 };
 
 const upsertTabRows = async (
