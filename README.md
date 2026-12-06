@@ -61,5 +61,24 @@ npm run build
 
 ---
 
+## ☁️ Sincronização com Google Sheets (OAuth 2.0 `drive.file`)
+O SmartScale suporta três modos de sincronização offline-first com o Google Sheets:
+1. **Google Sheets (OAuth 2.0)** — conexão em 1 clique com escopo restrito `https://www.googleapis.com/auth/drive.file` (cria/localiza automaticamente a planilha `SmartScale - Histórico`).
+2. **Planilha Padrão (Service Account)** — compartilhamento manual com e-mail de serviço.
+3. **Apps Script (Avançado)** — webhook pessoal via Google Apps Script.
+
+### Configuração do `VITE_GOOGLE_CLIENT_ID` (Google Cloud Console)
+1. Acesse o [Google Cloud Console](https://console.cloud.google.com/) e crie um projeto.
+2. Em **APIs e Serviços > Biblioteca**, ative:
+   - **Google Sheets API**
+   - **Google Drive API**
+3. Configure a **Tela de permissão OAuth** (External) adicionando apenas o escopo `https://www.googleapis.com/auth/drive.file`.
+4. Em **Credenciais > Criar credenciais > ID do cliente OAuth**:
+   - **Aplicativo da Web (PWA):** adicione suas origens autorizadas (ex: `https://scale.apenasgabs.dev`, `http://localhost:5173`) e copie o Client ID para `VITE_GOOGLE_CLIENT_ID`.
+   - **Android / Capacitor (opcional):** crie um Client ID OAuth com redirect URI `com.apenasgabs.smartscale:/oauth2redirect` e defina `VITE_GOOGLE_ANDROID_CLIENT_ID` (ou reutilize `VITE_GOOGLE_OAUTH_REDIRECT_URI`).
+5. Defina `VITE_GOOGLE_CLIENT_ID` nas variáveis de ambiente do build (ex: `.env.local` ou Cloudflare Pages).
+
+---
+
 ## 📄 Licença
 Distribuído sob a licença **GNU General Public License v3.0 (GPLv3)**. Veja `LICENSE` para mais detalhes.

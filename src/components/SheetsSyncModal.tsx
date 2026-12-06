@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { SyncConfig, SyncProviderId, SyncStatus } from '../types';
 import { buildAppsScriptTemplate } from '../services/appsScriptTemplate';
 import {
+  getStoredOAuthToken,
+  isGoogleOAuthConfigured
+} from '../services/googleOAuth';
+import {
   fetchSheetsWorkerInfo,
   getEnvServiceAccountEmail,
   getEnvTemplateSpreadsheetUrl,
@@ -60,7 +64,12 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
   onClose,
   onSyncDataChanged
 }) => {
-  const [provider, setProvider] = useState<SyncProviderId>('service_account');
+  const [provider, setProvider] = useState<SyncProviderId>(() => {
+    const current = sheetsSyncService.getConfig();
+    if (current.provider === 'apps_script') return 'apps_script';
+    if (current.provider === 'google_oauth') return 'google_oauth';
+    return 'service_account';
+  });
   const [spreadsheetUrl, setSpreadsheetUrl] = useState('');
   const [webAppUrl, setWebAppUrl] = useState('');
   const [secretToken, setSecretToken] = useState('');
@@ -76,21 +85,38 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
   const [templateUrl, setTemplateUrl] = useState(() => getEnvTemplateSpreadsheetUrl());
   const [isTesting, setIsTesting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isConnectingOAuth, setIsConnectingOAuth] = useState(false);
+  const [oauthConnected, setOauthConnected] = useState(false);
+  const [oauthSpreadsheetId, setOauthSpreadsheetId] = useState('');
+  const [oauthSpreadsheetUrl, setOauthSpreadsheetUrl] = useState('');
   const [feedback, setFeedback] = useState<ActionFeedback | null>(null);
+
+  const oauthClientConfigured = isGoogleOAuthConfigured();
 
   useEffect(() => {
     if (!isOpen) return;
     const current = sheetsSyncService.getConfig();
     const resolvedProvider: SyncProviderId =
-      current.provider === 'apps_script' ? 'apps_script' : 'service_account';
+      current.provider === 'apps_script'
+        ? 'apps_script'
+        : current.provider === 'google_oauth'
+          ? 'google_oauth'
+          : 'service_account';
     setProvider(resolvedProvider);
     setSpreadsheetUrl(current.spreadsheetUrl ?? '');
     setWebAppUrl(current.webAppUrl);
     setSecretToken(current.secretToken ?? '');
+    const storedToken = getStoredOAuthToken();
+    setOauthConnected(Boolean(storedToken));
+    setOauthSpreadsheetId(current.provider === 'google_oauth' ? (current.spreadsheetId ?? '') : '');
+    setOauthSpreadsheetUrl(current.provider === 'google_oauth' ? (current.spreadsheetUrl ?? '') : '');
+
     const hasConfiguredTarget =
       resolvedProvider === 'service_account'
         ? Boolean(current.spreadsheetUrl || current.spreadsheetId)
-        : Boolean(current.webAppUrl);
+        : resolvedProvider === 'google_oauth'
+          ? Boolean(storedToken && current.spreadsheetId)
+          : Boolean(current.webAppUrl);
     setEnabled(hasConfiguredTarget ? current.enabled : true);
     setAutoSync(current.autoSync);
     setFeedback(null);
@@ -120,9 +146,17 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
   const appsScriptCheck = useMemo(() => validateAppsScriptUrl(webAppUrl), [webAppUrl]);
 
   const activeConfigValid =
-    provider === 'service_account' ? sheetCheck.valid : appsScriptCheck.valid;
+    provider === 'google_oauth'
+      ? Boolean(oauthConnected && oauthSpreadsheetId)
+      : provider === 'service_account'
+        ? sheetCheck.valid
+        : appsScriptCheck.valid;
   const activeValidationError =
-    provider === 'service_account' ? sheetCheck.error : appsScriptCheck.error;
+    provider === 'google_oauth'
+      ? 'Conecte sua conta Google usando o botão acima para provisionar a planilha.'
+      : provider === 'service_account'
+        ? sheetCheck.error
+        : appsScriptCheck.error;
 
   if (!isOpen) return null;
 
@@ -131,12 +165,55 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
     enabled,
     webAppUrl: webAppUrl.trim(),
     secretToken: secretToken.trim(),
-    spreadsheetUrl: sheetCheck.normalizedUrl ?? spreadsheetUrl.trim(),
-    spreadsheetId: sheetCheck.spreadsheetId ?? '',
+    spreadsheetUrl:
+      provider === 'google_oauth'
+        ? oauthSpreadsheetUrl
+        : (sheetCheck.normalizedUrl ?? spreadsheetUrl.trim()),
+    spreadsheetId:
+      provider === 'google_oauth' ? oauthSpreadsheetId : (sheetCheck.spreadsheetId ?? ''),
     autoSync,
     lastSyncAt: status.lastSyncAt,
     lastError: status.lastError
   });
+
+  const handleConnectOAuth = async () => {
+    setIsConnectingOAuth(true);
+    setFeedback(null);
+    try {
+      const provisioned = await sheetsSyncService.connectGoogleOAuth();
+      setOauthConnected(true);
+      setOauthSpreadsheetId(provisioned.spreadsheetId);
+      setOauthSpreadsheetUrl(provisioned.spreadsheetUrl);
+      setEnabled(true);
+
+      const syncRes = await sheetsSyncService.syncNow({ force: true });
+      onSyncDataChanged();
+      setFeedback({
+        kind: 'success',
+        message:
+          `${provisioned.created ? 'Planilha criada' : 'Planilha existente conectada'} (${provisioned.spreadsheetTitle})! ` +
+          `${syncRes.pulledMeasurements} medição(ões) importada(s), ${syncRes.pushedMeasurements} enviada(s).`
+      });
+    } catch (err: unknown) {
+      setFeedback({
+        kind: 'error',
+        message: err instanceof Error ? err.message : 'Falha ao conectar com o Google OAuth.'
+      });
+    } finally {
+      setIsConnectingOAuth(false);
+    }
+  };
+
+  const handleDisconnectOAuth = async () => {
+    await sheetsSyncService.disconnectGoogleOAuth();
+    setOauthConnected(false);
+    setOauthSpreadsheetId('');
+    setOauthSpreadsheetUrl('');
+    setFeedback({
+      kind: 'info',
+      message: 'Conta Google desconectada. Seus dados locais continuam intactos.'
+    });
+  };
 
   const handleCopyServiceEmail = async () => {
     if (!serviceAccountEmail) {
@@ -373,8 +450,24 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
         <div
           role="tablist"
           aria-label="Método de conexão com Google Sheets"
-          className="grid grid-cols-2 gap-1.5 p-1 bg-slate-950/80 border border-slate-800 rounded-2xl"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1 bg-slate-950/80 border border-slate-800 rounded-2xl"
         >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={provider === 'google_oauth'}
+            onClick={() => {
+              setProvider('google_oauth');
+              setFeedback(null);
+            }}
+            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors min-w-0 truncate ${
+              provider === 'google_oauth'
+                ? 'bg-brand-500 text-slate-950'
+                : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+            }`}
+          >
+            Google Sheets (OAuth)
+          </button>
           <button
             type="button"
             role="tab"
@@ -383,7 +476,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
               setProvider('service_account');
               setFeedback(null);
             }}
-            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors min-w-0 truncate ${
               provider === 'service_account'
                 ? 'bg-brand-500 text-slate-950'
                 : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
@@ -399,7 +492,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
               setProvider('apps_script');
               setFeedback(null);
             }}
-            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors min-w-0 truncate ${
               provider === 'apps_script'
                 ? 'bg-brand-500 text-slate-950'
                 : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
@@ -409,7 +502,95 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
           </button>
         </div>
 
-        {provider === 'service_account' ? (
+        {provider === 'google_oauth' ? (
+          <section className="p-4 bg-slate-800/50 border border-slate-700/70 rounded-2xl space-y-3">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-brand-300">
+                Conexão Nativa em 1 Clique (Escopo drive.file)
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Cria e sincroniza automaticamente a planilha{' '}
+                <code className="text-slate-200">SmartScale - Histórico</code> com abas{' '}
+                <code className="text-slate-200">Medicoes</code>,{' '}
+                <code className="text-slate-200">Perfil</code> e{' '}
+                <code className="text-slate-200">Habitos</code>.
+              </p>
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-2 text-[11px] text-slate-300">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>
+                <strong>Privacidade estrita:</strong> utiliza exclusivamente o escopo{' '}
+                <code className="text-emerald-300">drive.file</code>. O SmartScale acessa apenas a
+                planilha criada pelo próprio app, sem leitura de outros arquivos do seu Google Drive.
+              </span>
+            </div>
+
+            {!oauthClientConfigured && (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200">
+                Variável <code className="text-amber-100">VITE_GOOGLE_CLIENT_ID</code> não
+                configurada neste ambiente. Veja o README para configurar o OAuth no Google Cloud
+                Console.
+              </div>
+            )}
+
+            {oauthConnected && oauthSpreadsheetId ? (
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="font-semibold text-emerald-200 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    Conta Google conectada
+                  </span>
+                  {oauthSpreadsheetUrl && (
+                    <a
+                      href={oauthSpreadsheetUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300 hover:underline"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      Abrir SmartScale - Histórico
+                    </a>
+                  )}
+                </div>
+                <p className="text-[11px] text-emerald-300/80 break-all">
+                  Planilha ID: <code>{oauthSpreadsheetId}</code>
+                </p>
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleConnectOAuth}
+                disabled={isConnectingOAuth || isTesting || isSyncing || !oauthClientConfigured}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-slate-950 text-xs font-bold rounded-xl transition-colors"
+              >
+                {isConnectingOAuth ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="w-4 h-4" />
+                )}
+                {isConnectingOAuth
+                  ? 'Conectando...'
+                  : oauthConnected
+                    ? 'Reconectar Google Sheets (OAuth)'
+                    : 'Conectar Google Sheets (OAuth)'}
+              </button>
+
+              {oauthConnected && (
+                <button
+                  type="button"
+                  onClick={handleDisconnectOAuth}
+                  disabled={isConnectingOAuth || isSyncing}
+                  className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 transition-colors"
+                >
+                  Desconectar
+                </button>
+              )}
+            </div>
+          </section>
+        ) : provider === 'service_account' ? (
           <>
             {/* Passo 1 e 2: Planilha Padrão + E-mail de Serviço */}
             <section className="p-4 bg-slate-800/50 border border-slate-700/70 rounded-2xl space-y-3">

@@ -28,11 +28,37 @@ describe('SheetsSyncModal', () => {
       />
     );
 
+    expect(html).toContain('Google Sheets (OAuth)');
     expect(html).toContain('Planilha Padrão (Simples)');
     expect(html).toContain('Apps Script (Avançado)');
     expect(html).toContain('Abrir Planilha Padrão');
     expect(html).toContain('Copiar e-mail de serviço');
     expect(html).toContain('id="spreadsheet-url"');
     expect(html).toContain('https://docs.google.com/spreadsheets/d/.../edit');
+  });
+
+  it('renderiza o botão Conectar Google Sheets (OAuth) quando o provedor OAuth está ativo', () => {
+    localStorage.setItem(
+      'smart_scale_sync_config',
+      JSON.stringify({
+        provider: 'google_oauth',
+        enabled: true,
+        webAppUrl: '',
+        autoSync: true
+      })
+    );
+    const status: SyncStatus = { kind: 'unconfigured', pendingCount: 0 };
+    const html = renderToStaticMarkup(
+      <SheetsSyncModal
+        isOpen={true}
+        status={status}
+        onClose={() => {}}
+        onSyncDataChanged={() => {}}
+      />
+    );
+
+    expect(html).toContain('Conectar Google Sheets (OAuth)');
+    expect(html).toContain('drive.file');
+    expect(html).toContain('SmartScale - Histórico');
   });
 });
