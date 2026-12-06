@@ -194,6 +194,29 @@ export const App: React.FC = () => {
       const currentActive = StorageService.getActiveUser();
       setRecords(StorageService.getMeasurements(currentActive.id));
     });
+
+    if (
+      typeof window !== 'undefined' &&
+      window.location.search.includes('code=') &&
+      window.location.search.includes('state=')
+    ) {
+      void sheetsSyncService
+        .completeGoogleOAuthCallback(window.location.href)
+        .then((handled) => {
+          if (!handled) return;
+          const currentActive = StorageService.getActiveUser();
+          setUsers(StorageService.getUsers());
+          setUser(currentActive);
+          setRecords(StorageService.getMeasurements(currentActive.id));
+          const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+          window.history.replaceState({}, document.title, cleanUrl);
+        })
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : 'Falha ao concluir login Google OAuth.';
+          setErrorMessage(msg);
+        });
+    }
+
     return () => {
       unsubscribeStatus();
       cleanupOnline();

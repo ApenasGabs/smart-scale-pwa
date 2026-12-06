@@ -23,6 +23,12 @@ import {
   parseOptionalNumber,
   parseRowTimestamp
 } from './storage';
+import {
+  connectGoogleOAuth as startGoogleOAuth,
+  disconnectGoogleOAuth as revokeGoogleOAuth,
+  handleOAuthCallbackUrl
+} from './googleOAuth';
+import { OAuthSheetsProvider, ProvisionedSpreadsheet } from './oauthSheetsProvider';
 
 export const SYNC_STORAGE_KEYS = {
   CONFIG: 'smart_scale_sync_config',
@@ -595,6 +601,7 @@ export class SheetsSyncService {
   private customProvider: SyncProvider | null;
   private readonly serviceAccountProvider = new ServiceAccountSyncProvider();
   private readonly appsScriptProvider = new AppsScriptSyncProvider();
+  private readonly oauthProvider = new OAuthSheetsProvider();
   private statusListeners = new Set<StatusListener>();
   private inFlightSync: Promise<SyncRunResult> | null = null;
   private isSyncingFlag = false;
@@ -609,9 +616,66 @@ export class SheetsSyncService {
 
   private getProvider(config: SyncConfig): SyncProvider {
     if (this.customProvider) return this.customProvider;
-    return config.provider === 'apps_script'
-      ? this.appsScriptProvider
-      : this.serviceAccountProvider;
+    if (config.provider === 'apps_script') return this.appsScriptProvider;
+    if (config.provider === 'google_oauth') return this.oauthProvider;
+    return this.serviceAccountProvider;
+  }
+
+  async connectGoogleOAuth(): Promise<ProvisionedSpreadsheet> {
+    const tokenState = await startGoogleOAuth();
+    const current = this.getConfig();
+    const provisioned = await this.oauthProvider.ensureSpreadsheet(
+      { ...current, provider: 'google_oauth' },
+      tokenState.accessToken
+    );
+
+    this.saveConfig({
+      ...current,
+      provider: 'google_oauth',
+      enabled: true,
+      spreadsheetId: provisioned.spreadsheetId,
+      spreadsheetUrl: provisioned.spreadsheetUrl,
+      lastError: undefined
+    });
+
+    return provisioned;
+  }
+
+  async disconnectGoogleOAuth(): Promise<void> {
+    await revokeGoogleOAuth();
+    const current = this.getConfig();
+    if (current.provider === 'google_oauth') {
+      this.saveConfig({
+        ...current,
+        enabled: false,
+        lastError: undefined
+      });
+    } else {
+      this.notifyListeners();
+    }
+  }
+
+  async completeGoogleOAuthCallback(callbackUrl: string): Promise<boolean> {
+    const tokenState = await handleOAuthCallbackUrl(callbackUrl);
+    if (!tokenState) return false;
+
+    const current = this.getConfig();
+    const provisioned = await this.oauthProvider.ensureSpreadsheet(
+      { ...current, provider: 'google_oauth' },
+      tokenState.accessToken
+    );
+
+    this.saveConfig({
+      ...current,
+      provider: 'google_oauth',
+      enabled: true,
+      spreadsheetId: provisioned.spreadsheetId,
+      spreadsheetUrl: provisioned.spreadsheetUrl,
+      lastError: undefined
+    });
+
+    await this.syncNow({ force: true });
+    return true;
   }
 
   getConfig(): SyncConfig {
