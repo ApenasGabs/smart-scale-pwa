@@ -37,22 +37,20 @@ export interface OtaCheckResult {
   message?: string;
 }
 
-const getViteEnv = (key: string): string => {
-  const meta = import.meta as ImportMeta & { env?: Record<string, unknown> };
-  const val = meta.env?.[key];
-  return typeof val === 'string' ? val.trim() : '';
-};
+const normalizeEnvValue = (val: unknown): string =>
+  typeof val === 'string' ? val.trim() : '';
 
 export const normalizeVersionString = (version: string): string =>
   version.trim().replace(/^v/i, '');
 
 export const getBuiltInWebVersion = (): string => {
-  const envVersion = getViteEnv('VITE_APP_VERSION');
+  // Exact static access is required so Vite `define` replaces VITE_APP_VERSION at build time
+  const envVersion = normalizeEnvValue(import.meta.env.VITE_APP_VERSION);
   return envVersion ? normalizeVersionString(envVersion) : '1.0.0';
 };
 
 export const resolveVersionManifestUrl = (): string => {
-  const envUrl = getViteEnv('VITE_OTA_VERSION_URL');
+  const envUrl = normalizeEnvValue(import.meta.env.VITE_OTA_VERSION_URL);
   return envUrl || DEFAULT_VERSION_MANIFEST_URL;
 };
 

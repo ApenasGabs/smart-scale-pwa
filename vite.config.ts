@@ -1,8 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { resolveWebVersion } from './scripts/generate-ota-manifest.mjs';
+
+const resolvedWebVersion = resolveWebVersion({ rootDir: process.cwd() });
 
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(resolvedWebVersion)
+  },
   plugins: [
     react(),
     VitePWA({
@@ -38,6 +44,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        navigateFallbackDenylist: [/^\/api\//, /^\/version\.json$/, /^\/web-bundle\.zip$/],
         runtimeCaching: [
           {
             urlPattern: ({ request }) => request.destination === 'style' || request.destination === 'script' || request.destination === 'worker',

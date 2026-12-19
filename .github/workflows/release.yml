@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -50,6 +52,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -76,7 +80,9 @@ jobs:
           path: dist
 
       - name: Sync Capacitor Android
-        run: npx cap sync android
+        run: |
+          rm -f dist/web-bundle.zip dist/version.json dist/_headers dist/_redirects
+          npx cap sync android
 
       - name: Build Android Debug APK
         run: |
@@ -136,9 +142,10 @@ jobs:
       - name: Generate OTA web-bundle.zip and version.json
         if: steps.tag_version.outputs.new_tag != ''
         run: |
-          (cd dist && zip -r ../release-assets/web-bundle.zip .)
           node scripts/generate-ota-manifest.mjs \
             --web-version "${{ steps.tag_version.outputs.new_tag }}" \
+            --dist-dir dist \
+            --bundle-out release-assets/web-bundle.zip \
             --out release-assets/version.json
 
       - name: Create GitHub Release
@@ -162,6 +169,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Download build artifacts
         uses: actions/download-artifact@v4
@@ -171,16 +180,14 @@ jobs:
 
       - name: Package OTA web-bundle.zip and version.json
         run: |
-          (cd dist && zip -r ../web-bundle.zip .)
-          mv web-bundle.zip dist/web-bundle.zip
           WEB_VERSION="${{ needs.release.outputs.new_tag }}"
           if [ -z "$WEB_VERSION" ]; then
             WEB_VERSION="$(git describe --tags --abbrev=0 2>/dev/null || echo '')"
           fi
           if [ -n "$WEB_VERSION" ]; then
-            node scripts/generate-ota-manifest.mjs --web-version "$WEB_VERSION" --out dist/version.json
+            node scripts/generate-ota-manifest.mjs --web-version "$WEB_VERSION" --with-bundle --dist-dir dist --out dist/version.json
           else
-            node scripts/generate-ota-manifest.mjs --out dist/version.json
+            node scripts/generate-ota-manifest.mjs --with-bundle --dist-dir dist --out dist/version.json
           fi
 
       - name: Deploy to Cloudflare Pages
