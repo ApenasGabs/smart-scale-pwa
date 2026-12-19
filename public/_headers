@@ -1,0 +1,9 @@
+/version.json
+  Cache-Control: no-store, max-age=0
+  Access-Control-Allow-Origin: *
+  Content-Type: application/json; charset=utf-8
+
+/web-bundle.zip
+  Cache-Control: public, max-age=300
+  Access-Control-Allow-Origin: *
+  Content-Type: application/zip
