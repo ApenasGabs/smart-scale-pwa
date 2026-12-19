@@ -128,13 +128,17 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
       <BottomNav
         activeSection="home"
         onSelectHome={noop}
-        onOpenActionSheet={noop}
+        onOpenHistory={noop}
+        onOpenReport={noop}
         onOpenProfile={noop}
       />
     );
     expect(navHtml).toContain('Início');
-    expect(navHtml).toContain('data-testid="bottom-nav-plus"');
-    expect(navHtml).toContain('Perfil / Config');
+    expect(navHtml).toContain('Histórico');
+    expect(navHtml).toContain('Relatório');
+    expect(navHtml).toContain('Perfil');
+    expect(navHtml).toContain('min-h-[44px]');
+    expect(navHtml).toContain('text-xs');
 
     const sheetHtml = renderToStaticMarkup(
       <QuickActionSheet

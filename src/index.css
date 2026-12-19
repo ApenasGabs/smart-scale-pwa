@@ -3,13 +3,54 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --color-bg-app: #F3F6F5;
+    --color-surface: #FFFFFF;
+    --color-border: #D5DEDB;
+    --color-text-primary: #0F1F1B;
+    --color-text-secondary: #3D4F4A;
+    --color-text-muted: #56665F;
+    --color-brand: #0F766E;
+    --color-brand-tint: #DDF1EE;
+    --color-on-brand: #FFFFFF;
+    --color-success: #15803D;
+    --color-warning: #B45309;
+    --color-warning-tint: #FDF1E3;
+    --color-range-low: #93C5FD;
+    --color-range-healthy: #86D1C4;
+    --color-range-over: #F6C98B;
+    --color-range-obese: #F4A3A3;
+    --color-scrim: #04100D;
+  }
+
+  .dark,
+  [data-theme='dark'] {
+    --color-bg-app: #0C1513;
+    --color-surface: #13201D;
+    --color-border: #26352F;
+    --color-text-primary: #E8F1EE;
+    --color-text-secondary: #B7C7C2;
+    --color-text-muted: #93A7A1;
+    --color-brand: #2DD4BF;
+    --color-brand-tint: #123B36;
+    --color-on-brand: #04201C;
+    --color-success: #4ADE80;
+    --color-warning: #FBBF24;
+    --color-warning-tint: #2D220E;
+    --color-range-low: #1E3A5F;
+    --color-range-healthy: #145C53;
+    --color-range-over: #5C4313;
+    --color-range-obese: #5E2424;
+    --color-scrim: #04100D;
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans transition-colors duration-200;
+    @apply bg-bg-app text-text-primary min-h-screen font-sans transition-colors duration-200;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     overflow-x: clip;
   }
