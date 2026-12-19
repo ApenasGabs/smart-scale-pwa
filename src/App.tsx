@@ -13,9 +13,12 @@ import {
   HabitLogType,
   HabitModuleId,
   MealType,
+  PetProfile,
+  PetWeightRecord,
   SyncStatus
 } from './types';
 import { OkokImportResult, StorageService } from './services/storage';
+import { PetStorageService } from './services/petStorage';
 import { applyThemeToDocument, subscribeToSystemTheme } from './services/theme';
 import { PhotoStorageService } from './services/photoStorage';
 import { calculateAge, calculateMetrics } from './services/bioimpedance';
@@ -25,6 +28,8 @@ import { TrendChartModal } from './components/TrendChartModal';
 import { BottomNav } from './components/BottomNav';
 import { QuickActionSheet } from './components/QuickActionSheet';
 import { ManualWeightModal } from './components/ManualWeightModal';
+import { PetProfileModal } from './components/PetProfileModal';
+import { PetWeighWizardModal } from './components/PetWeighWizardModal';
 import { HabitModalMode, HabitQuickLogModal } from './components/HabitQuickLogModal';
 import { sheetsSyncService } from './services/sheetsSync';
 import { HistoryList } from './components/HistoryList';
@@ -74,6 +79,15 @@ export const App: React.FC = () => {
   const [isTrendChartOpen, setIsTrendChartOpen] = useState(false);
   const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
   const [isManualWeightOpen, setIsManualWeightOpen] = useState(false);
+  const [pets, setPets] = useState<PetProfile[]>(() => PetStorageService.getPets());
+  const [petMeasurements, setPetMeasurements] = useState<PetWeightRecord[]>(() =>
+    PetStorageService.getPetMeasurements()
+  );
+  const [isPetProfileModalOpen, setIsPetProfileModalOpen] = useState(false);
+  const [editingPet, setEditingPet] = useState<PetProfile | null>(null);
+  const [isPetWizardOpen, setIsPetWizardOpen] = useState(false);
+  const [petWizardInitialPetId, setPetWizardInitialPetId] = useState<string | null>(null);
+  const isPetWizardOpenRef = useRef<boolean>(false);
   const [activeHabitType, setActiveHabitType] = useState<HabitModalMode>(null);
   const [activeMealType, setActiveMealType] = useState<MealType>('lunch');
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
@@ -95,6 +109,10 @@ export const App: React.FC = () => {
   const latestRecord = records[0] ?? null;
 
   useEffect(() => {
+    isPetWizardOpenRef.current = isPetWizardOpen;
+  }, [isPetWizardOpen]);
+
+  useEffect(() => {
     scaleService.setUserProfile(user);
 
     scaleService.onStatusChange((newStatus) => {
@@ -108,7 +126,7 @@ export const App: React.FC = () => {
     scaleService.onReading((newReading) => {
       setReading(newReading);
 
-      if (newReading.weightKg > 0) {
+      if (newReading.weightKg > 0 && !isPetWizardOpenRef.current) {
         const now = Date.now();
         const measurementDate = new Date(now);
         const calculated = calculateMetrics(newReading.weightKg, newReading.impedanceOhms, user, measurementDate);
@@ -150,8 +168,8 @@ export const App: React.FC = () => {
   }, [settings.themeMode]);
 
   useEffect(() => {
-    void syncReminderNotifications(settings.reminders);
-  }, [settings.reminders]);
+    void syncReminderNotifications(settings.reminders, pets);
+  }, [settings.reminders, pets]);
 
   const handleCheckUpdates = async () => {
     setOtaStatus('checking');
@@ -394,6 +412,55 @@ export const App: React.FC = () => {
     setFastingSessions(StorageService.getFastingSessions(user.id));
   };
 
+  const handleSavePet = (pet: PetProfile) => {
+    setPets(PetStorageService.savePet(pet));
+  };
+
+  const handleDeletePet = (petId: string) => {
+    setPets(PetStorageService.deletePet(petId));
+    setPetMeasurements(PetStorageService.getPetMeasurements());
+  };
+
+  const handleOpenWeighPet = (petId?: string) => {
+    setPetWizardInitialPetId(petId ?? null);
+    setIsPetWizardOpen(true);
+  };
+
+  const handleSavePetWeight = (
+    record: PetWeightRecord,
+    options: { alsoSaveOwnerWeight: boolean }
+  ) => {
+    PetStorageService.savePetMeasurement(record);
+    setPetMeasurements(PetStorageService.getPetMeasurements());
+
+    if (options.alsoSaveOwnerWeight && record.ownerWeightKg > 0) {
+      const measurementDate = new Date(record.timestamp);
+      const calculated = calculateMetrics(record.ownerWeightKg, undefined, user, measurementDate);
+      const ownerRecord: MeasurementRecord = {
+        id: `rec-owner-${Date.now()}`,
+        userId: user.id,
+        timestamp: record.timestamp,
+        metrics: calculated,
+        isStabilized: true,
+        notes: 'Registrado durante pesagem do pet (etapa sozinho)',
+        profileSnapshot: {
+          age: calculateAge(user.birthDate, measurementDate),
+          heightCm: user.heightCm,
+          gender: user.gender,
+          targetWeightKg: user.targetWeightKg
+        }
+      };
+      StorageService.saveMeasurement(ownerRecord);
+      setRecords(StorageService.getMeasurements(user.id));
+      void sheetsSyncService.enqueueAndSyncMeasurement(ownerRecord);
+    }
+  };
+
+  const handleDeletePetMeasurement = (recordId: string) => {
+    PetStorageService.deletePetMeasurement(recordId);
+    setPetMeasurements(PetStorageService.getPetMeasurements());
+  };
+
   return (
     <div className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col justify-between pb-24 selection:bg-brand-500 selection:text-white transition-colors duration-200">
       {/* Top Navbar */}
@@ -530,6 +597,18 @@ export const App: React.FC = () => {
                 onDeleteHabitLog={handleDeleteHabitLog}
                 onStartFasting={handleStartFasting}
                 onStopFasting={handleStopFasting}
+                pets={pets}
+                petMeasurements={petMeasurements}
+                onAddPet={() => {
+                  setEditingPet(null);
+                  setIsPetProfileModalOpen(true);
+                }}
+                onEditPet={(pet) => {
+                  setEditingPet(pet);
+                  setIsPetProfileModalOpen(true);
+                }}
+                onWeighPet={handleOpenWeighPet}
+                onDeletePetMeasurement={handleDeletePetMeasurement}
               />
             )}
 
@@ -671,8 +750,43 @@ export const App: React.FC = () => {
           void handleStartPassiveScan();
         }}
         onManualWeight={() => setIsManualWeightOpen(true)}
+        onWeighPet={() => handleOpenWeighPet()}
         onLogHabit={(type) => handleOpenHabitModal(type)}
         onOpenFasting={() => setActiveHabitType('fasting')}
+      />
+
+      {/* Pet Profile & Reminder Modal */}
+      <PetProfileModal
+        isOpen={isPetProfileModalOpen}
+        pet={editingPet}
+        weightUnit={settings.weightUnit}
+        onClose={() => {
+          setIsPetProfileModalOpen(false);
+          setEditingPet(null);
+        }}
+        onSave={handleSavePet}
+        onDelete={handleDeletePet}
+      />
+
+      {/* Pet Weigh Wizard (2-step Tare) */}
+      <PetWeighWizardModal
+        isOpen={isPetWizardOpen}
+        pets={pets}
+        initialPetId={petWizardInitialPetId}
+        user={user}
+        status={status}
+        reading={reading}
+        isPassiveScanSupported={isPassiveScanSupported}
+        weightUnit={settings.weightUnit}
+        onClose={() => {
+          scaleService.stopSimulation();
+          setIsPetWizardOpen(false);
+        }}
+        onStartPassiveScan={handleStartPassiveScan}
+        onConnectGatt={handleConnect}
+        onSimulateWeight={(targetKg) => scaleService.startSimulation(targetKg)}
+        onCreatePet={handleSavePet}
+        onSavePetWeight={handleSavePetWeight}
       />
 
       {/* Manual Weight Modal */}

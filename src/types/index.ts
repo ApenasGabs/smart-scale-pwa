@@ -326,3 +326,41 @@ export interface SyncProvider {
   push(config: SyncConfig, payload: SyncPushPayload): Promise<SyncPushResult>;
   pull(config: SyncConfig): Promise<SyncPullResult>;
 }
+
+export type PetSpecies = 'dog' | 'cat' | 'other';
+
+export type PetReminderFrequency = 'weekly' | 'biweekly' | 'monthly' | 'custom';
+
+export interface PetReminderConfig {
+  enabled: boolean;
+  frequency: PetReminderFrequency;
+  intervalDays?: number;
+  dayOfWeek?: number; // 0 (Dom) - 6 (Sáb)
+  dayOfMonth?: number; // 1 - 28
+  time: string; // HH:mm
+  note?: string;
+}
+
+export interface PetProfile {
+  id: string;
+  name: string;
+  species: PetSpecies;
+  breed?: string;
+  birthDate?: string; // YYYY-MM-DD
+  targetWeightKg?: number;
+  avatarEmoji?: string;
+  notes?: string;
+  reminder: PetReminderConfig;
+  createdAt: string;
+}
+
+export interface PetWeightRecord {
+  id: string;
+  petId: string;
+  timestamp: string; // ISO string
+  petWeightKg: number;
+  combinedWeightKg: number;
+  ownerWeightKg: number;
+  source: 'ble' | 'manual';
+  notes?: string;
+}
