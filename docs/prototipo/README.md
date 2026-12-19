@@ -36,7 +36,7 @@ Todas as telas têm **412×915 px** (mobile). Só a Home tem versão escura dese
 | 9 | Contraste no escuro: `slate-500` sobre `slate-900` (3,75:1) e "Iniciar Jejum" branco sobre roxo (4,23:1) | Pares do tema escuro com 7,3:1 ou mais (seção 3) | 03 |
 | 10 | **Rodapé** "Desenvolvido com autonomia pelo Kraken" visível ao usuário | **Removido** | 01, 02 |
 | — | **Histórico** escondido atrás de um botão pequeno | **Barra inferior com 4 itens**: Início, Histórico, Relatório, Perfil | todas |
-| — | Métricas em grade densa com 22 cartões | **4 métricas-chave** (IMC, Gordura, Músculo + status escrito) e link **"Ver as 22 métricas"** | 01, 07, 08, 12 |
+| — | Métricas em grade densa com 22 cartões | **3 métricas-chave** (IMC, Gordura, Músculo), cada uma com status escrito, e link **"Ver as 22 métricas"** | 01, 07, 08, 12 |
 | — | Registro manual, pets e importação como botões soltos na Home | Folha **"Outras formas de registrar"** aberta pelo botão "⋯" | 05 |
 
 ![O que mudou na Home](telas/18-o-que-mudou-na-home.png)
