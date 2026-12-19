@@ -157,8 +157,9 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
 
     if (targetWeightInput.trim()) {
       const parsed = Number(targetWeightInput.replace(',', '.'));
-      if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 300) {
-        setError('Informe uma meta de peso válida ou deixe em branco.');
+      const convertedKg = convertWeightToKg(parsed, weightUnit);
+      if (!Number.isFinite(parsed) || !Number.isFinite(convertedKg) || convertedKg <= 0 || convertedKg > 150) {
+        setError('Informe uma meta de peso válida (até 150 kg) ou deixe em branco.');
         return;
       }
     }
@@ -243,6 +244,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                   <button
                     key={sp}
                     type="button"
+                    aria-pressed={species === sp}
                     onClick={() => {
                       setSpecies(sp);
                       if (!pet) setAvatarEmoji(getDefaultPetEmoji(sp));
@@ -269,9 +271,9 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
               <input
                 id="pet-target-weight"
                 type="number"
-                step="0.05"
-                min="0.1"
-                max="200"
+                step="0.01"
+                min="0.01"
+                max={Math.ceil(convertWeightFromKg(150, weightUnit))}
                 placeholder="Ex: 8.50"
                 value={targetWeightInput}
                 onChange={(e) => setTargetWeightInput(e.target.value)}
@@ -307,6 +309,8 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                   <button
                     key={emoji}
                     type="button"
+                    aria-label={`Selecionar ícone ${emoji}`}
+                    aria-pressed={avatarEmoji === emoji}
                     onClick={() => setAvatarEmoji(emoji)}
                     className={`w-8 h-8 rounded-lg text-base flex items-center justify-center border transition-colors ${
                       avatarEmoji === emoji
@@ -356,6 +360,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
             <label className="inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
+                aria-label="Ativar lembrete de pesagem"
                 data-testid="pet-reminder-toggle"
                 checked={reminderEnabled}
                 onChange={(e) => setReminderEnabled(e.target.checked)}
@@ -433,17 +438,18 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                 >
                   Dia do mês (1 a 28)
                 </label>
-                <input
+                <select
                   id="pet-reminder-monthday"
-                  type="number"
-                  min={1}
-                  max={28}
                   value={dayOfMonth}
-                  onChange={(e) =>
-                    setDayOfMonth(Math.min(28, Math.max(1, Number(e.target.value) || 1)))
-                  }
+                  onChange={(e) => setDayOfMonth(Number(e.target.value))}
                   className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-mono"
-                />
+                >
+                  {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
+                    <option key={day} value={day}>
+                      Dia {day}
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
 

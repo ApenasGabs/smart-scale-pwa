@@ -353,18 +353,41 @@ export const PetsSection: React.FC<PetsSectionProps> = ({
                       </p>
                     ) : (
                       <ul className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
-                        {records.map((rec) => (
+                        {records.map((rec, idx) => {
+                          const prevRec = records[idx + 1];
+                          const rowDelta = prevRec
+                            ? Number((rec.petWeightKg - prevRec.petWeightKg).toFixed(2))
+                            : null;
+                          return (
                           <li
                             key={rec.id}
                             className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs"
                           >
                             <div className="min-w-0">
-                              <p className="font-mono font-bold text-slate-900 dark:text-white">
-                                {formatWeight(rec.petWeightKg, weightUnit, {
-                                  decimals: 2,
-                                  privacyMode
-                                })}
-                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="font-mono font-bold text-slate-900 dark:text-white">
+                                  {formatWeight(rec.petWeightKg, weightUnit, {
+                                    decimals: 2,
+                                    privacyMode
+                                  })}
+                                </p>
+                                {rowDelta !== null && !privacyMode && (
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-semibold ${
+                                      rowDelta > 0
+                                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-300'
+                                        : rowDelta < 0
+                                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+                                          : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                    }`}
+                                  >
+                                    {formatWeight(rowDelta, weightUnit, {
+                                      decimals: 2,
+                                      signed: true
+                                    })}
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-[10px] text-slate-500 dark:text-slate-400">
                                 {new Date(rec.timestamp).toLocaleString('pt-BR', {
                                   day: '2-digit',
@@ -402,7 +425,8 @@ export const PetsSection: React.FC<PetsSectionProps> = ({
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </li>
-                        ))}
+                          );
+                        })}
                       </ul>
                     )}
                   </div>

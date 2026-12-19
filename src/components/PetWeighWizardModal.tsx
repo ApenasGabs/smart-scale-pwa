@@ -89,9 +89,13 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
   const [showQuickCreate, setShowQuickCreate] = useState(false);
 
   const lastCapturedRef = useRef<{ step: WizardStep; weightKg: number } | null>(null);
+  const wasOpenRef = useRef<boolean>(false);
 
   useEffect(() => {
-    if (!isOpen) return;
+    const justOpened = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (!justOpened) return;
+
     setStep(1);
     setCombinedWeightInput('');
     setOwnerWeightInput('');
@@ -102,7 +106,11 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
     setStepError(null);
     setShowQuickCreate(false);
     setQuickPetName('');
-    lastCapturedRef.current = null;
+    // Memoriza eventual leitura BLE já estabilizada antes da abertura para não pré-preencher a Etapa 1
+    lastCapturedRef.current =
+      reading.isStabilized && reading.weightKg > 0
+        ? { step: 1, weightKg: reading.weightKg }
+        : null;
 
     if (initialPetId && pets.some((p) => p.id === initialPetId)) {
       setSelectedPetId(initialPetId);
@@ -111,7 +119,7 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
     } else {
       setSelectedPetId('');
     }
-  }, [isOpen, initialPetId, pets.length]);
+  }, [isOpen, initialPetId, pets, reading.isStabilized, reading.weightKg]);
 
   // Captura automática quando a balança estabiliza um peso durante a Etapa 1 ou Etapa 2
   useEffect(() => {
@@ -250,6 +258,8 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
     status === 'connected' ||
     status === 'measuring' ||
     status === 'stabilized';
+
+  const maxWeightInUnit = Math.ceil(convertWeightFromKg(350, weightUnit));
 
   return (
     <div
@@ -535,8 +545,8 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
                     data-testid="pet-combined-weight-input"
                     type="number"
                     step="0.01"
-                    min="1"
-                    max="350"
+                    min="0.1"
+                    max={maxWeightInUnit}
                     placeholder="Ex: 80.40"
                     value={combinedWeightInput}
                     onChange={(e) => {
@@ -603,8 +613,8 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
                     data-testid="pet-owner-weight-input"
                     type="number"
                     step="0.01"
-                    min="1"
-                    max="350"
+                    min="0.1"
+                    max={maxWeightInUnit}
                     placeholder="Ex: 72.00"
                     value={ownerWeightInput}
                     onChange={(e) => {

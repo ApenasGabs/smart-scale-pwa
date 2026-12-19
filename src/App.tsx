@@ -778,7 +778,10 @@ export const App: React.FC = () => {
         reading={reading}
         isPassiveScanSupported={isPassiveScanSupported}
         weightUnit={settings.weightUnit}
-        onClose={() => setIsPetWizardOpen(false)}
+        onClose={() => {
+          scaleService.stopSimulation();
+          setIsPetWizardOpen(false);
+        }}
         onStartPassiveScan={handleStartPassiveScan}
         onConnectGatt={handleConnect}
         onSimulateWeight={(targetKg) => scaleService.startSimulation(targetKg)}
