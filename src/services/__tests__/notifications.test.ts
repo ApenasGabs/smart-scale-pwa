@@ -25,12 +25,14 @@ vi.mock('@capacitor/local-notifications', () => ({
 
 import {
   buildHydrationSlots,
+  buildPetReminderNotifications,
   buildReminderNotifications,
   syncReminderNotifications,
   WEIGHIN_NOTIFICATION_ID,
-  HYDRATION_NOTIFICATION_BASE_ID
+  HYDRATION_NOTIFICATION_BASE_ID,
+  PET_NOTIFICATION_BASE_ID
 } from '../notifications';
-import { ReminderPreferences } from '../../types';
+import { PetProfile, ReminderPreferences } from '../../types';
 
 const SAMPLE_REMINDERS: ReminderPreferences = {
   weighInEnabled: true,
@@ -91,5 +93,45 @@ describe('notifications service (Capacitor LocalNotifications)', () => {
         expect.objectContaining({ id: HYDRATION_NOTIFICATION_BASE_ID })
       ])
     });
+  });
+
+  it('monta e agenda lembretes de pets sem colidir com IDs existentes', async () => {
+    const pets: PetProfile[] = [
+      {
+        id: 'p1',
+        name: 'Thor',
+        species: 'dog',
+        reminder: {
+          enabled: true,
+          frequency: 'weekly',
+          dayOfWeek: 6,
+          time: '09:00',
+          note: 'Antes da ração'
+        },
+        createdAt: '2026-12-01T00:00:00.000Z'
+      },
+      {
+        id: 'p2',
+        name: 'Mia',
+        species: 'cat',
+        reminder: {
+          enabled: false,
+          frequency: 'monthly',
+          dayOfMonth: 5,
+          time: '10:00'
+        },
+        createdAt: '2026-12-01T00:00:00.000Z'
+      }
+    ];
+
+    const petNotifs = buildPetReminderNotifications(pets);
+    expect(petNotifs).toHaveLength(1);
+    expect(petNotifs[0].id).toBe(PET_NOTIFICATION_BASE_ID);
+    expect(petNotifs[0].title).toBe('Hora de pesar Thor');
+    expect(petNotifs[0].schedule?.on).toEqual({ weekday: 7, hour: 9, minute: 0 });
+
+    notifMocks.isNative = true;
+    const result = await syncReminderNotifications(SAMPLE_REMINDERS, pets);
+    expect(result).toEqual({ scheduledCount: 6, granted: true });
   });
 });

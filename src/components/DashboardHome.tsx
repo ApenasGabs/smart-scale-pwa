@@ -12,6 +12,8 @@ import {
   HeightUnit,
   MealType,
   MeasurementRecord,
+  PetProfile,
+  PetWeightRecord,
   UserProfile,
   WeightUnit
 } from '../types';
@@ -35,6 +37,7 @@ import {
 import { ScaleGauge } from './ScaleGauge';
 import { BleInspector } from './BleInspector';
 import { HabitsSection } from './HabitsSection';
+import { PetsSection } from './PetsSection';
 import { MetricsGrid } from './MetricsGrid';
 import {
   AlertTriangle,
@@ -85,6 +88,12 @@ interface DashboardHomeProps {
   onDeleteHabitLog?: (id: string) => void;
   onStartFasting?: (planId: FastingPlanId, targetHours: number) => void;
   onStopFasting?: () => void;
+  pets?: PetProfile[];
+  petMeasurements?: PetWeightRecord[];
+  onAddPet?: () => void;
+  onEditPet?: (pet: PetProfile) => void;
+  onWeighPet?: (petId?: string) => void;
+  onDeletePetMeasurement?: (recordId: string) => void;
 }
 
 const noopFn = () => {};
@@ -119,7 +128,13 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   onOpenHabitModal = noopFn,
   onDeleteHabitLog = noopFn,
   onStartFasting = noopFn,
-  onStopFasting = noopFn
+  onStopFasting = noopFn,
+  pets = [],
+  petMeasurements = [],
+  onAddPet = noopFn,
+  onEditPet = noopFn,
+  onWeighPet = noopFn,
+  onDeletePetMeasurement = noopFn
 }) => {
   const [showLiveGauge, setShowLiveGauge] = useState(false);
   const [flagCopied, setFlagCopied] = useState(false);
@@ -567,6 +582,18 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         onDeleteHabitLog={onDeleteHabitLog}
         onStartFasting={onStartFasting}
         onStopFasting={onStopFasting}
+      />
+
+      {/* Seção de Pets (Pesagem por tara + Lembretes/Agenda) */}
+      <PetsSection
+        pets={pets}
+        petMeasurements={petMeasurements}
+        privacyMode={privacyMode}
+        weightUnit={weightUnit}
+        onAddPet={onAddPet}
+        onEditPet={onEditPet}
+        onWeighPet={onWeighPet}
+        onDeletePetMeasurement={onDeletePetMeasurement}
       />
 
       {/* Inspetor de Pacotes BLE ao vivo (preservado) */}

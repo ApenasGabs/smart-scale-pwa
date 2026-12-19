@@ -1,12 +1,13 @@
 import React from 'react';
 import { HabitLogType } from '../types';
-import { Clock, Droplets, Flame, PenLine, Radio, Ruler, X } from 'lucide-react';
+import { Clock, Droplets, Flame, PawPrint, PenLine, Radio, Ruler, X } from 'lucide-react';
 
 interface QuickActionSheetProps {
   isOpen: boolean;
   onClose: () => void;
   onWeighNow: () => void;
   onManualWeight: () => void;
+  onWeighPet?: () => void;
   onLogHabit: (type: HabitLogType) => void;
   onOpenFasting?: () => void;
 }
@@ -16,6 +17,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
   onClose,
   onWeighNow,
   onManualWeight,
+  onWeighPet,
   onLogHabit,
   onOpenFasting
 }) => {
@@ -85,6 +87,28 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
               <p className="text-xs text-slate-400">Digitar peso e calcular métricas corporais</p>
             </div>
           </button>
+
+          {onWeighPet && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onWeighPet();
+              }}
+              data-testid="action-weigh-pet"
+              className="w-full p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/35 flex items-center gap-3 text-left transition-colors"
+            >
+              <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">
+                <PawPrint className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-white">Pesar Pet (2 etapas)</p>
+                <p className="text-xs text-slate-300">
+                  1º você segurando o pet • 2º você sozinho (tara automática)
+                </p>
+              </div>
+            </button>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
             <button
