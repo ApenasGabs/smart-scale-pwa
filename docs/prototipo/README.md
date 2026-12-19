@@ -175,7 +175,7 @@ Valores intermediários usados no protótipo: 28/700 (média do período, campos
 - **Um CTA primário por tela** (`brand` cheio). Ações secundárias: contorno (`surface` + `border`) ou `brand-tint`. **Exceção documentada:** na tela 14 (Pets) cada cartão tem a ação principal do pet, "Pesar Thor" e "Pesar Mia", em `brand` cheio, porque ali elas são o foco da tela. Na Home a mesma ação ("Pesar") usa `brand-tint`, porque o CTA da tela é "Pesar agora".
 - Textos longos e de apoio em `text-secondary` ou `text-muted`. **Nunca** usar `range-*` como cor de texto; só como fundo de barra.
 - Não usar rótulos em caixa alta acima das seções.
-- **Textos de status das imagens são exemplos.** "Saudável", "Acima do ideal", "Abaixo do ideal", "Abaixo da idade real", "Melhorou" e "Atenção" ilustram o padrão. O status exibido é o **rótulo que o serviço já devolve** (`ratingLabel`, em `src/services/bioimpedance.ts` e `measurementAnalysis.ts`, hoje com textos como "Normal", "Abaixo do Peso", "Sobrepeso", "Excelente", "Atenção"). O protótipo define só **cor, posição e que o status seja sempre texto**. Os textos "Melhorou" e "Atenção" da tela 07 (variação da semana) não existem no código: a regra que classifica uma variação como melhora ou atenção precisa ser definida com o produto.
+- **Textos de status das imagens são exemplos.** "Saudável", "Acima do ideal", "Abaixo do ideal", "Abaixo da idade real", "Melhorou" e "Atenção" ilustram o padrão. O status exibido é o **rótulo que o serviço já devolve** (`ratingLabel`, em `src/services/bioimpedance.ts` e `measurementAnalysis.ts`, hoje com textos como "Saudável", "Normal", "Abaixo do Peso", "Sobrepeso" e "Excelente"). O protótipo define só **cor, posição e que o status seja sempre texto**. O **conceito** de classificar a variação da semana como "Melhorou" ou "Atenção" (tela 07) não existe no código e precisa ser definido com o produto. Não confundir com "Atenção (10-14)", que já existe em `bioimpedance.ts` como rótulo de **gordura visceral**, outro assunto.
 - Ferramentas de depuração (Parear GATT, Simular pesagem, Inspetor BLE) ficam em **Perfil › Balança**, nunca na Home.
 - Rótulos com escopo: "Pesar Thor", "Configurar lembrete de Mia" (nome acessível próprio).
 - "Simular pesagem" pode gravar uma medição falsa: além de mover para Perfil › Balança, avaliar escondê-la atrás de modo desenvolvedor ou `import.meta.env.DEV` (sugestão do achado 2 da auditoria).
@@ -187,6 +187,18 @@ Valores intermediários usados no protótipo: 28/700 (média do período, campos
 - Só a Home tem versão escura desenhada. Para as demais telas, aplicar os tokens da tabela **Tema escuro** da seção 3.
 - Os ícones são formas geométricas simplificadas.
 - **Lacuna de tokens de status:** o guia só tem `success` e `warning`. O app tem também status "alto", "muito alto" (hoje em vermelho) e "baixo" (hoje em azul). **Não há token** para eles: definir com o produto antes de implementar esses estados (nunca usar `range-*` como cor de texto). Até lá, o texto do status continua obrigatório.
+
+  Mapeamento `HealthRating` (tipo do app) para token de cor do texto de status:
+
+  | `HealthRating` | Token | Situação |
+  |---|---|---|
+  | `healthy` | `success` | natural e usado no protótipo; confirmar |
+  | `moderate` | `warning` | natural e usado no protótipo; confirmar |
+  | `low` | — | **a definir** (hoje azul no app) |
+  | `high` | — | **a definir** (hoje vermelho no app) |
+  | `very_high` | — | **a definir** (hoje vermelho no app) |
+
+  Atenção: o protótipo mostra "Acima do ideal" da gordura corporal em `warning`, mas no código esse status pode vir como `high`. A regra de mapeamento precisa ser decidida antes de implementar os estados alto e baixo.
 - Telas **sem desenho**: Lembretes e metas, Aparência, Sobre e privacidade, modais de hábitos e de adicionar pet, inspetor BLE em si, estados de carregamento e de erro de conexão BLE. Manter o comportamento atual e aplicar os tokens e as regras acima.
 - Não alterar lógica de BLE, sincronização, cálculo das 22 métricas nem o modelo de dados. **Mudança só de interface.**
 - Dados nas imagens (Marina, Thor, Mia, 67,1 kg) são de exemplo.
