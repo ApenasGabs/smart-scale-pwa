@@ -586,6 +586,7 @@ export const App: React.FC = () => {
                 onOpenHistory={() => setActiveTab('history')}
                 onSelectRecord={(rec) => setSelectedRecordId(rec.id)}
                 onOpenTrendChart={() => setIsTrendChartOpen(true)}
+                onOpenMoreActions={() => setIsActionSheetOpen(true)}
                 onStartPassiveScan={handleStartPassiveScan}
                 onConnectGatt={handleConnect}
                 onDisconnect={handleDisconnect}
@@ -739,11 +740,6 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="py-4 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800/60 mt-8">
-        SmartScale PWA • Desenvolvido com autonomia pelo Kraken
-      </footer>
-
       {/* User Modal */}
       <UserModal
         user={user}
@@ -769,19 +765,16 @@ export const App: React.FC = () => {
         onClose={() => setIsTrendChartOpen(false)}
       />
 
-      {/* Quick Action Sheet (+) */}
+      {/* Quick Action Sheet / Outras formas de registrar */}
       <QuickActionSheet
         isOpen={isActionSheetOpen}
         onClose={() => setIsActionSheetOpen(false)}
-        onWeighNow={() => {
-          setSelectedRecordId(null);
-          setActiveTab('measure');
-          void handleStartPassiveScan();
-        }}
         onManualWeight={() => setIsManualWeightOpen(true)}
         onWeighPet={() => handleOpenWeighPet()}
-        onLogHabit={(type) => handleOpenHabitModal(type)}
-        onOpenFasting={() => setActiveHabitType('fasting')}
+        onImportOkok={() => {
+          setSelectedRecordId(null);
+          setActiveTab('history');
+        }}
       />
 
       {/* Pet Profile & Reminder Modal */}

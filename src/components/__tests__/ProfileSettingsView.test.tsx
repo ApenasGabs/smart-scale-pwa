@@ -118,7 +118,8 @@ describe('ProfileSettingsView e propagação de unidades (APE-972)', () => {
         onClearDiagnostics={noop}
       />
     );
-    expect(dashHtml).toContain('165.3 lb');
+    expect(dashHtml).toContain('165.3');
+    expect(dashHtml).toContain('lb');
 
     const histHtml = renderToStaticMarkup(
       <HistoryList

@@ -44,7 +44,7 @@ const records: MeasurementRecord[] = [
 const noop = () => {};
 
 describe('DashboardHome e componentes da Fase 3.1', () => {
-  it('renderiza card principal, barra segmentada, comparativos, sparkline e CTA Comece a pesar', () => {
+  it('renderiza resumo principal, faixa de IMC, 3 métricas-chave, card Últimos 30 dias, aviso dispensável e CTA único Pesar agora', () => {
     const html = renderToStaticMarkup(
       <DashboardHome
         user={user}
@@ -69,18 +69,24 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
       />
     );
 
-    expect(html).toContain('78.2 kg');
-    expect(html).toContain('História');
+    expect(html).toContain('78.2');
+    expect(html).toContain('kg');
     expect(html).toContain('data-testid="privacy-toggle"');
     expect(html).toContain('data-testid="segmented-classification-bar"');
-    expect(html).toContain('Comparado com a última vez');
+    expect(html).toContain('IMC');
+    expect(html).toContain('Gordura');
+    expect(html).toContain('Músculo');
+    expect(html).toContain('Ver as 22 métricas da medição');
     expect(html).toContain('-0.8 kg');
-    expect(html).toContain('Melhor em 30 dias');
-    expect(html).toContain('Comece a pesar');
-    expect(html).toContain('chrome://flags/#enable-experimental-web-platform-features');
-    expect(html).toContain('https://github.com/ApenasGabs/smart-scale-pwa/releases/latest');
-    expect(html).toContain('Tendência de Peso');
-    expect(html).toContain('Inspetor de Pacotes BLE ao vivo');
+    expect(html).toContain('Últimos 30 dias');
+    expect(html).toContain('data-testid="passive-scan-notice"');
+    expect(html).toContain('O navegador não encontrou sua balança');
+    expect(html).toContain('Agora não');
+    expect(html).toContain('Pesar agora');
+    expect(html).toContain('data-testid="cta-more-actions"');
+    expect(html).not.toContain('Parear GATT');
+    expect(html).not.toContain('Simular pesagem');
+    expect(html).not.toContain('Inspetor de Pacotes BLE ao vivo');
   });
 
   it('oculta valores de peso com ***.** kg quando privacyMode está ativo', () => {
@@ -108,8 +114,8 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
       />
     );
 
-    expect(html).toContain('***.** kg');
-    expect(html).not.toContain('78.2 kg');
+    expect(html).toContain('***');
+    expect(html).not.toContain('78.2');
   });
 
   it('renderiza TrendChartModal, BottomNav, QuickActionSheet e ManualWeightModal', () => {
@@ -144,16 +150,16 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
       <QuickActionSheet
         isOpen={true}
         onClose={noop}
-        onWeighNow={noop}
         onManualWeight={noop}
-        onLogHabit={noop}
+        onWeighPet={noop}
+        onImportOkok={noop}
       />
     );
-    expect(sheetHtml).toContain('Pesar agora');
-    expect(sheetHtml).toContain('Registro manual de peso');
-    expect(sheetHtml).toContain('Registrar água');
-    expect(sheetHtml).toContain('Cintura');
-    expect(sheetHtml).toContain('Calorias');
+    expect(sheetHtml).toContain('Outras formas de registrar');
+    expect(sheetHtml).toContain('Digitar peso');
+    expect(sheetHtml).toContain('Pesar um pet');
+    expect(sheetHtml).toContain('Importar planilha OKOK');
+    expect(sheetHtml).toContain('Fechar');
 
     const manualHtml = renderToStaticMarkup(
       <ManualWeightModal
