@@ -55,18 +55,16 @@ interface GoogleAccountsWindow extends Window {
 
 let gisScriptLoadPromise: Promise<void> | null = null;
 
-const getViteEnv = (key: string): string => {
-  const meta = import.meta as ImportMeta & { env?: Record<string, unknown> };
-  const val = meta.env?.[key];
-  return typeof val === 'string' ? val.trim() : '';
-};
+const normalizeEnvValue = (val: unknown): string =>
+  typeof val === 'string' ? val.trim() : '';
 
 export const getGoogleClientId = (): string => {
   if (isNativeCapacitor()) {
-    const androidId = getViteEnv('VITE_GOOGLE_ANDROID_CLIENT_ID');
+    // Exact static access is required so Vite injects VITE_* at build time
+    const androidId = normalizeEnvValue(import.meta.env.VITE_GOOGLE_ANDROID_CLIENT_ID);
     if (androidId) return androidId;
   }
-  return getViteEnv('VITE_GOOGLE_CLIENT_ID');
+  return normalizeEnvValue(import.meta.env.VITE_GOOGLE_CLIENT_ID);
 };
 
 export const isGoogleOAuthConfigured = (): boolean => Boolean(getGoogleClientId());
@@ -80,7 +78,7 @@ export const isNativeCapacitor = (): boolean => {
 };
 
 export const getGoogleOAuthRedirectUri = (): string => {
-  const envRedirect = getViteEnv('VITE_GOOGLE_OAUTH_REDIRECT_URI');
+  const envRedirect = normalizeEnvValue(import.meta.env.VITE_GOOGLE_OAUTH_REDIRECT_URI);
   if (envRedirect) return envRedirect;
 
   if (isNativeCapacitor()) {
