@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 REVIEW_REPORT.md
 review-fixes.patch
+
+# Auditoria de UX (agent-standards)
+.ux-review/
