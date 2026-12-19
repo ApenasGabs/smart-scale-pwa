@@ -32,7 +32,7 @@ export const applyThemeToDocument = (mode: ThemeMode): EffectiveTheme => {
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', effective === 'dark' ? '#0f172a' : '#0d9488');
+      metaTheme.setAttribute('content', effective === 'dark' ? '#0C1513' : '#0F766E');
     }
   }
 
