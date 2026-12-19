@@ -128,7 +128,7 @@ const crc32 = (buf) => {
  * @returns {Buffer}
  */
 export const createZipBuffer = (entries) => {
-  const sorted = [...entries].sort((a, b) => a.name.localeCompare(b.name));
+  const sorted = [...entries].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const localParts = [];
   const centralParts = [];
   let offset = 0;
@@ -288,8 +288,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (cli.withBundle) {
     const bundleOut = path.resolve(rootDir, cli.bundleOut || path.join(distDir, 'web-bundle.zip'));
     const bundleResult = buildOtaZipBundle(distDir, bundleOut);
-    console.log(
-      `Generated OTA bundle at ${bundleResult.outPath} (${bundleResult.fileCount} files, ${bundleResult.byteLength} bytes)`
+    process.stdout.write(
+      `Generated OTA bundle at ${bundleResult.outPath} (${bundleResult.fileCount} files, ${bundleResult.byteLength} bytes)\n`
     );
   }
 
@@ -303,5 +303,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const outPath = path.resolve(rootDir, cli.out || path.join(distDir, 'version.json'));
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-  console.log(`Generated OTA manifest at ${outPath}:`, manifest);
+  process.stdout.write(`Generated OTA manifest at ${outPath}: ${JSON.stringify(manifest)}\n`);
 }

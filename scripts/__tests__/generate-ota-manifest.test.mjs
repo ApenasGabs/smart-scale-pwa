@@ -60,6 +60,7 @@ describe('generate-ota-manifest (Node build & ZIP bundler)', () => {
         '/version.json\n  Cache-Control: no-store\n',
         'utf8'
       );
+      fs.writeFileSync(path.join(distDir, '_redirects'), '/* /index.html 200\n', 'utf8');
 
       const outZip = path.join(distDir, 'web-bundle.zip');
       const result = buildOtaZipBundle(distDir, outZip);
@@ -96,9 +97,14 @@ describe('generate-ota-manifest (Node build & ZIP bundler)', () => {
     }
   });
 
-  it('createZipBuffer lida com entradas pequenas sem corromper quando store é menor que deflate', () => {
-    const buf = createZipBuffer([{ name: 'tiny.txt', data: Buffer.from('a') }]);
+  it('createZipBuffer lida com entradas pequenas e vazias sem corromper quando store é menor que deflate', () => {
+    const buf = createZipBuffer([
+      { name: 'empty.txt', data: Buffer.alloc(0) },
+      { name: 'tiny.txt', data: Buffer.from('a') }
+    ]);
     expect(buf.readUInt32LE(0)).toBe(0x04034b50);
     expect(buf.readUInt16LE(8)).toBe(0);
+    expect(buf.readUInt32LE(buf.length - 22)).toBe(0x06054b50);
+    expect(buf.readUInt16LE(buf.length - 12)).toBe(2);
   });
 });
