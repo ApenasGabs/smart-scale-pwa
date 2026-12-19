@@ -3,11 +3,13 @@
 Fonte de verdade visual para a implementação da nova interface (issue #44). O protótipo foi desenhado no Penpot (arquivo "smart-scale-pwa — Proposta de Layout e UX (v1)") e exportado para esta pasta, para que qualquer pessoa ou agente consiga implementar **sem acesso ao Penpot**.
 
 - Imagens do estado atual: [`antes/`](antes/)
-- Imagens do protótipo (18 telas + guia de cores): [`telas/`](telas/)
+- Imagens do protótipo (**17 telas e estados**, numeradas de 01 a 17, mais o quadro de apoio 18 e o guia de cores 00): [`telas/`](telas/)
 - Especificação tela por tela (elementos, textos, tamanhos, tokens): [`TELAS.md`](TELAS.md)
-- Origem das correções: auditoria de UX da rota `/` (achados 1 a 10, resumidos abaixo)
+- Origem das correções: auditoria de UX da rota `/` (achados 1 a 10, resumidos abaixo). Relatório completo, com as evidências e os números citados: [`AUDITORIA_UX.md`](AUDITORIA_UX.md)
 
-Todas as telas têm **412×915 px** (mobile). Só a Home tem versão escura desenhada; as demais usam os tokens `dark/*` abaixo.
+Todas as telas têm **412×915 px** (mobile). Só a Home tem versão escura desenhada; as demais usam os tokens da tabela **Tema escuro** (seção 3).
+
+**Dados de exemplo (consistentes entre as telas):** Marina, 67,1 kg; Thor, 24,6 kg (−0,2 kg em 30 dias, meta 24 kg); Mia, 4,1 kg (+0,1 kg em 30 dias, meta 4,0 kg). Usar como fixtures de teste visual.
 
 ---
 
@@ -15,13 +17,15 @@ Todas as telas têm **412×915 px** (mobile). Só a Home tem versão escura dese
 
 | Antes (UX atual, tema claro, 375 px, página inteira) | Depois (protótipo, tema claro, 412×915) |
 |---|---|
-| ![Home atual](antes/home-atual-claro-375x812.png) | ![Home nova](telas/01-home-claro-topo.png) |
+| ![Home atual](antes/home-atual-claro-375px-pagina-inteira.png) | ![Home nova](telas/01-home-claro-topo.png) |
 
 | Antes (tema escuro) | Depois (tema escuro) |
 |---|---|
-| ![Home atual escuro](antes/home-atual-escuro-375x812.png) | ![Home nova escura](telas/03-home-escuro-topo.png) |
+| ![Home atual escuro](antes/home-atual-escuro-375px-pagina-inteira.png) | ![Home nova escura](telas/03-home-escuro-topo.png) |
 
 ### O que muda e por quê
+
+Os números da coluna "Problema" (354 usos, 7 containers, 1,33:1 etc.) vêm de [`AUDITORIA_UX.md`](AUDITORIA_UX.md).
 
 | # | Problema na UX atual (auditoria) | O que o protótipo faz | Tela |
 |---|---|---|---|
@@ -33,10 +37,10 @@ Todas as telas têm **412×915 px** (mobile). Só a Home tem versão escura dese
 | 6 | Rótulo **"Configurar" repetido** com escopos diferentes | Rótulos com escopo: "Pesar Thor", "Pesar Mia", "Lembrete de Thor", "Criar lembrete" (nome acessível próprio) | 01, 02, 14 |
 | 7 | **Caixas dentro de caixas** (7 containers aninhados no mobile) | Hábitos e pets viram **listas com divisores de 1 px**. Só a tendência de 30 dias mantém card | 01, 02 |
 | 8 | **Textos de 11 px** | **Mínimo de 12 px**; rótulos de ação com 14 px | todas |
-| 9 | Contraste no escuro: `slate-500` sobre `slate-900` (3,75:1) e "Iniciar Jejum" branco sobre roxo (4,23:1) | Pares do tema escuro com 7,3:1 ou mais (seção 3) | 03 |
+| 9 | Contraste no escuro: `slate-500` sobre `slate-900` (3,75:1) e "Iniciar Jejum" branco sobre roxo (4,23:1) | Textos do tema escuro com **no mínimo 6,6:1** (`text-muted` sobre `surface`; 7,3:1 sobre `bg-app`) (seção 3) | 03 |
 | 10 | **Rodapé** "Desenvolvido com autonomia pelo Kraken" visível ao usuário | **Removido** | 01, 02 |
 | — | **Histórico** escondido atrás de um botão pequeno | **Barra inferior com 4 itens**: Início, Histórico, Relatório, Perfil | todas |
-| — | Métricas em grade densa com 22 cartões | **3 métricas-chave** (IMC, Gordura, Músculo), cada uma com status escrito, e link **"Ver as 22 métricas"** | 01, 07, 08, 12 |
+| — | Métricas em grade densa de cartões (12 cartões hoje, em `MetricsGrid.tsx`) | **3 métricas-chave** (IMC, Gordura, Músculo), cada uma com status escrito, e link para o detalhe (**"Ver as 22 métricas da medição"** na Home, **"Ver as 22 métricas"** em 07 e 12) | 01 e 12 (métricas-chave); 07, 08 (detalhe) |
 | — | Registro manual, pets e importação como botões soltos na Home | Folha **"Outras formas de registrar"** aberta pelo botão "⋯" | 05 |
 
 ![O que mudou na Home](telas/18-o-que-mudou-na-home.png)
@@ -44,6 +48,8 @@ Todas as telas têm **412×915 px** (mobile). Só a Home tem versão escura dese
 ---
 
 ## 2. Mapa de telas e navegação
+
+São **17 imagens de tela e estado** (01 a 17). A Home aparece em 5 delas (01 a 05: topo, rolagem, escuro, balança não detectada e folha). A 18 é um quadro de apoio do protótipo, não uma tela do app.
 
 | # | Tela | Arquivo |
 |---|---|---|
@@ -67,13 +73,13 @@ Todas as telas têm **412×915 px** (mobile). Só a Home tem versão escura dese
 
 Navegação esperada. Inferida das telas e dos botões desenhados; no Penpot só as telas das páginas "Demais telas" têm interações ligadas, e a Home não tem. Em caso de dúvida, vale o que a tela mostra:
 
-- **Barra inferior** (todas as telas principais): Início (01), Histórico (06), Relatório (07/08), Perfil (09). Item ativo em `brand`, os demais em `text-muted`.
-- **"Pesar agora"** → 11 (em andamento) → 12 (resultado) → "Salvar pesagem" volta à Home; "Descartar esta medição" também volta.
-- **Botão "⋯"** da Home → folha 05. Na folha: "Digitar peso" → 13; "Pesar um pet" → 14; "Importar planilha OKOK" → 16; "Fechar" volta à Home.
-- **"Ver as 22 métricas"** (Home, resultado, Análise) → 08. **Card "Últimos 30 dias"** → 06.
+- **Barra inferior:** aparece nas telas **01 a 04, 06 a 10 e 14** (item ativo em `brand` e peso 700, os demais em `text-muted`). **Não aparece** nas telas de fluxo e detalhe 11, 12, 13, 15, 16 e 17, que têm só a seta voltar. A folha 05 cobre a barra.
+- **"Pesar agora"** → 11 (em andamento) → 12 (resultado) → "Salvar pesagem" volta à Home; "Descartar esta medição" também volta. **"Cancelar"** (11) volta à Home sem salvar *(sugestão)*.
+- **Botão "⋯"** da Home → folha 05. Na folha: "Digitar peso" → 13; "Pesar um pet" → 14; "Importar planilha OKOK" → 16 (mesmo destino do card "Importar do app OKOK" da tela 16); "Fechar" volta à Home, e tocar no fundo escurecido também fecha *(sugestão)*.
+- **Link para o detalhe das métricas** → 08. O texto é **"Ver as 22 métricas da medição"** na Home (01 a 04) e **"Ver as 22 métricas"** nas telas 07 e 12. **Card "Últimos 30 dias"** → 06.
 - **Perfil**: Balança → 10; Pets → 14; Importar e exportar → 16; Google Sheets → 17. "Lembretes e metas", "Aparência" e "Sobre e privacidade" **não têm tela desenhada**: manter o que o app já tem hoje.
 - **Pets**: "Pesar Thor" → 15. "Lembrete de Thor/Mia" abre o fluxo de lembrete que o app já tem.
-- **Aviso do Scanner (04)**: "Ver como ativar" → 10 (seção do scanner passivo). "Agora não" dispensa o aviso.
+- **Aviso do Scanner (04)**: "Ver como ativar" → 10 (seção "Scanner passivo desativado"). Nessa seção, "Ver como ativar" abre **a instrução que o app já tem hoje** (a flag `chrome://flags/#enable-experimental-web-platform-features`, o botão "Copiar" e o link do APK, ver `AUDITORIA_UX.md`, achado 3): o conteúdo não muda, só o estilo e o lugar. "Agora não" dispensa o aviso.
 - Seta "‹" no canto superior esquerdo das telas secundárias volta à tela anterior.
 
 ---
@@ -126,6 +132,10 @@ Não inventar cores novas nem opacidades soltas (`/50`, `/60`). Criar variáveis
 
 **Pares mais apertados do tema claro (não clarear):** `warning` sobre `warning-tint` = 4,51:1; `success` sobre `bg-app` = 4,61:1; `warning` sobre `bg-app` = 4,62:1.
 
+**Pares que NÃO atingem 4,5:1 (não usar para texto):** `success` sobre `brand-tint` = 4,27:1 e `warning` sobre `brand-tint` = 4,28:1 (tema claro). Sobre `brand-tint` usar `text-primary`, `text-secondary` ou `brand` (4,66:1). No escuro, `text-muted` sobre `surface` = 6,62:1 (sobre `bg-app`, 7,31:1).
+
+**Contraste de componentes (WCAG 1.4.11, mínimo 3:1 contra o fundo ao lado):** o trilho do switch desligado usa `text-muted` (5,58:1 no claro, 7,31:1 no escuro), com a bolinha em `surface`/`on-brand`. **Não** usar `border` nesse papel: `border` sobre `bg-app` dá só 1,26:1 no claro e 1,44:1 no escuro. `border` serve para divisores e contornos de cards. Para contornos de inputs e de botões secundários, que hoje usam `border` no protótipo, o rótulo e o ícone do controle já carregam o significado; se quiser reforçar o limite visual, usar `text-muted` *(sugestão)*.
+
 Observação: no claro, `surface` e `on-brand` são ambos `#FFFFFF`. Botão secundário e inputs usam `surface`; texto sobre botão cheio usa `on-brand`.
 
 ![Guia de cores e tipografia](telas/00-guia-de-cores-e-tipografia.png)
@@ -162,7 +172,7 @@ Valores intermediários usados no protótipo: 28/700 (média do período, campos
 ## 6. Regras de uso
 
 - **Status nunca só por cor**: sempre texto ("Saudável", "Acima do ideal") junto do indicador.
-- **Um CTA primário por tela** (`brand` cheio). Ações secundárias: contorno (`surface` + `border`) ou `brand-tint`.
+- **Um CTA primário por tela** (`brand` cheio). Ações secundárias: contorno (`surface` + `border`) ou `brand-tint`. **Exceção documentada:** na tela 14 (Pets) cada cartão tem a ação principal do pet, "Pesar Thor" e "Pesar Mia", em `brand` cheio, porque ali elas são o foco da tela. Na Home a mesma ação ("Pesar") usa `brand-tint`, porque o CTA da tela é "Pesar agora".
 - Textos longos e de apoio em `text-secondary` ou `text-muted`. **Nunca** usar `range-*` como cor de texto; só como fundo de barra.
 - Não usar rótulos em caixa alta acima das seções.
 - Ferramentas de depuração (Parear GATT, Simular pesagem, Inspetor BLE) ficam em **Perfil › Balança**, nunca na Home.
@@ -173,7 +183,7 @@ Valores intermediários usados no protótipo: 28/700 (média do período, campos
 
 ## 7. Fora do escopo e pendências do protótipo
 
-- Só a Home tem versão escura desenhada. Para as demais telas, aplicar os tokens `dark/*` da seção 3.
+- Só a Home tem versão escura desenhada. Para as demais telas, aplicar os tokens da tabela **Tema escuro** da seção 3.
 - Os ícones são formas geométricas simplificadas.
 - Telas **sem desenho**: Lembretes e metas, Aparência, Sobre e privacidade, modais de hábitos e de adicionar pet, inspetor BLE em si, estados de carregamento e de erro de conexão BLE. Manter o comportamento atual e aplicar os tokens e as regras acima.
 - Não alterar lógica de BLE, sincronização, cálculo das 22 métricas nem o modelo de dados. **Mudança só de interface.**
@@ -181,7 +191,8 @@ Valores intermediários usados no protótipo: 28/700 (média do período, campos
 
 ## 8. Critérios de aceitação
 
-- [ ] As 18 telas existem e batem com as imagens de [`telas/`](telas/) em 412×915, 375, 768 e 1440 px (prints antes e depois anexados ao PR).
+- [ ] As telas e estados **01 a 17** existem e batem com as imagens de [`telas/`](telas/) em 412×915, 375, 768 e 1440 px (prints antes e depois anexados ao PR).
+- [ ] Componentes interativos com **3:1** contra o fundo ao lado (WCAG 1.4.11): trilho do switch desligado em `text-muted`.
 - [ ] Tema claro e escuro, sem cor hardcoded fora dos tokens.
 - [ ] Nenhum texto abaixo de 12 px; contraste mínimo de 4,5:1 em texto normal e 3:1 em texto grande.
 - [ ] Alvos de toque de 44 px ou mais, incluindo links e switches; 8 px ou mais entre vizinhos.

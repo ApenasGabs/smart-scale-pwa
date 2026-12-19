@@ -36,7 +36,7 @@ Convenção: **surface** = fundo `#FFFFFF` (claro) ou `#13201D` (escuro). Botõe
 - y=795 · **Rodapé fixo**: botão **"Pesar agora"** (`brand` cheio, 332×56, raio 12, texto 16/700 `on-brand`, ícone de balança à esquerda) + botão **"⋯"** (56×56, contorno) com 8 px de espaço
 - y=880 · **Barra inferior** (`surface`, divisor superior de 1 px): Início (ativo, `brand`), Histórico, Relatório, Perfil (12/600, `text-muted`), ícones de 24 px
 
-Removidos em relação à UX atual: "Comece a pesar" duplicado, "Parear GATT", "Simular pesagem", aviso do Scanner (fixo), card "Composição Corporal Completa", grade de 22 cartões, rodapé "Desenvolvido com autonomia pelo Kraken".
+Removidos em relação à UX atual: "Comece a pesar" (substituído por "Pesar agora" no rodapé fixo), "Parear GATT", "Simular pesagem", aviso do Scanner (fixo), card "Composição Corporal Completa", grade de cartões de métricas (12 hoje, em `MetricsGrid.tsx`), rodapé "Desenvolvido com autonomia pelo Kraken".
 
 ---
 
@@ -50,8 +50,8 @@ Removidos em relação à UX atual: "Comece a pesar" duplicado, "Parear GATT", "
 - y=24 · "Hoje" (24/700) + "Escolher hábitos" (14/600, `brand`)
 - y=84 a 342 · as 4 linhas de hábitos da tela 01 (Água, Calorias, Jejum, Medidas). Medidas mostra "Cintura 78 cm · há 12 dias"
 - y=408 · Título **"Pets"** (24/700) + link **"Adicionar pet"** (14/600, `brand`) → tela 14
-- y=468 · **Thor** · ícone de pata em `warning-tint` · "29,6 kg · −0,6 kg · meta 29 kg" · "Próxima pesagem 05/01" · botão **"Pesar"** (84×44, `brand-tint`) com nome acessível **"Pesar Thor"** → tela 15
-- y=560 · **Mia** · "4,4 kg · meta 4,2 kg" · "Sem lembrete · **Criar lembrete**" (link 14/600, `brand`, nome acessível "Criar lembrete de Mia") · botão **"Pesar"** (acessível: "Pesar Mia")
+- y=468 · **Thor** · ícone de pata em `warning-tint` · "24,6 kg · −0,2 kg · meta 24 kg" (variação dos últimos 30 dias, a mesma da tela 14) · "Próxima pesagem 05/01" · botão **"Pesar"** (84×44, `brand-tint`) com nome acessível **"Pesar Thor"** → tela 15
+- y=560 · **Mia** · "4,1 kg · +0,1 kg · meta 4,0 kg" (30 dias, igual à tela 14) · "Sem lembrete · **Criar lembrete**" (link 14/600, `brand`, nome acessível "Criar lembrete de Mia") · botão **"Pesar"** (acessível: "Pesar Mia")
 - Linhas de pets separadas por divisor de 1 px, **sem card por pet**.
 
 ---
@@ -74,7 +74,7 @@ Removidos em relação à UX atual: "Comece a pesar" duplicado, "Parear GATT", "
 - Ícone Bluetooth em `warning`
 - Título **"O navegador não encontrou sua balança"** (14/700, `text-primary`)
 - Texto "Balanças OKOK só enviam o peso por sinal aberto. Ative a leitura passiva no Chrome ou use o app Android." (14/500, `text-secondary`)
-- Botão **"Ver como ativar"** (150×44, `surface`, contorno) → tela 10 (seção Scanner passivo)
+- Botão **"Ver como ativar"** (150×44, `surface`, contorno) → tela 10 (seção "Scanner passivo desativado"), onde abre a instrução que o app já tem hoje (flag do Chrome, botão "Copiar", link do APK); o conteúdo não muda
 - Botão **"Agora não"** (110×44, `brand-tint`) → dispensa o aviso
 
 Conferir se o aviso aparece no APK, onde a instrução não faz sentido (achado 3 da auditoria).
@@ -94,7 +94,9 @@ Conferir se o aviso aparece no APK, onde a instrução não faz sentido (achado 
   - **Digitar peso** · "Métricas estimadas por altura e idade" → tela 13
   - **Pesar um pet** · "Você com o pet no colo, depois só você" (ícone de pata em `warning-tint`) → tela 14
   - **Importar planilha OKOK** · "Arquivos .xls ou .csv" → tela 16
-- y=836 · Botão **"Fechar"** (380×44, contorno)
+- y=836 · Botão **"Fechar"** (380×44, contorno). Volta à Home; tocar no fundo escurecido também fecha *(sugestão)*
+
+Observação: "Importar planilha OKOK" (esta folha, com o formato do arquivo no apoio) e o card "Importar do app OKOK" da tela 16 levam ao mesmo lugar. Usar o texto de cada tela como está desenhado.
 
 ---
 
@@ -112,6 +114,7 @@ Conferir se o aviso aparece no APK, onde a instrução não faz sentido (achado 
   - Terça, 16 dez · 08:50 · 67,3 kg · −0,3 kg · "Manual"
   - Segunda, 15 dez · 09:10 · 67,6 kg · +0,1 kg
   - Domingo, 14 dez · 10:02 · 67,5 kg · −0,2 kg
+  - O IMC de cada linha é o da própria pesagem (23,8; 23,9; 24,0…), não o valor fixo do exemplo da Home.
 - Barra inferior com **Histórico** ativo
 
 ---
@@ -123,7 +126,7 @@ Conferir se o aviso aparece no APK, onde a instrução não faz sentido (achado 
 **Elementos:**
 - y=24 · "Relatório" (24/700)
 - y=64 · **Controle segmentado** (380×44, fundo `brand-tint`, raio 12): "Análise" (ativo, pílula `surface` de 186×36, texto `brand` 14/700) e "Métricas" (14/600, `text-secondary`). Área de toque de cada aba: 190×44.
-- y=124 · Card resumo (`surface`): "Esta semana" (14/500, `text-muted`), **"Você perdeu 0,6 kg"** (22/700), orientação "Ritmo saudável: dentro de 0,5 a 1 kg por semana. Mantenha as pesagens de manhã, em jejum." (14/500, `text-secondary`), barra de progresso `brand` sobre `brand-tint` e "67% do caminho até 65,0 kg" (12/500, `text-muted`)
+- y=124 · Card resumo (`surface`): "Esta semana" (14/500, `text-muted`), **"Você perdeu 0,6 kg"** (22/700), orientação "Ritmo saudável: dentro de 0,5 a 1 kg por semana. Mantenha as pesagens de manhã, em jejum." (14/500, `text-secondary`; **texto de exemplo**; a regra que decide essa orientação não é definida por este protótipo, manter a do app), barra de progresso `brand` sobre `brand-tint` e "67% do caminho até 65,0 kg" (12/500, `text-muted`)
 - y=324 · **"O que mudou"** (20/700) e 4 linhas com divisor de 1 px. Cada linha: nome (16/600) e valor (16/700) à direita; status em texto (14/500: **"Melhorou"** em `success`, **"Atenção"** em `warning`) e variação (14/500, `text-muted`) à direita:
   - Gordura corporal · 29,9% · Melhorou · −0,3 pp
   - Massa muscular · 44,3 kg · Melhorou · +0,1 kg
@@ -138,7 +141,11 @@ Conferir se o aviso aparece no APK, onde a instrução não faz sentido (achado 
 
 ![Relatório métricas](telas/08-relatorio-metricas.png)
 
-**Comportamento:** lista de todas as 22 métricas da pesagem mais recente, agrupadas. O protótipo mostra 8 como amostra do padrão; as demais seguem a mesma linha.
+**Comportamento:** lista as métricas da pesagem mais recente, agrupadas, uma linha por métrica. O protótipo desenha **8 como amostra do padrão**.
+
+**Quais são as "22 métricas" e como se calcula o status: não muda.** São as métricas que o app já calcula por medição (tipo `BodyMetrics` em `src/types/index.ts`: IMC, gordura corporal, massa gorda, massa magra, massa muscular, músculo %, músculo esquelético, água % e em litros, gordura visceral, massa óssea, metabolismo basal, idade metabólica, proteína %, obesidade %, peso ideal, objetivo/delta, impedância e outras). Os limiares e os textos de status ("Saudável", "Acima do ideal"…) vêm do serviço existente (`src/services/measurementAnalysis.ts` e `bioimpedance.ts`) e **ficam como estão**. Esta tela só muda a apresentação: uma linha por métrica, status em texto abaixo do nome, valor à direita.
+
+**Agrupamento** *(sugestão; o protótipo só mostra os 3 títulos abaixo)*: **Composição** (gordura corporal, massa gorda, massa magra, massa muscular, músculo %, músculo esquelético, gordura visceral, proteína %), **Corpo** (IMC, água, massa óssea, obesidade %, peso ideal, objetivo/delta, impedância) e **Metabolismo** (metabolismo basal, idade metabólica). Os nomes do protótipo ("Taxa metabólica basal", "Idade corporal") são ilustrativos: onde o app já tem nome ("Metabolismo Basal", "Idade Metabólica"), manter o do app.
 
 **Elementos:**
 - y=24 · "Relatório" + controle segmentado com **"Métricas"** ativo
@@ -203,7 +210,7 @@ Conferir se o aviso aparece no APK, onde a instrução não faz sentido (achado 
 - y=384 · **"Suba na balança"** (24/700, centralizado) e "Fique parada, descalça, até o peso estabilizar. Estamos escutando a OKOK Smart Scale." (14/500, `text-secondary`, centralizado)
 - y=508 · **3 etapas** (marcador circular de 24 px + texto de 16 px): "Balança encontrada" (marcador `success` com ✓), **"Lendo o peso"** (etapa atual, marcador `brand` com "2", 16/700), "Calculando composição" (marcador contorno com "3", 16/500, `text-muted`)
 - y=660 · "Peso provisório" (14/500, `text-muted`) e **"67,1"** (56/800, `text-primary`)
-- y=814 · Botão **"Cancelar"** (380×52, contorno `brand`, texto `brand` 16/600)
+- y=814 · Botão **"Cancelar"** (380×52, contorno `brand`, texto `brand` 16/600). Volta à Home sem salvar *(sugestão; o protótipo não define o destino)*
 
 Os estados de erro (balança não encontrada, timeout) **não foram desenhados**.
 
@@ -218,7 +225,7 @@ Os estados de erro (balança não encontrada, timeout) **não foram desenhados**
 - y=72 · "Hoje, 09:00 · OKOK Smart Scale" (14/500, `text-muted`)
 - y=100 · **Peso grande** "67,1" (107/800) + "kg" (36/700, `text-secondary`); à direita "−0,4 kg" (20/700, `success`) e "desde terça" (12/500, `text-muted`)
 - y=248 · Card (`surface`, borda `border`): 3 colunas **IMC 23,8 "Saudável"**, **Gordura 29,9% "Acima do ideal"**, **Músculo 44,3 kg "Normal"** (rótulo 14/500 `text-muted`, valor 22/700, status 14/600) e link **"Ver as 22 métricas"** (14/700, `brand`, área de toque 44 px) → tela 08
-- y=420 · Bloco de insight (fundo `brand-tint`, raio 12): "Quarta pesagem seguida abaixo da semana passada. Bom ritmo." (14/600, `text-primary`)
+- y=420 · Bloco de insight (fundo `brand-tint`, raio 12): "Quarta pesagem seguida abaixo da semana passada. Bom ritmo." (14/600, `text-primary`; **texto de exemplo**, a regra que escolhe a mensagem não é definida por este protótipo)
 - y=652 · Botão **"Salvar pesagem"** (380×52, `brand` cheio, 16/600 `on-brand`): grava e volta à Home
 - y=720 · Link **"Descartar esta medição"** (14/600, `text-secondary`, centralizado, área de toque 44 px)
 
@@ -249,7 +256,7 @@ Os estados de erro (balança não encontrada, timeout) **não foram desenhados**
 - y=482 · Botão **"Adicionar pet"** (380×52, contorno `brand`)
 - Barra inferior com **Perfil** ativo
 
-Aqui os cards por pet **permanecem** (um nível só, sem caixas aninhadas).
+Aqui os cards por pet **permanecem** (um nível só, sem caixas aninhadas). **Exceção à regra de CTA único:** "Pesar Thor" e "Pesar Mia" são a ação principal de cada cartão e usam `brand` cheio; na Home a mesma ação usa `brand-tint` (ver README, seção 6). Os valores de peso e variação são os mesmos da tela 02 (variação em 30 dias).
 
 ---
 
@@ -282,7 +289,7 @@ Aqui os cards por pet **permanecem** (um nível só, sem caixas aninhadas).
 **Elementos:** voltar + "Google Sheets" (24/700) + "Cópia automática das pesagens" (14/500, `text-muted`) ·
 - y=116 · Card de conexão (`surface`): ícone, **"Conectado"** (16/700), "Planilha "SmartScale — Marina"" (14/500, `text-muted`), "Sincronizado hoje, 08:12 · 142 linhas" (14/500, `success`) e link **"Abrir planilha"** (14/700, `brand`, área de toque 44 px)
 - y=272 · Botão **"Sincronizar agora"** (380×52, `brand` cheio)
-- y=352 · **"Opções"** (20/700) e 3 linhas com **switch** (52×32; ligado em `brand`, desligado em `border`; bolinha de 24 px `on-brand`). A **área de toque do switch é 64×48**:
+- y=352 · **"Opções"** (20/700) e 3 linhas com **switch** (52×32; ligado em `brand`, **desligado em `text-muted`** para ter 3:1 contra o fundo (5,58:1 no claro, 7,31:1 no escuro); bolinha de 24 px em `surface`/`on-brand`). A **área de toque do switch é 64×48**:
   - Sincronizar a cada pesagem (ligado)
   - Incluir as 22 métricas (ligado)
   - Incluir pesagens dos pets (desligado)
