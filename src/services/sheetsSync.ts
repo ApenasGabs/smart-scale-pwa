@@ -67,14 +67,12 @@ export interface SheetsWorkerInfo {
   templateSpreadsheetUrl: string;
 }
 
-const getViteEnv = (key: string): string => {
-  const meta = import.meta as ImportMeta & { env?: Record<string, unknown> };
-  const val = meta.env?.[key];
-  return typeof val === 'string' ? val.trim() : '';
-};
+const normalizeEnvValue = (val: unknown): string =>
+  typeof val === 'string' ? val.trim() : '';
 
 export const resolveSheetsWorkerEndpoint = (): string => {
-  const envUrl = getViteEnv('VITE_SHEETS_WORKER_URL');
+  // Exact static access is required so Vite injects VITE_* at build time
+  const envUrl = normalizeEnvValue(import.meta.env.VITE_SHEETS_WORKER_URL);
   if (envUrl) return envUrl;
 
   if (typeof window !== 'undefined') {
@@ -88,10 +86,10 @@ export const resolveSheetsWorkerEndpoint = (): string => {
 };
 
 export const getEnvServiceAccountEmail = (): string =>
-  getViteEnv('VITE_GOOGLE_SERVICE_ACCOUNT_EMAIL');
+  normalizeEnvValue(import.meta.env.VITE_GOOGLE_SERVICE_ACCOUNT_EMAIL);
 
 export const getEnvTemplateSpreadsheetUrl = (): string =>
-  getViteEnv('VITE_SHEETS_TEMPLATE_URL');
+  normalizeEnvValue(import.meta.env.VITE_SHEETS_TEMPLATE_URL);
 
 /**
  * Extrai e valida o spreadsheetId a partir de uma URL normal do Google Sheets
