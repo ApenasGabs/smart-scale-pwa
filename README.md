@@ -35,9 +35,14 @@ O guia é gerado pelo modo `--guide` do [agent-standards](https://github.com/Ape
 ```bash
 npm run build && npx vite preview --port 4173 &
 npx @apenasgabs/agent-standards ux-audit --config docs/guide/guide.config.json --url http://localhost:4173 --local --guide
+# remove a lista automática "Ações nesta tela" (repete o "Como usar" e traz rótulos soltos)
+python3 - <<'PY'
+p = 'docs/guide/README.md'; s = open(p, encoding='utf-8').read()
+a = s.index('### Ações nesta tela'); open(p, 'w', encoding='utf-8').write(s[:a] + s[s.index('---', a):])
+PY
 ```
 
-Os prints dos fluxos são páginas inteiras. Por isso o viewport desktop do config tem altura de 2800 px, para os modais cobrirem a página toda.
+Notas: os prints dos fluxos são páginas inteiras, por isso o viewport desktop do config tem altura de 2800 px (os modais cobrem a página toda). Os fluxos são capturados só no tema claro (comportamento do gerador); o Início tem claro/escuro e viewports secundários colapsáveis.
 
 </details>
 

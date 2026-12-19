@@ -58,21 +58,6 @@ IMC 23.8 • Gordura 29.9% • Massa muscular 44.3 kg
 - **5. Parear GATT**
 - **6. Simular pesagem**
 
-### Ações nesta tela
-
-- **Sheets**
-- **Sobre o SmartScale**
-- **MA Marina**
-- **Ocultar valores de peso**
-- **História**
-- **Ver relatório**
-- **Comece a pesar**
-- **Parear GATT**
-- **Simular pesagem**
-- **Copiar**
-- **App Android (.apk) nas GitHub Releases**
-- **Tendência de Peso 30 dias Toque para abrir o gráfi**
-
 ---
 
 ## Registrar peso manualmente
