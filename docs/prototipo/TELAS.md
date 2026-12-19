@@ -74,7 +74,7 @@ Removidos em relação à UX atual: "Comece a pesar" (substituído por "Pesar ag
 - Ícone Bluetooth em `warning`
 - Título **"O navegador não encontrou sua balança"** (14/700, `text-primary`)
 - Texto "Balanças OKOK só enviam o peso por sinal aberto. Ative a leitura passiva no Chrome ou use o app Android." (14/500, `text-secondary`)
-- Botão **"Ver como ativar"** (150×44, `surface`, contorno) → tela 10 (seção "Scanner passivo desativado"), onde abre a instrução que o app já tem hoje (flag do Chrome, botão "Copiar", link do APK); o conteúdo não muda
+- Botão **"Ver como ativar"** (150×44, `surface`, contorno) → tela 10 (seção "Scanner passivo desativado"), onde abre a instrução que o app já tem hoje (flag do Chrome, botão "Copiar", link do APK); o conteúdo não muda. A forma de abrir **não é definida** pelo protótipo *(sugestão: expandir na própria seção)*
 - Botão **"Agora não"** (110×44, `brand-tint`) → dispensa o aviso
 
 Conferir se o aviso aparece no APK, onde a instrução não faz sentido (achado 3 da auditoria).
@@ -127,7 +127,7 @@ Observação: "Importar planilha OKOK" (esta folha, com o formato do arquivo no 
 - y=24 · "Relatório" (24/700)
 - y=64 · **Controle segmentado** (380×44, fundo `brand-tint`, raio 12): "Análise" (ativo, pílula `surface` de 186×36, texto `brand` 14/700) e "Métricas" (14/600, `text-secondary`). Área de toque de cada aba: 190×44.
 - y=124 · Card resumo (`surface`): "Esta semana" (14/500, `text-muted`), **"Você perdeu 0,6 kg"** (22/700), orientação "Ritmo saudável: dentro de 0,5 a 1 kg por semana. Mantenha as pesagens de manhã, em jejum." (14/500, `text-secondary`; **texto de exemplo**; a regra que decide essa orientação não é definida por este protótipo, manter a do app), barra de progresso `brand` sobre `brand-tint` e "67% do caminho até 65,0 kg" (12/500, `text-muted`)
-- y=324 · **"O que mudou"** (20/700) e 4 linhas com divisor de 1 px. Cada linha: nome (16/600) e valor (16/700) à direita; status em texto (14/500: **"Melhorou"** em `success`, **"Atenção"** em `warning`) e variação (14/500, `text-muted`) à direita:
+- y=324 · **"O que mudou"** (20/700) e 4 linhas com divisor de 1 px. Cada linha: nome (16/600) e valor (16/700) à direita; status em texto (14/500: **"Melhorou"** em `success`, **"Atenção"** em `warning`; **textos de exemplo**, não existem no código e a regra que classifica a variação não é definida pelo protótipo) e variação (14/500, `text-muted`) à direita:
   - Gordura corporal · 29,9% · Melhorou · −0,3 pp
   - Massa muscular · 44,3 kg · Melhorou · +0,1 kg
   - Água corporal · 52,8% · Atenção · −0,4 pp
@@ -143,9 +143,11 @@ Observação: "Importar planilha OKOK" (esta folha, com o formato do arquivo no 
 
 **Comportamento:** lista as métricas da pesagem mais recente, agrupadas, uma linha por métrica. O protótipo desenha **8 como amostra do padrão**.
 
-**Quais são as "22 métricas" e como se calcula o status: não muda.** São as métricas que o app já calcula por medição (tipo `BodyMetrics` em `src/types/index.ts`: IMC, gordura corporal, massa gorda, massa magra, massa muscular, músculo %, músculo esquelético, água % e em litros, gordura visceral, massa óssea, metabolismo basal, idade metabólica, proteína %, obesidade %, peso ideal, objetivo/delta, impedância e outras). Os limiares e os textos de status ("Saudável", "Acima do ideal"…) vêm do serviço existente (`src/services/measurementAnalysis.ts` e `bioimpedance.ts`) e **ficam como estão**. Esta tela só muda a apresentação: uma linha por métrica, status em texto abaixo do nome, valor à direita.
+**Quais métricas aparecem e como se calcula o status: não muda.** "22 métricas" é o número de exibição que o app já usa em textos de interface (ex.: "Calcula as 22 métricas…" no registro manual e na exportação CSV); **não há uma contagem de 22 em tipo ou serviço**. A lista real é o que o app calcula por medição: tipo `BodyMetrics` em `src/types/index.ts`, calculado em `src/services/bioimpedance.ts`. Implementar uma linha para **cada métrica que `BodyMetrics` já produz**, sem enumerar nem cortar nada por causa do número 22.
 
-**Agrupamento** *(sugestão; o protótipo só mostra os 3 títulos abaixo)*: **Composição** (gordura corporal, massa gorda, massa magra, massa muscular, músculo %, músculo esquelético, gordura visceral, proteína %), **Corpo** (IMC, água, massa óssea, obesidade %, peso ideal, objetivo/delta, impedância) e **Metabolismo** (metabolismo basal, idade metabólica). Os nomes do protótipo ("Taxa metabólica basal", "Idade corporal") são ilustrativos: onde o app já tem nome ("Metabolismo Basal", "Idade Metabólica"), manter o do app.
+**Textos de status:** os das imagens ("Saudável", "Acima do ideal", "Abaixo do ideal", "Abaixo da idade real") são **exemplos**. O texto exibido é o **rótulo que o serviço já devolve** (`ratingLabel`); o protótipo define apenas a cor (`success` ou `warning`), a posição (abaixo do nome) e que o status seja sempre texto. Limiares e rótulos **ficam como estão**. Esta tela só muda a apresentação: uma linha por métrica, status em texto abaixo do nome, valor à direita.
+
+**Agrupamento** *(sugestão; o protótipo só mostra os 3 títulos abaixo e 8 métricas)*: **Composição** (gordura corporal, massa gorda, massa magra, massa muscular, músculo %, músculo esquelético, gordura visceral, proteína %), **Corpo** (IMC, água, massa óssea, obesidade %, peso ideal, objetivo/delta, impedância) e **Metabolismo** (metabolismo basal, idade metabólica). Métrica que não couber nesses grupos vai para o grupo mais próximo. Os nomes do protótipo ("Taxa metabólica basal", "Idade corporal") são ilustrativos: onde o app já tem nome ("Metabolismo Basal", "Idade Metabólica"), manter o do app.
 
 **Elementos:**
 - y=24 · "Relatório" + controle segmentado com **"Métricas"** ativo

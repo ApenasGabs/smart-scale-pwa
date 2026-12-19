@@ -79,7 +79,7 @@ Navegação esperada. Inferida das telas e dos botões desenhados; no Penpot só
 - **Link para o detalhe das métricas** → 08. O texto é **"Ver as 22 métricas da medição"** na Home (01 a 04) e **"Ver as 22 métricas"** nas telas 07 e 12. **Card "Últimos 30 dias"** → 06.
 - **Perfil**: Balança → 10; Pets → 14; Importar e exportar → 16; Google Sheets → 17. "Lembretes e metas", "Aparência" e "Sobre e privacidade" **não têm tela desenhada**: manter o que o app já tem hoje.
 - **Pets**: "Pesar Thor" → 15. "Lembrete de Thor/Mia" abre o fluxo de lembrete que o app já tem.
-- **Aviso do Scanner (04)**: "Ver como ativar" → 10 (seção "Scanner passivo desativado"). Nessa seção, "Ver como ativar" abre **a instrução que o app já tem hoje** (a flag `chrome://flags/#enable-experimental-web-platform-features`, o botão "Copiar" e o link do APK, ver `AUDITORIA_UX.md`, achado 3): o conteúdo não muda, só o estilo e o lugar. "Agora não" dispensa o aviso.
+- **Aviso do Scanner (04)**: "Ver como ativar" → 10 (seção "Scanner passivo desativado"). Nessa seção, "Ver como ativar" abre **a instrução que o app já tem hoje** (a flag `chrome://flags/#enable-experimental-web-platform-features`, o botão "Copiar" e o link do APK, ver `AUDITORIA_UX.md`, achado 3): o conteúdo não muda. A forma de abrir (modal ou seção expansível) **não é definida** pelo protótipo *(sugestão: expandir na própria seção)*. "Agora não" dispensa o aviso.
 - Seta "‹" no canto superior esquerdo das telas secundárias volta à tela anterior.
 
 ---
@@ -134,7 +134,7 @@ Não inventar cores novas nem opacidades soltas (`/50`, `/60`). Criar variáveis
 
 **Pares que NÃO atingem 4,5:1 (não usar para texto):** `success` sobre `brand-tint` = 4,27:1 e `warning` sobre `brand-tint` = 4,28:1 (tema claro). Sobre `brand-tint` usar `text-primary`, `text-secondary` ou `brand` (4,66:1). No escuro, `text-muted` sobre `surface` = 6,62:1 (sobre `bg-app`, 7,31:1).
 
-**Contraste de componentes (WCAG 1.4.11, mínimo 3:1 contra o fundo ao lado):** o trilho do switch desligado usa `text-muted` (5,58:1 no claro, 7,31:1 no escuro), com a bolinha em `surface`/`on-brand`. **Não** usar `border` nesse papel: `border` sobre `bg-app` dá só 1,26:1 no claro e 1,44:1 no escuro. `border` serve para divisores e contornos de cards. Para contornos de inputs e de botões secundários, que hoje usam `border` no protótipo, o rótulo e o ícone do controle já carregam o significado; se quiser reforçar o limite visual, usar `text-muted` *(sugestão)*.
+**Contraste de componentes (WCAG 1.4.11, mínimo 3:1 contra o fundo ao lado):** o trilho do switch desligado usa `text-muted` (5,58:1 no claro, 7,31:1 no escuro), com a bolinha em `surface`/`on-brand`. **Não** usar `border` nesse papel: `border` sobre `bg-app` dá só 1,26:1 no claro e 1,44:1 no escuro. `border` serve para divisores e contornos de cards. **Lacuna conhecida do protótipo:** contornos de inputs e de botões secundários também usam `border` e ficam bem abaixo de 3:1. O rótulo e o ícone do controle já carregam o significado, mas o limite visual é fraco. Isso **não** faz parte do critério de aceitação e precisa de decisão do produto; se for corrigir, usar `text-muted` no contorno *(sugestão)*.
 
 Observação: no claro, `surface` e `on-brand` são ambos `#FFFFFF`. Botão secundário e inputs usam `surface`; texto sobre botão cheio usa `on-brand`.
 
@@ -175,6 +175,7 @@ Valores intermediários usados no protótipo: 28/700 (média do período, campos
 - **Um CTA primário por tela** (`brand` cheio). Ações secundárias: contorno (`surface` + `border`) ou `brand-tint`. **Exceção documentada:** na tela 14 (Pets) cada cartão tem a ação principal do pet, "Pesar Thor" e "Pesar Mia", em `brand` cheio, porque ali elas são o foco da tela. Na Home a mesma ação ("Pesar") usa `brand-tint`, porque o CTA da tela é "Pesar agora".
 - Textos longos e de apoio em `text-secondary` ou `text-muted`. **Nunca** usar `range-*` como cor de texto; só como fundo de barra.
 - Não usar rótulos em caixa alta acima das seções.
+- **Textos de status das imagens são exemplos.** "Saudável", "Acima do ideal", "Abaixo do ideal", "Abaixo da idade real", "Melhorou" e "Atenção" ilustram o padrão. O status exibido é o **rótulo que o serviço já devolve** (`ratingLabel`, em `src/services/bioimpedance.ts` e `measurementAnalysis.ts`, hoje com textos como "Normal", "Abaixo do Peso", "Sobrepeso", "Excelente", "Atenção"). O protótipo define só **cor, posição e que o status seja sempre texto**. Os textos "Melhorou" e "Atenção" da tela 07 (variação da semana) não existem no código: a regra que classifica uma variação como melhora ou atenção precisa ser definida com o produto.
 - Ferramentas de depuração (Parear GATT, Simular pesagem, Inspetor BLE) ficam em **Perfil › Balança**, nunca na Home.
 - Rótulos com escopo: "Pesar Thor", "Configurar lembrete de Mia" (nome acessível próprio).
 - "Simular pesagem" pode gravar uma medição falsa: além de mover para Perfil › Balança, avaliar escondê-la atrás de modo desenvolvedor ou `import.meta.env.DEV` (sugestão do achado 2 da auditoria).
@@ -185,6 +186,7 @@ Valores intermediários usados no protótipo: 28/700 (média do período, campos
 
 - Só a Home tem versão escura desenhada. Para as demais telas, aplicar os tokens da tabela **Tema escuro** da seção 3.
 - Os ícones são formas geométricas simplificadas.
+- **Lacuna de tokens de status:** o guia só tem `success` e `warning`. O app tem também status "alto", "muito alto" (hoje em vermelho) e "baixo" (hoje em azul). **Não há token** para eles: definir com o produto antes de implementar esses estados (nunca usar `range-*` como cor de texto). Até lá, o texto do status continua obrigatório.
 - Telas **sem desenho**: Lembretes e metas, Aparência, Sobre e privacidade, modais de hábitos e de adicionar pet, inspetor BLE em si, estados de carregamento e de erro de conexão BLE. Manter o comportamento atual e aplicar os tokens e as regras acima.
 - Não alterar lógica de BLE, sincronização, cálculo das 22 métricas nem o modelo de dados. **Mudança só de interface.**
 - Dados nas imagens (Marina, Thor, Mia, 67,1 kg) são de exemplo.
@@ -192,7 +194,7 @@ Valores intermediários usados no protótipo: 28/700 (média do período, campos
 ## 8. Critérios de aceitação
 
 - [ ] As telas e estados **01 a 17** existem e batem com as imagens de [`telas/`](telas/) em 412×915, 375, 768 e 1440 px (prints antes e depois anexados ao PR).
-- [ ] Componentes interativos com **3:1** contra o fundo ao lado (WCAG 1.4.11): trilho do switch desligado em `text-muted`.
+- [ ] **Trilho do switch desligado** com 3:1 contra o fundo (WCAG 1.4.11), em `text-muted`. Este critério vale **só para o switch**: contornos de inputs e botões secundários não entram nele (ver a lacuna conhecida na seção 3).
 - [ ] Tema claro e escuro, sem cor hardcoded fora dos tokens.
 - [ ] Nenhum texto abaixo de 12 px; contraste mínimo de 4,5:1 em texto normal e 3:1 em texto grande.
 - [ ] Alvos de toque de 44 px ou mais, incluindo links e switches; 8 px ou mais entre vizinhos.
