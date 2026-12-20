@@ -181,6 +181,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
     setFeedback(null);
     try {
       const provisioned = await sheetsSyncService.connectGoogleOAuth();
+      setProvider('google_oauth');
       setOauthConnected(true);
       setOauthSpreadsheetId(provisioned.spreadsheetId);
       setOauthSpreadsheetUrl(provisioned.spreadsheetUrl);
