@@ -17,7 +17,7 @@ import {
   PetWeightRecord,
   SyncStatus
 } from './types';
-import { StorageService } from './services/storage';
+import { OkokImportResult, StorageService } from './services/storage';
 import { PetStorageService } from './services/petStorage';
 import { applyThemeToDocument, subscribeToSystemTheme } from './services/theme';
 import { PhotoStorageService } from './services/photoStorage';
@@ -331,6 +331,18 @@ export const App: React.FC = () => {
   const handleUpdateSettings = (patch: Partial<AppSettings>) => {
     const next = StorageService.saveSettings(patch);
     setSettings(next);
+  };
+
+  const handleImportComplete = (result: OkokImportResult) => {
+    setRecords(StorageService.getMeasurements(user.id));
+    result.importedRecords.forEach((rec) => {
+      sheetsSyncService.enqueueMeasurement(rec);
+    });
+    if (result.importedRecords.length > 0) {
+      void sheetsSyncService.flushQueue({ force: false }).catch(() => {
+        // Mantém itens na fila para retry automático
+      });
+    }
   };
 
   const handleSyncDataChanged = () => {
