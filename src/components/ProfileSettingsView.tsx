@@ -7,6 +7,7 @@ import {
   HeightUnit,
   MeasurementRecord,
   PetProfile,
+  PetWeightRecord,
   ReminderPreferences,
   SyncStatus,
   ThemeMode,
@@ -20,6 +21,7 @@ import {
 } from '../services/units';
 import { UserAvatar } from './UserAvatar';
 import { ScaleSettingsView } from './ScaleSettingsView';
+import { PetsView } from './PetsView';
 import {
   Bell,
   Check,
@@ -52,7 +54,7 @@ import {
   OtaVersionInfo
 } from '../services/otaUpdater';
 
-export type ProfileSubView = 'main' | 'scale' | 'switcher' | 'reminders' | 'appearance' | 'about';
+export type ProfileSubView = 'main' | 'scale' | 'pets' | 'switcher' | 'reminders' | 'appearance' | 'about';
 
 interface ProfileSettingsViewProps {
   user: UserProfile;
@@ -69,6 +71,11 @@ interface ProfileSettingsViewProps {
   otaResult?: OtaCheckResult | null;
   onCheckUpdates?: () => void | Promise<void>;
   pets?: PetProfile[];
+  petMeasurements?: PetWeightRecord[];
+  privacyMode?: boolean;
+  onAddPet?: () => void;
+  onEditPet?: (pet: PetProfile) => void;
+  onWeighPet?: (petId: string) => void;
   syncStatus?: SyncStatus;
   status?: BluetoothStatus;
   reading?: BluetoothReading;
@@ -150,6 +157,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   onSimulate = noop,
   onClearDiagnostics = noop,
   onOpenPets,
+  onAddPet = noop,
+  onEditPet = noop,
+  onWeighPet = noop,
+  petMeasurements = [],
+  privacyMode = false,
   onOpenImportExport,
   onOpenSheetsSync,
   initialSubView = 'main'
@@ -172,6 +184,21 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
       }
     });
   };
+
+  if (subView === 'pets') {
+    return (
+      <PetsView
+        pets={pets}
+        petMeasurements={petMeasurements}
+        privacyMode={privacyMode}
+        weightUnit={settings.weightUnit}
+        onBack={() => setSubView('main')}
+        onAddPet={onAddPet}
+        onEditPet={onEditPet}
+        onWeighPet={onWeighPet}
+      />
+    );
+  }
 
   if (subView === 'scale') {
     return (
@@ -665,7 +692,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
       subtitle: petsSupportText,
       Icon: PawPrint,
       onClick: () => {
-        if (onOpenPets) onOpenPets();
+        if (onOpenPets) {
+          onOpenPets();
+        } else {
+          setSubView('pets');
+        }
       },
       testId: 'profile-row-pets'
     },
