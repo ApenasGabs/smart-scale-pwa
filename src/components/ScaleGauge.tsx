@@ -3,7 +3,6 @@ import { BluetoothStatus, WeightUnit } from '../types';
 import { formatWeight, formatWeightValue } from '../services/units';
 import { BluetoothScaleService, CHROME_EXPERIMENTAL_FLAG_URL, ANDROID_APK_RELEASES_URL } from '../services/bluetooth';
 import {
-  Bluetooth,
   CheckCircle2,
   Loader2,
   Target,
@@ -24,9 +23,9 @@ interface ScaleGaugeProps {
   isPassiveScanSupported: boolean;
   errorMessage?: string | null;
   onStartPassiveScan: () => void;
-  onConnect: () => void;
+  onConnect?: () => void;
   onDisconnect: () => void;
-  onSimulate: () => void;
+  onSimulate?: () => void;
 }
 
 export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
@@ -40,9 +39,7 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
   isPassiveScanSupported,
   errorMessage,
   onStartPassiveScan,
-  onConnect,
-  onDisconnect,
-  onSimulate
+  onDisconnect
 }) => {
   const [flagCopied, setFlagCopied] = useState(false);
 
@@ -122,23 +119,13 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
 
         <div className="flex items-center gap-2 flex-wrap">
           {isIdle ? (
-            <>
-              <button
-                type="button"
-                onClick={onStartPassiveScan}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-500 hover:bg-brand-600 active:scale-95 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-brand-500/20 transition-all"
-              >
-                <Radio className="w-4 h-4" /> Escutar Broadcast (OKOK)
-              </button>
-              <button
-                type="button"
-                onClick={onConnect}
-                title="Pareamento tradicional GATT (para balanças conectáveis)"
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-100 font-semibold text-xs rounded-xl border border-slate-600/60 transition-all"
-              >
-                <Bluetooth className="w-3.5 h-3.5 text-sky-400" /> Parear GATT
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={onStartPassiveScan}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-500 hover:bg-brand-600 active:scale-95 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-brand-500/20 transition-all"
+            >
+              <Radio className="w-4 h-4" /> Escutar Broadcast (OKOK)
+            </button>
           ) : (
             <button
               type="button"
@@ -148,15 +135,6 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
               Desconectar
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={onSimulate}
-            title="Simular pesagem sem balança física"
-            className="px-2.5 py-2 bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-xs rounded-xl border border-slate-600/50 hover:border-slate-500 transition-all"
-          >
-            Simular
-          </button>
         </div>
       </div>
 

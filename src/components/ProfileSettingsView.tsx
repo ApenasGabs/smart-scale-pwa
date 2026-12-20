@@ -1,9 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AppSettings,
+  BleDiagnosticPacket,
+  BluetoothReading,
+  BluetoothStatus,
   HeightUnit,
   MeasurementRecord,
+  PetProfile,
   ReminderPreferences,
+  SyncStatus,
   ThemeMode,
   UserProfile,
   WeightUnit
@@ -11,22 +16,28 @@ import {
 import {
   formatHeight,
   formatWeight,
-  getDaysManagingWeight,
-  getGreetingForHour
+  getDaysManagingWeight
 } from '../services/units';
 import { UserAvatar } from './UserAvatar';
+import { ScaleSettingsView } from './ScaleSettingsView';
 import {
   Bell,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Cloud,
   Download,
-  Droplets,
   ExternalLink,
+  FileSpreadsheet,
+  Info,
+  LucideIcon,
   Monitor,
   Moon,
+  PawPrint,
   Plus,
   RefreshCw,
-  Ruler,
   Scale,
+  ShieldCheck,
   Smartphone,
   Sun,
   Trash2,
@@ -40,6 +51,8 @@ import {
   OtaUpdateStatus,
   OtaVersionInfo
 } from '../services/otaUpdater';
+
+export type ProfileSubView = 'main' | 'scale' | 'switcher' | 'reminders' | 'appearance' | 'about';
 
 interface ProfileSettingsViewProps {
   user: UserProfile;
@@ -55,6 +68,23 @@ interface ProfileSettingsViewProps {
   otaStatus?: OtaUpdateStatus;
   otaResult?: OtaCheckResult | null;
   onCheckUpdates?: () => void | Promise<void>;
+  pets?: PetProfile[];
+  syncStatus?: SyncStatus;
+  status?: BluetoothStatus;
+  reading?: BluetoothReading;
+  deviceName?: string;
+  isPassiveScanSupported?: boolean;
+  errorMessage?: string | null;
+  diagnosticPackets?: BleDiagnosticPacket[];
+  onStartPassiveScan?: () => void;
+  onConnectGatt?: () => void;
+  onDisconnect?: () => void;
+  onSimulate?: () => void;
+  onClearDiagnostics?: () => void;
+  onOpenPets?: () => void;
+  onOpenImportExport?: () => void;
+  onOpenSheetsSync?: () => void;
+  initialSubView?: ProfileSubView;
 }
 
 const WEIGHT_UNIT_OPTIONS: Array<{ id: WeightUnit; label: string; desc: string }> = [
@@ -78,6 +108,20 @@ const THEME_OPTIONS: Array<{
   { id: 'system', label: 'Sistema', Icon: Monitor }
 ];
 
+const calculateAgeYears = (birthDate: string): number | null => {
+  const birth = new Date(birthDate);
+  if (Number.isNaN(birth.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  const monthDiff = now.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birth.getDate())) {
+    age -= 1;
+  }
+  return age >= 0 ? age : null;
+};
+
+const noop = () => {};
+
 export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   user,
   users,
@@ -91,15 +135,34 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   otaVersionInfo,
   otaStatus = 'idle',
   otaResult = null,
-  onCheckUpdates
+  onCheckUpdates,
+  pets = [],
+  syncStatus,
+  status = 'disconnected',
+  reading = { weightKg: 0, isStabilized: false },
+  deviceName,
+  isPassiveScanSupported = false,
+  errorMessage = null,
+  diagnosticPackets = [],
+  onStartPassiveScan = noop,
+  onConnectGatt = noop,
+  onDisconnect = noop,
+  onSimulate = noop,
+  onClearDiagnostics = noop,
+  onOpenPets,
+  onOpenImportExport,
+  onOpenSheetsSync,
+  initialSubView = 'main'
 }) => {
-  const daysManaging = getDaysManagingWeight(user, records);
-  const greeting = getGreetingForHour(new Date().getHours());
+  const [subView, setSubView] = useState<ProfileSubView>(initialSubView);
   const { weightUnit, heightUnit, themeMode, reminders } = settings;
   const webVersion = otaVersionInfo?.webVersion ?? getBuiltInWebVersion();
   const nativeVersion = otaVersionInfo?.nativeVersion ?? null;
   const isNative = otaVersionInfo?.isNative ?? false;
   const isCheckingUpdates = otaStatus === 'checking' || otaStatus === 'downloading';
+  const daysManaging = getDaysManagingWeight(user, records);
+  const ageYears = calculateAgeYears(user.birthDate);
+  const lastRecord = records[0] ?? null;
 
   const updateReminders = (patch: Partial<ReminderPreferences>) => {
     onUpdateSettings({
@@ -110,452 +173,596 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
     });
   };
 
-  return (
-    <div className="space-y-5 animate-fade-in" data-testid="profile-settings-view">
-      {/* Hero Card: Saudação + Contador de Dias + Avatar */}
-      <section className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <UserAvatar user={user} size="lg" />
+  if (subView === 'scale') {
+    return (
+      <ScaleSettingsView
+        status={status}
+        reading={reading}
+        deviceName={deviceName}
+        lastMeasurementTimestamp={lastRecord?.timestamp ?? null}
+        isPassiveScanSupported={isPassiveScanSupported}
+        errorMessage={errorMessage}
+        diagnosticPackets={diagnosticPackets}
+        weightUnit={weightUnit}
+        onBack={() => setSubView('main')}
+        onStartPassiveScan={onStartPassiveScan}
+        onConnectGatt={onConnectGatt}
+        onDisconnect={onDisconnect}
+        onSimulate={onSimulate}
+        onClearDiagnostics={onClearDiagnostics}
+      />
+    );
+  }
+
+  if (subView === 'switcher') {
+    return (
+      <div className="space-y-6 animate-fade-in" data-testid="profile-switcher-view">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setSubView('main')}
+            aria-label="Voltar para Perfil"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
+          </button>
+          <div>
+            <h2 className="text-2xl font-bold text-text-primary tracking-tight">Perfis e família</h2>
+            <p className="text-sm font-medium text-text-muted">
+              {daysManaging === 1
+                ? '1º dia gerenciando o peso'
+                : `${daysManaging} dias gerenciando o peso`}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={onEditActiveProfile}
+            data-testid="shortcut-my-profile"
+            className="min-h-[48px] px-4 py-3 rounded-xl bg-brand text-on-brand font-semibold text-sm flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
+          >
+            <UserCog className="w-4 h-4" />
+            Meu perfil
+          </button>
+          <button
+            type="button"
+            onClick={onAddFamilyMember}
+            data-testid="shortcut-add-family"
+            className="min-h-[48px] px-4 py-3 rounded-xl bg-surface border border-border text-text-primary font-semibold text-sm flex items-center justify-center gap-2 hover:bg-bg-app transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Membro da família
+          </button>
+        </div>
+
+        <section className="p-4 rounded-xl bg-surface border border-border space-y-3">
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-brand" />
+            <h3 className="text-base font-bold text-text-primary">
+              Membros ({users.length})
+            </h3>
+          </div>
+          <div className="divide-y divide-border">
+            {users.map((member) => {
+              const isActive = member.id === user.id;
+              return (
+                <div
+                  key={member.id}
+                  className="py-3 flex items-center justify-between gap-3"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectUser(member);
+                      setSubView('main');
+                    }}
+                    className="min-h-[44px] flex items-center gap-3 flex-1 min-w-0 text-left"
+                  >
+                    <UserAvatar user={member} size="md" />
+                    <div className="min-w-0">
+                      <p className="text-base font-semibold text-text-primary truncate flex items-center gap-2">
+                        <span>{member.name}</span>
+                        {isActive && (
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-tint text-brand">
+                            Ativo
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs font-medium text-text-muted">
+                        {formatHeight(member.heightCm, heightUnit)}
+                        {member.targetWeightKg
+                          ? ` · meta ${formatWeight(member.targetWeightKg, weightUnit)}`
+                          : ''}
+                      </p>
+                    </div>
+                  </button>
+
+                  {users.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteUser(member.id)}
+                      aria-label={`Remover perfil ${member.name}`}
+                      className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-bg-app border border-border text-text-secondary hover:text-warning flex items-center justify-center shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (subView === 'reminders') {
+    return (
+      <div className="space-y-6 animate-fade-in" data-testid="profile-reminders-view">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setSubView('main')}
+            aria-label="Voltar para Perfil"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
+          </button>
+          <div>
+            <h2 className="text-2xl font-bold text-text-primary tracking-tight">Lembretes e metas</h2>
+            <p className="text-sm font-medium text-text-muted">Lembrete de notificação</p>
+          </div>
+        </div>
+
+        <section className="p-4 rounded-xl bg-surface border border-border space-y-4">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
-                {greeting}, {user.name}
-              </p>
-              <h2 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {daysManaging === 1
-                  ? '1º dia gerenciando o peso'
-                  : `${daysManaging} dias gerenciando o peso`}
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                Altura: <strong className="text-slate-800 dark:text-slate-200">{formatHeight(user.heightCm, heightUnit)}</strong>
-                {' • '}
-                Meta:{' '}
-                <strong className="text-slate-800 dark:text-slate-200">
-                  {user.targetWeightKg
-                    ? formatWeight(user.targetWeightKg, weightUnit)
-                    : 'Não definida'}
-                </strong>
-                {' • '}
-                {records.length} {records.length === 1 ? 'medição' : 'medições'}
+              <p className="text-base font-semibold text-text-primary">Meta de peso</p>
+              <p className="text-sm font-medium text-text-muted">
+                {user.targetWeightKg
+                  ? formatWeight(user.targetWeightKg, weightUnit)
+                  : 'Não definida'}
               </p>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onEditActiveProfile}
-              data-testid="shortcut-my-profile"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-slate-950 font-semibold text-xs shadow-sm transition-colors"
+              className="min-h-[44px] px-4 rounded-xl bg-brand-tint text-brand text-sm font-semibold"
             >
-              <UserCog className="w-4 h-4" />
-              Meu perfil
-            </button>
-            <button
-              type="button"
-              onClick={onAddFamilyMember}
-              data-testid="shortcut-add-family"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-semibold text-xs transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              Membro da família
+              Editar meta
             </button>
           </div>
-        </div>
-      </section>
 
-      {/* Membros da Família */}
-      <section className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400">
-              <Users className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Membros da Família
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Histórico, metas e hábitos isolados por perfil
-              </p>
-            </div>
-          </div>
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {users.length} {users.length === 1 ? 'perfil' : 'perfis'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" data-testid="family-members-list">
-          {users.map((member) => {
-            const isActive = member.id === user.id;
-            return (
-              <div
-                key={member.id}
-                onClick={() => onSelectUser(member)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectUser(member);
-                  }
-                }}
-                data-testid={`family-member-${member.id}`}
-                className={`p-3 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition-all ${
-                  isActive
-                    ? 'bg-brand-500/10 border-brand-500 shadow-sm'
-                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 hover:border-slate-400 dark:hover:border-slate-600'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <UserAvatar user={member} size="md" />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                        {member.name}
-                      </span>
-                      {isActive && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-brand-500/20 text-brand-700 dark:text-brand-300 text-[10px] font-bold">
-                          <Check className="w-2.5 h-2.5" /> Ativo
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {formatHeight(member.heightCm, heightUnit)}
-                      {member.targetWeightKg
-                        ? ` • Meta ${formatWeight(member.targetWeightKg, weightUnit)}`
-                        : ''}
-                    </p>
-                  </div>
-                </div>
-
-                {users.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteUser(member.id);
-                    }}
-                    aria-label={`Remover perfil ${member.name}`}
-                    title={`Remover ${member.name}`}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
+          <div className="pt-3 border-t border-border space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-base font-semibold text-text-primary">Lembrete de pesagem</p>
+                <p className="text-xs font-medium text-text-muted">Notificação diária no horário escolhido</p>
               </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Configurações de Unidade */}
-      <section className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          Configurações de Unidade
-        </h3>
-
-        <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <Scale className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-            <span>Unidade de Peso</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={reminders.weighInEnabled}
+                aria-label="Ativar lembrete de pesagem"
+                onClick={() => updateReminders({ weighInEnabled: !reminders.weighInEnabled })}
+                className={`min-w-[64px] min-h-[48px] flex items-center justify-center rounded-xl transition-colors`}
+              >
+                <span
+                  className={`w-[52px] h-8 rounded-full p-1 flex items-center transition-colors ${
+                    reminders.weighInEnabled ? 'bg-brand justify-end' : 'bg-text-muted justify-start'
+                  }`}
+                >
+                  <span className="w-6 h-6 rounded-full bg-surface shadow-sm" />
+                </span>
+              </button>
+            </div>
+            {reminders.weighInEnabled && (
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium text-text-secondary">Horário da pesagem</span>
+                <input
+                  type="time"
+                  value={reminders.weighInTime}
+                  onChange={(e) => updateReminders({ weighInTime: e.target.value })}
+                  className="w-full min-h-[44px] px-3 rounded-lg bg-bg-app border border-border text-sm text-text-primary"
+                />
+              </label>
+            )}
           </div>
-          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Unidade de peso">
+
+          <div className="pt-3 border-t border-border space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-base font-semibold text-text-primary">Lembrete de hidratação</p>
+                <p className="text-xs font-medium text-text-muted">Alertas periódicos para beber água</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={reminders.hydrationEnabled}
+                aria-label="Ativar lembrete de hidratação"
+                onClick={() => updateReminders({ hydrationEnabled: !reminders.hydrationEnabled })}
+                className="min-w-[64px] min-h-[48px] flex items-center justify-center rounded-xl transition-colors"
+              >
+                <span
+                  className={`w-[52px] h-8 rounded-full p-1 flex items-center transition-colors ${
+                    reminders.hydrationEnabled ? 'bg-brand justify-end' : 'bg-text-muted justify-start'
+                  }`}
+                >
+                  <span className="w-6 h-6 rounded-full bg-surface shadow-sm" />
+                </span>
+              </button>
+            </div>
+
+            {reminders.hydrationEnabled && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-text-secondary">Intervalo (horas)</span>
+                  <select
+                    value={reminders.hydrationIntervalHours}
+                    onChange={(e) =>
+                      updateReminders({ hydrationIntervalHours: Number(e.target.value) })
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-lg bg-bg-app border border-border text-sm text-text-primary"
+                  >
+                    <option value={1}>A cada 1h</option>
+                    <option value={2}>A cada 2h</option>
+                    <option value={3}>A cada 3h</option>
+                    <option value={4}>A cada 4h</option>
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-text-secondary">Início</span>
+                  <input
+                    type="time"
+                    value={reminders.hydrationStartTime}
+                    onChange={(e) => updateReminders({ hydrationStartTime: e.target.value })}
+                    className="w-full min-h-[44px] px-3 rounded-lg bg-bg-app border border-border text-sm text-text-primary"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-text-secondary">Fim</span>
+                  <input
+                    type="time"
+                    value={reminders.hydrationEndTime}
+                    onChange={(e) => updateReminders({ hydrationEndTime: e.target.value })}
+                    className="w-full min-h-[44px] px-3 rounded-lg bg-bg-app border border-border text-sm text-text-primary"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (subView === 'appearance') {
+    return (
+      <div className="space-y-6 animate-fade-in" data-testid="profile-appearance-view">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setSubView('main')}
+            aria-label="Voltar para Perfil"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
+          </button>
+          <div>
+            <h2 className="text-2xl font-bold text-text-primary tracking-tight">Aparência</h2>
+            <p className="text-sm font-medium text-text-muted">Tema e unidades de medida</p>
+          </div>
+        </div>
+
+        <section className="p-4 rounded-xl bg-surface border border-border space-y-4">
+          <h3 className="text-base font-bold text-text-primary">Tema</h3>
+          <div className="grid grid-cols-3 gap-2">
+            {THEME_OPTIONS.map(({ id, label, Icon }) => {
+              const selected = themeMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onUpdateSettings({ themeMode: id })}
+                  aria-pressed={selected}
+                  className={`min-h-[48px] px-3 py-2.5 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
+                    selected
+                      ? 'bg-brand-tint border-brand text-brand'
+                      : 'bg-bg-app border-border text-text-secondary'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="p-4 rounded-xl bg-surface border border-border space-y-4">
+          <h3 className="text-base font-bold text-text-primary">Unidade de peso</h3>
+          <div className="grid grid-cols-3 gap-2">
             {WEIGHT_UNIT_OPTIONS.map((opt) => {
               const selected = weightUnit === opt.id;
               return (
                 <button
                   key={opt.id}
                   type="button"
-                  data-testid={`unit-weight-${opt.id}`}
-                  aria-pressed={selected}
                   onClick={() => onUpdateSettings({ weightUnit: opt.id })}
-                  className={`py-2.5 px-3 rounded-2xl border text-center transition-all ${
+                  aria-pressed={selected}
+                  className={`min-h-[48px] px-3 py-2 rounded-xl border text-center transition-colors ${
                     selected
-                      ? 'bg-brand-500/15 border-brand-500 text-brand-700 dark:text-brand-300 font-bold'
-                      : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-400'
+                      ? 'bg-brand-tint border-brand text-brand'
+                      : 'bg-bg-app border-border text-text-secondary'
                   }`}
                 >
-                  <div className="text-sm font-extrabold">{opt.label}</div>
-                  <div className="text-[10px] opacity-80">{opt.desc}</div>
+                  <div className="text-sm font-bold">{opt.label}</div>
+                  <div className="text-xs font-medium">{opt.desc}</div>
                 </button>
               );
             })}
           </div>
-        </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <Ruler className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-            <span>Unidade de Altura</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Unidade de altura">
+          <h3 className="text-base font-bold text-text-primary pt-2">Unidade de altura</h3>
+          <div className="grid grid-cols-2 gap-2">
             {HEIGHT_UNIT_OPTIONS.map((opt) => {
               const selected = heightUnit === opt.id;
               return (
                 <button
                   key={opt.id}
                   type="button"
-                  data-testid={`unit-height-${opt.id}`}
-                  aria-pressed={selected}
                   onClick={() => onUpdateSettings({ heightUnit: opt.id })}
-                  className={`py-2.5 px-3 rounded-2xl border text-center transition-all ${
+                  aria-pressed={selected}
+                  className={`min-h-[48px] px-3 py-2 rounded-xl border text-center transition-colors ${
                     selected
-                      ? 'bg-brand-500/15 border-brand-500 text-brand-700 dark:text-brand-300 font-bold'
-                      : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-400'
+                      ? 'bg-brand-tint border-brand text-brand'
+                      : 'bg-bg-app border-border text-text-secondary'
                   }`}
                 >
-                  <div className="text-sm font-extrabold">{opt.label}</div>
-                  <div className="text-[10px] opacity-80">{opt.desc}</div>
+                  <div className="text-sm font-bold">{opt.label}</div>
+                  <div className="text-xs font-medium">{opt.desc}</div>
                 </button>
               );
             })}
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
+    );
+  }
 
-      {/* Estilo de Tema */}
-      <section className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-        <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Estilo de Tema</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Escolha entre Claro, Escuro ou seguir a preferência do sistema
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Estilo de tema">
-          {THEME_OPTIONS.map(({ id, label, Icon }) => {
-            const selected = themeMode === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                data-testid={`theme-option-${id}`}
-                aria-pressed={selected}
-                onClick={() => onUpdateSettings({ themeMode: id })}
-                className={`py-3 px-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
-                  selected
-                    ? 'bg-brand-500/15 border-brand-500 text-brand-700 dark:text-brand-300 font-bold'
-                    : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-400'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="text-xs">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Lembrete de Notificação (Base Fase 5) */}
-      <section className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-        <div className="flex items-center gap-2">
-          <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400">
-            <Bell className="w-4 h-4" />
-          </div>
+  if (subView === 'about') {
+    return (
+      <div className="space-y-6 animate-fade-in" data-testid="profile-about-view">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setSubView('main')}
+            aria-label="Voltar para Perfil"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
+          </button>
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Lembrete de notificação
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Horários salvos localmente para pesagem diária e hidratação
+            <h2 className="text-2xl font-bold text-text-primary tracking-tight">Sobre e privacidade</h2>
+            <p className="text-sm font-medium text-text-muted">Versão e atualizações</p>
+          </div>
+        </div>
+
+        <section className="p-4 rounded-xl bg-surface border border-border space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-text-primary">Privacidade & Código Aberto</h3>
+              <p className="text-xs font-medium text-text-muted">
+                Dados armazenados localmente no dispositivo
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-border space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-text-secondary font-medium">Versão web</span>
+              <span className="font-semibold text-text-primary">{webVersion}</span>
+            </div>
+            {isNative && nativeVersion && (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-text-secondary font-medium flex items-center gap-1.5">
+                  <Smartphone className="w-4 h-4" /> App Android
+                </span>
+                <span className="font-semibold text-text-primary">{nativeVersion}</span>
+              </div>
+            )}
+
+            {otaResult?.message && (
+              <p className="text-xs font-medium text-text-secondary">{otaResult.message}</p>
+            )}
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={onCheckUpdates}
+                disabled={isCheckingUpdates || !onCheckUpdates}
+                className="min-h-[44px] px-4 rounded-xl bg-brand text-on-brand text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${isCheckingUpdates ? 'animate-spin' : ''}`} />
+                Verificar atualizações
+              </button>
+              <a
+                href={DEFAULT_APK_DOWNLOAD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-4 rounded-xl bg-bg-app border border-border text-text-primary text-sm font-semibold inline-flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                Baixar APK
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // Tela principal: 09 · Perfil
+  const scaleStatusShort =
+    status === 'connected' || status === 'measuring'
+      ? 'conectada'
+      : status === 'scanning' || status === 'connecting'
+        ? 'procurando'
+        : 'desconectada';
+
+  const scaleSupportText = `${deviceName || 'OKOK'} · ${scaleStatusShort}`;
+  const petsSupportText =
+    pets.length > 0 ? pets.map((p) => p.name).join(', ') : 'Nenhum pet cadastrado';
+  const remindersSupportText = reminders.weighInEnabled
+    ? `Pesagem às ${reminders.weighInTime}`
+    : 'Desativado';
+  const sheetsSupportText =
+    syncStatus?.kind === 'synced'
+      ? 'Sincronizado'
+      : syncStatus?.kind === 'pending'
+        ? `${syncStatus.pendingCount} pendente(s)`
+        : syncStatus?.kind === 'error'
+          ? 'Erro na sincronização'
+          : 'Configurar sincronização';
+  const themeSupportText =
+    themeMode === 'light'
+      ? 'Claro'
+      : themeMode === 'dark'
+        ? 'Escuro'
+        : 'Automático (sistema)';
+
+  const profileSummaryParts = [
+    formatHeight(user.heightCm, heightUnit),
+    ageYears !== null ? `${ageYears} anos` : null,
+    user.targetWeightKg ? `meta ${formatWeight(user.targetWeightKg, weightUnit)}` : null
+  ].filter(Boolean);
+
+  const settingsRows: Array<{
+    id: string;
+    title: string;
+    subtitle: string;
+    Icon: LucideIcon;
+    onClick: () => void;
+    testId: string;
+  }> = [
+    {
+      id: 'scale',
+      title: 'Balança',
+      subtitle: scaleSupportText,
+      Icon: Scale,
+      onClick: () => setSubView('scale'),
+      testId: 'profile-row-scale'
+    },
+    {
+      id: 'pets',
+      title: 'Pets',
+      subtitle: petsSupportText,
+      Icon: PawPrint,
+      onClick: () => {
+        if (onOpenPets) onOpenPets();
+      },
+      testId: 'profile-row-pets'
+    },
+    {
+      id: 'reminders',
+      title: 'Lembretes e metas',
+      subtitle: remindersSupportText,
+      Icon: Bell,
+      onClick: () => setSubView('reminders'),
+      testId: 'profile-row-reminders'
+    },
+    {
+      id: 'import-export',
+      title: 'Importar e exportar',
+      subtitle: 'CSV, OKOK',
+      Icon: FileSpreadsheet,
+      onClick: () => {
+        if (onOpenImportExport) onOpenImportExport();
+      },
+      testId: 'profile-row-import-export'
+    },
+    {
+      id: 'sheets',
+      title: 'Google Sheets',
+      subtitle: sheetsSupportText,
+      Icon: Cloud,
+      onClick: () => {
+        if (onOpenSheetsSync) onOpenSheetsSync();
+      },
+      testId: 'profile-row-sheets'
+    },
+    {
+      id: 'appearance',
+      title: 'Aparência',
+      subtitle: themeSupportText,
+      Icon: Check,
+      onClick: () => setSubView('appearance'),
+      testId: 'profile-row-appearance'
+    },
+    {
+      id: 'about',
+      title: 'Sobre e privacidade',
+      subtitle: `Versão ${webVersion}`,
+      Icon: Info,
+      onClick: () => setSubView('about'),
+      testId: 'profile-row-about'
+    }
+  ];
+
+  return (
+    <div className="space-y-6 animate-fade-in" data-testid="profile-settings-view">
+      {/* Título da tela */}
+      <h2 className="text-2xl font-bold text-text-primary tracking-tight">Perfil</h2>
+
+      {/* Cabeçalho do usuário */}
+      <section className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <UserAvatar user={user} size="lg" />
+          <div className="min-w-0">
+            <h3 className="text-xl font-bold text-text-primary truncate">{user.name}</h3>
+            <p className="text-sm font-medium text-text-muted truncate">
+              {profileSummaryParts.join(' · ')}
             </p>
           </div>
         </div>
 
-        {/* Lembrete de Pesagem */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2.5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold text-slate-900 dark:text-white">
-                Lembrete de pesagem
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Melhor horário para consistência (em jejum)
-              </p>
-            </div>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={reminders.weighInEnabled}
-                onChange={(e) => updateReminders({ weighInEnabled: e.target.checked })}
-                data-testid="reminder-weighin-toggle"
-                className="w-4 h-4 accent-teal-500 rounded"
-              />
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {reminders.weighInEnabled ? 'Ativo' : 'Inativo'}
-              </span>
-            </label>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <label
-              htmlFor="reminder-weighin-time"
-              className="text-xs text-slate-600 dark:text-slate-300"
-            >
-              Horário diário
-            </label>
-            <input
-              id="reminder-weighin-time"
-              type="time"
-              value={reminders.weighInTime}
-              onChange={(e) => updateReminders({ weighInTime: e.target.value })}
-              className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white"
-            />
-          </div>
-        </div>
-
-        {/* Lembrete de Hidratação */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Droplets className="w-4 h-4 text-sky-500 shrink-0" />
-              <div>
-                <p className="text-xs font-bold text-slate-900 dark:text-white">
-                  Lembrete de hidratação
-                </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Alertas periódicos de ingestão de água
-                </p>
-              </div>
-            </div>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={reminders.hydrationEnabled}
-                onChange={(e) => updateReminders({ hydrationEnabled: e.target.checked })}
-                data-testid="reminder-hydration-toggle"
-                className="w-4 h-4 accent-teal-500 rounded"
-              />
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {reminders.hydrationEnabled ? 'Ativo' : 'Inativo'}
-              </span>
-            </label>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            <div>
-              <label
-                htmlFor="reminder-hydration-interval"
-                className="block text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1"
-              >
-                Intervalo
-              </label>
-              <select
-                id="reminder-hydration-interval"
-                value={reminders.hydrationIntervalHours}
-                onChange={(e) =>
-                  updateReminders({ hydrationIntervalHours: Number(e.target.value) })
-                }
-                className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
-              >
-                <option value={1}>A cada 1h</option>
-                <option value={2}>A cada 2h</option>
-                <option value={3}>A cada 3h</option>
-                <option value={4}>A cada 4h</option>
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="reminder-hydration-start"
-                className="block text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1"
-              >
-                Início
-              </label>
-              <input
-                id="reminder-hydration-start"
-                type="time"
-                value={reminders.hydrationStartTime}
-                onChange={(e) => updateReminders({ hydrationStartTime: e.target.value })}
-                className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="reminder-hydration-end"
-                className="block text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1"
-              >
-                Fim
-              </label>
-              <input
-                id="reminder-hydration-end"
-                type="time"
-                value={reminders.hydrationEndTime}
-                onChange={(e) => updateReminders({ hydrationEndTime: e.target.value })}
-                className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white"
-              />
-            </div>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => setSubView('switcher')}
+          data-testid="profile-switch-button"
+          className="min-w-[96px] min-h-[44px] px-4 rounded-xl bg-surface border border-border text-sm font-semibold text-text-primary hover:bg-bg-app transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          Trocar
+        </button>
       </section>
 
-      {/* Versão do App & Atualizações OTA */}
-      <section
-        className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4"
-        data-testid="app-version-section"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400">
-              <Smartphone className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Versão e atualizações
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Versão Web: <strong className="font-mono text-slate-800 dark:text-slate-200">v{webVersion}</strong>
-                {isNative && nativeVersion && (
-                  <>
-                    {' • '}
-                    APK Nativo: <strong className="font-mono text-slate-800 dark:text-slate-200">v{nativeVersion}</strong>
-                  </>
-                )}
-                {' • '}
-                <span>{isNative ? 'Android APK' : 'Web / PWA'}</span>
-              </p>
-            </div>
-          </div>
-
+      {/* Lista de configurações (linhas >= 72px, divisor 1px, sem card externo) */}
+      <nav aria-label="Configurações do perfil" className="divide-y divide-border border-b border-border">
+        {settingsRows.map(({ id, title, subtitle, Icon, onClick, testId }) => (
           <button
+            key={id}
             type="button"
-            onClick={() => void onCheckUpdates?.()}
-            disabled={!onCheckUpdates || isCheckingUpdates}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-60 text-xs font-semibold text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 transition-colors"
+            onClick={onClick}
+            data-testid={testId}
+            className="w-full min-h-[72px] py-3 flex items-center gap-3.5 text-left hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isCheckingUpdates ? 'animate-spin' : ''}`} />
-            {otaStatus === 'downloading'
-              ? 'Baixando atualização...'
-              : otaStatus === 'checking'
-                ? 'Verificando...'
-                : 'Verificar atualizações'}
+            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
+              <Icon className="w-5 h-5" strokeWidth={2} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-semibold text-text-primary truncate">{title}</p>
+              <p className="text-sm font-medium text-text-muted truncate">{subtitle}</p>
+            </div>
+            <ChevronRight className="w-5 h-5 text-text-muted shrink-0" strokeWidth={2} />
           </button>
-        </div>
-
-        {otaResult?.message && (
-          <div
-            className={`p-3 rounded-2xl text-xs flex flex-wrap items-center justify-between gap-2 border ${
-              otaResult.status === 'native-update-required'
-                ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300'
-                : otaResult.status === 'error'
-                  ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-                  : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
-            }`}
-          >
-            <span>{otaResult.message}</span>
-            {otaResult.status === 'native-update-required' && (
-              <a
-                href={otaResult.apkUrl || otaResult.remote?.apkUrl || DEFAULT_APK_DOWNLOAD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" /> Baixar APK
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
-          </div>
-        )}
-      </section>
+        ))}
+      </nav>
     </div>
   );
 };

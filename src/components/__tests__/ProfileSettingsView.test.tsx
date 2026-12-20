@@ -60,8 +60,8 @@ const settingsLbFt: AppSettings = {
 
 const noop = () => {};
 
-describe('ProfileSettingsView e propagação de unidades (APE-972)', () => {
-  it('renderiza saudação, contador de dias, membros da família, unidades, temas e lembretes', () => {
+describe('ProfileSettingsView e Perfil › Balança (APE-2244 / APE-972)', () => {
+  it('renderiza tela principal de Perfil com resumo, botão Trocar e 7 itens de lista', () => {
     const html = renderToStaticMarkup(
       <ProfileSettingsView
         user={userA}
@@ -76,21 +76,119 @@ describe('ProfileSettingsView e propagação de unidades (APE-972)', () => {
       />
     );
 
+    expect(html).toContain('Perfil');
     expect(html).toContain('Gabriel');
-    expect(html).toContain('dias gerenciando o peso');
     expect(html).toContain(`5&#x27;9&quot;`);
     expect(html).toContain('158.7 lb');
-    expect(html).toContain('Meu perfil');
-    expect(html).toContain('Membro da família');
-    expect(html).toContain('Mariana');
-    expect(html).toContain('Claro');
-    expect(html).toContain('Escuro');
-    expect(html).toContain('Sistema');
-    expect(html).toContain('Lembrete de notificação');
-    expect(html).toContain('Lembrete de pesagem');
-    expect(html).toContain('Lembrete de hidratação');
-    expect(html).toContain('Versão e atualizações');
-    expect(html).toContain('Verificar atualizações');
+    expect(html).toContain('Trocar');
+    expect(html).toContain('Balança');
+    expect(html).toContain('Pets');
+    expect(html).toContain('Lembretes e metas');
+    expect(html).toContain('Importar e exportar');
+    expect(html).toContain('Google Sheets');
+    expect(html).toContain('Aparência');
+    expect(html).toContain('Sobre e privacidade');
+  });
+
+  it('renderiza subtela Perfil › Balança com Parear GATT, Simular pesagem, Inspetor BLE e aviso do scanner', () => {
+    const html = renderToStaticMarkup(
+      <ProfileSettingsView
+        user={userA}
+        users={[userA, userB]}
+        records={records}
+        settings={settingsLbFt}
+        initialSubView="scale"
+        isPassiveScanSupported={false}
+        onEditActiveProfile={noop}
+        onAddFamilyMember={noop}
+        onSelectUser={noop}
+        onDeleteUser={noop}
+        onUpdateSettings={noop}
+      />
+    );
+
+    expect(html).toContain('Balança');
+    expect(html).toContain('Conexão e ferramentas de teste');
+    expect(html).toContain('Parear outra balança');
+    expect(html).toContain('Ferramentas de teste');
+    expect(html).toContain('Parear GATT');
+    expect(html).toContain('Simular pesagem');
+    expect(html).toContain('Inspetor BLE');
+    expect(html).toContain('Scanner passivo desativado');
+    expect(html).toContain('Ver como ativar');
+  });
+
+  it('mantém subviews de Perfis, Aparência, Lembretes e Sobre com todas as opções existentes', () => {
+    const switcherHtml = renderToStaticMarkup(
+      <ProfileSettingsView
+        user={userA}
+        users={[userA, userB]}
+        records={records}
+        settings={settingsLbFt}
+        initialSubView="switcher"
+        onEditActiveProfile={noop}
+        onAddFamilyMember={noop}
+        onSelectUser={noop}
+        onDeleteUser={noop}
+        onUpdateSettings={noop}
+      />
+    );
+    expect(switcherHtml).toContain('Meu perfil');
+    expect(switcherHtml).toContain('Membro da família');
+    expect(switcherHtml).toContain('Mariana');
+
+    const appearanceHtml = renderToStaticMarkup(
+      <ProfileSettingsView
+        user={userA}
+        users={[userA, userB]}
+        records={records}
+        settings={settingsLbFt}
+        initialSubView="appearance"
+        onEditActiveProfile={noop}
+        onAddFamilyMember={noop}
+        onSelectUser={noop}
+        onDeleteUser={noop}
+        onUpdateSettings={noop}
+      />
+    );
+    expect(appearanceHtml).toContain('Claro');
+    expect(appearanceHtml).toContain('Escuro');
+    expect(appearanceHtml).toContain('Sistema');
+
+    const remindersHtml = renderToStaticMarkup(
+      <ProfileSettingsView
+        user={userA}
+        users={[userA, userB]}
+        records={records}
+        settings={settingsLbFt}
+        initialSubView="reminders"
+        onEditActiveProfile={noop}
+        onAddFamilyMember={noop}
+        onSelectUser={noop}
+        onDeleteUser={noop}
+        onUpdateSettings={noop}
+      />
+    );
+    expect(remindersHtml).toContain('Lembrete de notificação');
+    expect(remindersHtml).toContain('Lembrete de pesagem');
+    expect(remindersHtml).toContain('Lembrete de hidratação');
+
+    const aboutHtml = renderToStaticMarkup(
+      <ProfileSettingsView
+        user={userA}
+        users={[userA, userB]}
+        records={records}
+        settings={settingsLbFt}
+        initialSubView="about"
+        onEditActiveProfile={noop}
+        onAddFamilyMember={noop}
+        onSelectUser={noop}
+        onDeleteUser={noop}
+        onUpdateSettings={noop}
+      />
+    );
+    expect(aboutHtml).toContain('Versão e atualizações');
+    expect(aboutHtml).toContain('Verificar atualizações');
   });
 
   it('reflete unidades lb e ft em DashboardHome, HistoryList e ReportAnalysisTab sem alterar kg no storage', () => {

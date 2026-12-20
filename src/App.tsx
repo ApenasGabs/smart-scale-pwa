@@ -661,6 +661,25 @@ export const App: React.FC = () => {
                 otaStatus={otaStatus}
                 otaResult={otaResult}
                 onCheckUpdates={handleCheckUpdates}
+                pets={pets}
+                syncStatus={syncStatus}
+                status={status}
+                reading={reading}
+                deviceName={scaleService.getDeviceName()}
+                isPassiveScanSupported={isPassiveScanSupported}
+                errorMessage={errorMessage}
+                diagnosticPackets={diagnosticPackets}
+                onStartPassiveScan={handleStartPassiveScan}
+                onConnectGatt={handleConnect}
+                onDisconnect={handleDisconnect}
+                onSimulate={handleSimulate}
+                onClearDiagnostics={() => setDiagnosticPackets([])}
+                onOpenPets={() => handleOpenWeighPet()}
+                onOpenImportExport={() => {
+                  setSelectedRecordId(null);
+                  setActiveTab('history');
+                }}
+                onOpenSheetsSync={() => setIsSyncModalOpen(true)}
               />
             )}
 
