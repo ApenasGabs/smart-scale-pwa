@@ -61,42 +61,42 @@ interface MeasurementDetailsProps {
 }
 
 const BADGE_STYLE_MAP: Record<MetricBadgeTone, string> = {
-  sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  teal: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
-  amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  orange: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
-  rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+  sky: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-600/30 dark:border-sky-500/30',
+  emerald: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/30',
+  teal: 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-600/30 dark:border-teal-500/30',
+  amber: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-600/30 dark:border-amber-500/30',
+  orange: 'bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-600/30 dark:border-orange-500/30',
+  rose: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-600/30 dark:border-rose-500/30'
 };
 
 const MARKER_COLOR_MAP: Record<MetricBadgeTone, string> = {
-  sky: 'bg-sky-400 border-sky-200',
-  emerald: 'bg-emerald-400 border-emerald-200',
-  teal: 'bg-teal-400 border-teal-200',
-  amber: 'bg-amber-400 border-amber-200',
-  orange: 'bg-orange-400 border-orange-200',
-  rose: 'bg-rose-400 border-rose-200'
+  sky: 'bg-sky-500 dark:bg-sky-400 border-white dark:border-sky-200',
+  emerald: 'bg-emerald-500 dark:bg-emerald-400 border-white dark:border-emerald-200',
+  teal: 'bg-teal-500 dark:bg-teal-400 border-white dark:border-teal-200',
+  amber: 'bg-amber-500 dark:bg-amber-400 border-white dark:border-amber-200',
+  orange: 'bg-orange-500 dark:bg-orange-400 border-white dark:border-orange-200',
+  rose: 'bg-rose-500 dark:bg-rose-400 border-white dark:border-rose-200'
 };
 
 const METRIC_ICONS: Record<string, React.ReactNode> = {
-  weight: <Scale className="w-4 h-4 text-brand-400" />,
-  bmi: <Activity className="w-4 h-4 text-teal-400" />,
-  bodyFatPercentage: <Flame className="w-4 h-4 text-amber-400" />,
-  fatMassKg: <Flame className="w-4 h-4 text-orange-400" />,
-  obesityPercentage: <Scale className="w-4 h-4 text-rose-400" />,
-  musclePercentage: <Percent className="w-4 h-4 text-emerald-300" />,
-  muscleMassKg: <Dumbbell className="w-4 h-4 text-emerald-400" />,
-  skeletalMusclePercentage: <BicepsFlexed className="w-4 h-4 text-teal-300" />,
-  skeletalMuscleMassKg: <BicepsFlexed className="w-4 h-4 text-emerald-300" />,
-  proteinPercentage: <Sparkles className="w-4 h-4 text-indigo-300" />,
-  waterPercentage: <Droplets className="w-4 h-4 text-sky-400" />,
-  waterLiters: <Droplets className="w-4 h-4 text-cyan-400" />,
-  bmrKcal: <Zap className="w-4 h-4 text-indigo-400" />,
-  boneMassKg: <ShieldCheck className="w-4 h-4 text-slate-300" />,
-  metabolicAge: <Clock className="w-4 h-4 text-purple-400" />,
-  leanBodyMassKg: <Dumbbell className="w-4 h-4 text-teal-400" />,
-  visceralFat: <Heart className="w-4 h-4 text-rose-400" />,
-  idealWeightKg: <Target className="w-4 h-4 text-brand-300" />
+  weight: <Scale className="w-4 h-4 text-brand" />,
+  bmi: <Activity className="w-4 h-4 text-teal-600 dark:text-teal-400" />,
+  bodyFatPercentage: <Flame className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
+  fatMassKg: <Flame className="w-4 h-4 text-orange-600 dark:text-orange-400" />,
+  obesityPercentage: <Scale className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
+  musclePercentage: <Percent className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />,
+  muscleMassKg: <Dumbbell className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
+  skeletalMusclePercentage: <BicepsFlexed className="w-4 h-4 text-teal-600 dark:text-teal-300" />,
+  skeletalMuscleMassKg: <BicepsFlexed className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />,
+  proteinPercentage: <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-300" />,
+  waterPercentage: <Droplets className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
+  waterLiters: <Droplets className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />,
+  bmrKcal: <Zap className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
+  boneMassKg: <ShieldCheck className="w-4 h-4 text-text-secondary" />,
+  metabolicAge: <Clock className="w-4 h-4 text-purple-600 dark:text-purple-400" />,
+  leanBodyMassKg: <Dumbbell className="w-4 h-4 text-teal-600 dark:text-teal-400" />,
+  visceralFat: <Heart className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
+  idealWeightKg: <Target className="w-4 h-4 text-brand" />
 };
 
 const formatDateTimePt = (iso: string): string => {
@@ -348,7 +348,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
     return (
       <div
         key={item.id}
-        className="bg-slate-800/60 border border-slate-700/60 rounded-2xl overflow-hidden transition-colors hover:border-slate-600/80"
+        className="bg-surface border border-border rounded-2xl overflow-hidden transition-colors hover:border-brand/50"
       >
         <button
           type="button"
@@ -357,23 +357,23 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
           className="w-full p-3.5 text-left space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-2 rounded-xl bg-slate-900/80 border border-slate-700/70 shrink-0">
-                {METRIC_ICONS[item.id] ?? <Activity className="w-4 h-4 text-brand-400" />}
+            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+              <div className="p-2 rounded-xl bg-bg-app border border-border shrink-0">
+                {METRIC_ICONS[item.id] ?? <Activity className="w-4 h-4 text-brand" />}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-200 truncate">{item.label}</p>
-                <p className="text-[10px] text-slate-400 truncate">{item.referenceText}</p>
+                <p className="text-xs font-semibold text-text-primary truncate">{item.label}</p>
+                <p className="text-[10px] text-text-muted truncate">{item.referenceText}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
               <div className="text-right">
-                <span className="text-sm font-extrabold text-white font-mono">
+                <span className="text-sm font-extrabold text-text-primary font-mono">
                   {item.formattedValue}
                 </span>
                 {item.formattedValue !== '--' && (
-                  <span className="text-[10px] text-slate-400 ml-1">{item.unit}</span>
+                  <span className="text-[10px] text-text-muted ml-1">{item.unit}</span>
                 )}
               </div>
 
@@ -385,7 +385,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                 {item.badgeLabel}
               </span>
 
-              <span className="text-slate-400">
+              <span className="text-text-muted">
                 {isExpanded ? (
                   <ChevronUp className="w-4 h-4" />
                 ) : (
@@ -397,7 +397,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
 
           {/* Reference progress bar */}
           {item.value !== null && (
-            <div className="relative h-1.5 w-full rounded-full bg-slate-900 border border-slate-700/60 overflow-visible">
+            <div className="relative h-1.5 w-full rounded-full bg-bg-app border border-border overflow-visible">
               {hasHealthyBand && (
                 <div
                   style={{
@@ -418,11 +418,11 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
         </button>
 
         {isExpanded && (
-          <div className="px-3.5 pb-3.5 pt-2.5 border-t border-slate-700/50 bg-slate-900/50 text-xs text-slate-300 space-y-1.5">
+          <div className="px-3.5 pb-3.5 pt-2.5 border-t border-border bg-bg-app/60 text-xs text-text-secondary space-y-1.5">
             <p className="leading-relaxed text-[11px]">{item.description}</p>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-muted pt-1">
               <span>{item.referenceText}</span>
-              <span className="font-mono text-slate-300">
+              <span className="font-mono text-text-primary">
                 Atual: {item.formattedValue} {item.formattedValue !== '--' ? item.unit : ''}
               </span>
             </div>
@@ -439,14 +439,14 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface hover:bg-bg-app text-text-primary text-xs font-semibold rounded-xl border border-border transition-colors shrink-0"
         >
           <ArrowLeft className="w-4 h-4" /> Voltar
         </button>
 
         <div className="text-center min-w-0">
-          <h2 className="text-sm font-extrabold text-white truncate">Detalhes da Medição</h2>
-          <p className="text-[11px] text-slate-400 truncate">{formatDateTimePt(record.timestamp)}</p>
+          <h2 className="text-sm font-extrabold text-text-primary truncate">Detalhes da Medição</h2>
+          <p className="text-[11px] text-text-muted truncate">{formatDateTimePt(record.timestamp)}</p>
         </div>
 
         {onDeleteRecord ? (
@@ -455,7 +455,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
             onClick={() => onDeleteRecord(record.id)}
             title="Excluir medição"
             aria-label="Excluir medição"
-            className="p-2 bg-slate-800 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 rounded-xl border border-slate-700 transition-colors"
+            className="p-2 bg-surface hover:bg-rose-500/15 text-text-muted hover:text-rose-600 dark:hover:text-rose-400 rounded-xl border border-border transition-colors shrink-0"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -468,7 +468,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
       <div
         role="tablist"
         aria-label="Visualizações da medição"
-        className="flex items-center p-1 bg-slate-900/90 border border-slate-800 rounded-2xl"
+        className="flex items-center p-1 bg-surface border border-border rounded-2xl"
       >
         <button
           id="tab-metrics"
@@ -479,8 +479,8 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
           onClick={() => setDetailTab('metrics')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-xl transition-all ${
             detailTab === 'metrics'
-              ? 'bg-brand-500 text-slate-950 shadow-lg shadow-brand-500/20'
-              : 'text-slate-400 hover:text-white'
+              ? 'bg-brand text-on-brand shadow-sm'
+              : 'text-text-secondary hover:text-text-primary'
           }`}
         >
           <Scale className="w-3.5 h-3.5" /> Métricas corporais
@@ -495,8 +495,8 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
           onClick={() => setDetailTab('analysis')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-xl transition-all ${
             detailTab === 'analysis'
-              ? 'bg-brand-500 text-slate-950 shadow-lg shadow-brand-500/20'
-              : 'text-slate-400 hover:text-white'
+              ? 'bg-brand text-on-brand shadow-sm'
+              : 'text-text-secondary hover:text-text-primary'
           }`}
         >
           <FileBarChart2 className="w-3.5 h-3.5" /> Análise do relatório
@@ -506,19 +506,19 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
       {detailTab === 'metrics' ? (
         <div id="panel-metrics" role="tabpanel" aria-labelledby="tab-metrics" className="space-y-4">
           {/* 1. Card Superior da Medição */}
-          <section className="p-4 sm:p-5 bg-gradient-to-br from-slate-800/90 to-slate-900 border border-slate-700/80 rounded-3xl space-y-4 shadow-md">
+          <section className="p-4 sm:p-5 bg-surface border border-border rounded-3xl space-y-4 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+                <span className="text-[11px] uppercase tracking-wider text-text-muted font-semibold">
                   Peso Registrado
                 </span>
                 <div className="flex items-baseline gap-2 mt-0.5">
-                  <span className="text-4xl sm:text-5xl font-black text-white font-mono tracking-tight">
+                  <span className="text-4xl sm:text-5xl font-black text-text-primary font-mono tracking-tight">
                     {formatWeightValue(record.metrics.weightKg, weightUnit, 1)}
                   </span>
-                  <span className="text-lg font-bold text-brand-400">{weightUnit}</span>
+                  <span className="text-lg font-bold text-brand">{weightUnit}</span>
                 </div>
-                <p className="text-xs text-slate-400 mt-1">{formatDateTimePt(record.timestamp)}</p>
+                <p className="text-xs text-text-muted mt-1">{formatDateTimePt(record.timestamp)}</p>
               </div>
 
               <div className="flex flex-col items-end gap-1.5">
@@ -530,7 +530,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                   {weightClassification.label}
                 </span>
                 {record.metrics.bodyType && (
-                  <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-lg bg-brand-500/10 text-brand-300 border border-brand-500/30">
+                  <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-lg bg-brand-tint text-brand border border-brand/30">
                     Biotipo: {record.metrics.bodyType.label}
                   </span>
                 )}
@@ -538,16 +538,16 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
             </div>
 
             {/* Editable Notes */}
-            <div className="p-3 rounded-2xl bg-slate-900/70 border border-slate-700/60 space-y-2">
+            <div className="p-3 rounded-2xl bg-bg-app/70 border border-border space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200">
-                  <StickyNote className="w-3.5 h-3.5 text-brand-400" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-primary">
+                  <StickyNote className="w-3.5 h-3.5 text-brand" />
                   Notas da medição
                 </span>
 
                 <div className="flex items-center gap-2">
                   {notesSavedFeedback && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
                       <Check className="w-3 h-3" /> Salvo offline
                     </span>
                   )}
@@ -555,9 +555,9 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsEditingNotes(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 border border-slate-700 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface hover:bg-bg-app text-[11px] font-semibold text-text-primary border border-border transition-colors"
                     >
-                      <Edit3 className="w-3 h-3 text-brand-400" />
+                      <Edit3 className="w-3 h-3 text-brand" />
                       {record.notes ? 'Editar' : 'Adicionar nota'}
                     </button>
                   )}
@@ -573,7 +573,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     maxLength={500}
                     placeholder="Ex: Pesagem em jejum logo ao acordar, após treino..."
                     aria-label="Editar notas da medição"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-brand-500"
+                    className="w-full px-3 py-2 rounded-xl bg-surface border border-border text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand"
                   />
                   <div className="flex items-center justify-end gap-2">
                     <button
@@ -582,25 +582,25 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                         setNotesDraft(record.notes ?? '');
                         setIsEditingNotes(false);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium"
+                      className="px-3 py-1.5 rounded-xl bg-surface hover:bg-bg-app border border-border text-xs text-text-secondary font-medium"
                     >
                       Cancelar
                     </button>
                     <button
                       type="button"
                       onClick={handleSaveNotes}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-slate-950 text-xs font-bold"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand hover:opacity-90 text-on-brand text-xs font-bold"
                     >
                       <Check className="w-3.5 h-3.5" /> Salvar nota
                     </button>
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">
+                <p className="text-xs text-text-secondary leading-relaxed whitespace-pre-wrap">
                   {record.notes ? (
                     record.notes
                   ) : (
-                    <span className="text-slate-500 italic">
+                    <span className="text-text-muted italic">
                       Nenhuma nota adicionada a esta pesagem.
                     </span>
                   )}
@@ -609,14 +609,14 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
             </div>
 
             {/* Local Progress Photo (IndexedDB) */}
-            <div className="p-3 rounded-2xl bg-slate-900/70 border border-slate-700/60 space-y-2.5">
+            <div className="p-3 rounded-2xl bg-bg-app/70 border border-border space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <Camera className="w-3.5 h-3.5 text-brand-400" />
-                  <span className="text-xs font-semibold text-slate-200">
+                  <Camera className="w-3.5 h-3.5 text-brand" />
+                  <span className="text-xs font-semibold text-text-primary">
                     Foto de progresso local
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-surface text-text-muted border border-border">
                     IndexedDB
                   </span>
                 </div>
@@ -635,7 +635,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     type="button"
                     disabled={isPhotoLoading}
                     onClick={() => photoInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/15 hover:bg-brand-500/25 disabled:opacity-50 text-brand-300 text-[11px] font-semibold border border-brand-500/30 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-tint hover:opacity-90 disabled:opacity-50 text-brand text-[11px] font-semibold border border-brand/30 transition-colors"
                   >
                     {isPhotoLoading ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -651,7 +651,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                       disabled={isPhotoLoading}
                       onClick={handleRemovePhoto}
                       aria-label="Remover foto local"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-50 text-rose-300 text-[11px] font-semibold border border-rose-500/30 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-50 text-rose-700 dark:text-rose-300 text-[11px] font-semibold border border-rose-600/30 dark:border-rose-500/30 transition-colors"
                     >
                       <Trash2 className="w-3 h-3" /> Remover
                     </button>
@@ -660,7 +660,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
               </div>
 
               {photoError && (
-                <p className="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-2.5 py-1.5">
+                <p className="text-[11px] text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-600/30 dark:border-rose-500/30 rounded-xl px-2.5 py-1.5">
                   {photoError}
                 </p>
               )}
@@ -670,7 +670,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsLightboxOpen(true)}
-                    className="relative group w-20 h-20 rounded-xl overflow-hidden border border-slate-700 bg-slate-950 shrink-0"
+                    className="relative group w-20 h-20 rounded-xl overflow-hidden border border-border bg-bg-app shrink-0"
                   >
                     <img
                       src={photoUrl}
@@ -678,13 +678,13 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
                   </button>
-                  <div className="min-w-0 text-[11px] text-slate-400 space-y-0.5">
-                    <p className="text-slate-200 font-medium">
+                  <div className="min-w-0 text-[11px] text-text-muted space-y-0.5">
+                    <p className="text-text-primary font-medium">
                       Armazenada offline no navegador
                     </p>
                     {photoRecord && (
                       <p>
-                        Tamanho comprimido: <strong className="text-slate-300">{formatBytes(photoRecord.sizeBytes)}</strong>
+                        Tamanho comprimido: <strong className="text-text-secondary">{formatBytes(photoRecord.sizeBytes)}</strong>
                         {photoRecord.width && photoRecord.height
                           ? ` • ${photoRecord.width}×${photoRecord.height}px`
                           : ''}
@@ -693,14 +693,14 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsLightboxOpen(true)}
-                      className="text-brand-400 hover:text-brand-300 font-semibold"
+                      className="text-brand hover:opacity-80 font-semibold"
                     >
                       Ampliar visualização
                     </button>
                   </div>
                 </div>
               ) : (
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-text-muted">
                   Adicione uma foto comprimida localmente (nunca enviada para servidores externos).
                 </p>
               )}
@@ -721,13 +721,13 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
             className="grid grid-cols-1 sm:grid-cols-2 gap-3"
           >
             {/* Comparado com a última vez */}
-            <div className="p-4 bg-slate-800/70 border border-slate-700/70 rounded-2xl flex flex-col justify-between gap-2">
+            <div className="p-4 bg-surface border border-border rounded-2xl flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-200">
+                <span className="text-xs font-bold text-text-primary">
                   Comparado com a última vez
                 </span>
                 {comparisons.previous && (
-                  <span className="text-[10px] text-slate-400 font-mono">
+                  <span className="text-[10px] text-text-muted font-mono">
                     {formatShortDatePt(comparisons.previous.previousRecord.timestamp)}
                   </span>
                 )}
@@ -739,10 +739,10 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     <div
                       className={`p-2 rounded-xl border ${
                         comparisons.previous.trend === 'down'
-                          ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                          ? 'bg-emerald-500/15 border-emerald-600/30 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
                           : comparisons.previous.trend === 'up'
-                            ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                            : 'bg-slate-700/60 border-slate-600 text-slate-300'
+                            ? 'bg-amber-500/15 border-amber-600/30 dark:border-amber-500/30 text-amber-700 dark:text-amber-400'
+                            : 'bg-bg-app border-border text-text-secondary'
                       }`}
                     >
                       {comparisons.previous.trend === 'down' ? (
@@ -754,10 +754,10 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                       )}
                     </div>
                     <div>
-                      <div className="text-lg font-extrabold text-white font-mono">
+                      <div className="text-lg font-extrabold text-text-primary font-mono">
                         {formatWeight(comparisons.previous.weightDeltaKg, weightUnit, { signed: true })}
                       </div>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-text-muted">
                         Anterior: {formatWeight(comparisons.previous.previousRecord.metrics.weightKg, weightUnit)}
                       </p>
                     </div>
@@ -767,25 +767,25 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectRecord(comparisons.previous!.previousRecord)}
-                      className="text-[11px] font-semibold text-brand-400 hover:text-brand-300"
+                      className="text-[11px] font-semibold text-brand hover:opacity-80"
                     >
                       Abrir
                     </button>
                   )}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-text-muted">
                   Primeira medição registrada — sem pesagem anterior para comparar.
                 </p>
               )}
             </div>
 
             {/* Melhor peso de 30 dias */}
-            <div className="p-4 bg-slate-800/70 border border-slate-700/70 rounded-2xl flex flex-col justify-between gap-2">
+            <div className="p-4 bg-surface border border-border rounded-2xl flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-200">Melhor peso de 30 dias</span>
+                <span className="text-xs font-bold text-text-primary">Melhor peso de 30 dias</span>
                 {comparisons.best30Days && (
-                  <span className="text-[10px] text-slate-400 font-mono">
+                  <span className="text-[10px] text-text-muted font-mono">
                     {formatShortDatePt(comparisons.best30Days.bestRecord.timestamp)}
                   </span>
                 )}
@@ -794,14 +794,14 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
               {comparisons.best30Days ? (
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-xl bg-teal-500/15 border border-teal-500/30 text-teal-300">
+                    <div className="p-2 rounded-xl bg-teal-500/15 border border-teal-600/30 dark:border-teal-500/30 text-teal-700 dark:text-teal-300">
                       <Award className="w-4 h-4" />
                     </div>
                     <div>
-                      <div className="text-lg font-extrabold text-white font-mono">
+                      <div className="text-lg font-extrabold text-text-primary font-mono">
                         {formatWeight(comparisons.best30Days.bestRecord.metrics.weightKg, weightUnit)}
                       </div>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-text-muted">
                         {comparisons.best30Days.isCurrentBest
                           ? 'Esta medição é o melhor peso em 30 dias!'
                           : `Diferença atual: ${formatWeight(comparisons.best30Days.weightDeltaFromBestKg, weightUnit, { signed: true })}`}
@@ -810,7 +810,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                   </div>
 
                   {comparisons.best30Days.isCurrentBest ? (
-                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30 shrink-0">
+                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-600/30 dark:border-teal-500/30 shrink-0">
                       Recorde 30d
                     </span>
                   ) : (
@@ -818,7 +818,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectRecord(comparisons.best30Days!.bestRecord)}
-                        className="text-[11px] font-semibold text-brand-400 hover:text-brand-300"
+                        className="text-[11px] font-semibold text-brand hover:opacity-80"
                       >
                         Abrir
                       </button>
@@ -826,45 +826,45 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                   )}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400">Sem histórico na janela de 30 dias.</p>
+                <p className="text-xs text-text-muted">Sem histórico na janela de 30 dias.</p>
               )}
             </div>
           </section>
 
           {/* 4. Snapshot do Perfil na Data */}
-          <section className="p-4 bg-slate-800/60 border border-slate-700/60 rounded-2xl space-y-2.5">
+          <section className="p-4 bg-surface border border-border rounded-2xl space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-                <User className="w-4 h-4 text-brand-400" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-text-primary">
+                <User className="w-4 h-4 text-brand" />
                 Snapshot do Perfil na Medição
               </div>
               {snapshot.isLegacyFallback && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">
+                <span className="text-[10px] px-2 py-0.5 rounded bg-bg-app text-text-muted border border-border">
                   Perfil atual (registro legado)
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-              <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/50">
-                <span className="text-[10px] text-slate-400 block">Idade real</span>
-                <strong className="text-white">{snapshot.age} anos</strong>
+              <div className="p-2.5 rounded-xl bg-bg-app/70 border border-border">
+                <span className="text-[10px] text-text-muted block">Idade real</span>
+                <strong className="text-text-primary">{snapshot.age} anos</strong>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/50">
-                <span className="text-[10px] text-slate-400 flex items-center gap-1">
-                  <Ruler className="w-3 h-3 text-brand-400" /> Altura
+              <div className="p-2.5 rounded-xl bg-bg-app/70 border border-border">
+                <span className="text-[10px] text-text-muted flex items-center gap-1">
+                  <Ruler className="w-3 h-3 text-brand" /> Altura
                 </span>
-                <strong className="text-white">{formatHeight(snapshot.heightCm, heightUnit)}</strong>
+                <strong className="text-text-primary">{formatHeight(snapshot.heightCm, heightUnit)}</strong>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/50">
-                <span className="text-[10px] text-slate-400 block">Sexo</span>
-                <strong className="text-white">
+              <div className="p-2.5 rounded-xl bg-bg-app/70 border border-border">
+                <span className="text-[10px] text-text-muted block">Sexo</span>
+                <strong className="text-text-primary">
                   {snapshot.gender === 'female' ? 'Feminino' : 'Masculino'}
                 </strong>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/50">
-                <span className="text-[10px] text-slate-400 block">Meta / Delta</span>
-                <strong className="text-white">
+              <div className="p-2.5 rounded-xl bg-bg-app/70 border border-border">
+                <span className="text-[10px] text-text-muted block">Meta / Delta</span>
+                <strong className="text-text-primary">
                   {snapshot.targetWeightKg !== undefined
                     ? `${formatWeight(snapshot.targetWeightKg, weightUnit)} (${formatWeight(
                         snapshot.weightGoalDeltaKg ?? 0,
@@ -874,9 +874,9 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     : 'Não definida'}
                 </strong>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/50 col-span-2 sm:col-span-1">
-                <span className="text-[10px] text-slate-400 block">Impedância</span>
-                <strong className="text-white font-mono">
+              <div className="p-2.5 rounded-xl bg-bg-app/70 border border-border col-span-2 sm:col-span-1">
+                <span className="text-[10px] text-text-muted block">Impedância</span>
+                <strong className="text-text-primary font-mono">
                   {snapshot.impedanceOhms !== undefined ? `${snapshot.impedanceOhms} Ω` : '--'}
                 </strong>
               </div>
@@ -886,14 +886,14 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
           {/* 5. Lista Completa das 18 Métricas */}
           <section aria-label="Lista completa das 18 métricas corporais" className="space-y-2.5">
             <div className="flex items-center justify-between gap-2 px-1">
-              <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-brand-400" />
+              <h3 className="text-sm font-bold text-text-primary flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-brand" />
                 Todas as Métricas ({metricItems.length})
               </h3>
               <button
                 type="button"
                 onClick={toggleExpandAll}
-                className="text-[11px] font-semibold text-brand-400 hover:text-brand-300"
+                className="text-[11px] font-semibold text-brand hover:opacity-80"
               >
                 {allExpanded ? 'Recolher todas' : 'Expandir todas'}
               </button>
@@ -914,22 +914,22 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Visualização ampliada da foto de progresso"
-          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-scrim/80 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setIsLightboxOpen(false)}
         >
           <div
-            className="relative max-w-xl w-full bg-slate-900 border border-slate-700 rounded-3xl p-3 space-y-3"
+            className="relative max-w-xl w-full bg-surface border border-border rounded-3xl p-3 space-y-3 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-semibold text-slate-200">
+              <span className="text-xs font-semibold text-text-primary">
                 Foto de progresso • {formatDateTimePt(record.timestamp)}
               </span>
               <button
                 type="button"
                 onClick={() => setIsLightboxOpen(false)}
                 aria-label="Fechar visualização ampliada"
-                className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
+                className="p-1.5 rounded-xl bg-bg-app hover:bg-border/40 text-text-secondary border border-border"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -937,7 +937,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
             <img
               src={photoUrl}
               alt="Foto de progresso ampliada"
-              className="w-full max-h-[75vh] object-contain rounded-2xl bg-slate-950"
+              className="w-full max-h-[75vh] object-contain rounded-2xl bg-bg-app"
             />
           </div>
         </div>
