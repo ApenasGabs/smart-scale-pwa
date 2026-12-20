@@ -33,14 +33,15 @@ describe('App Header Responsivo (Issue #32)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renderiza container raiz com overflow-x-clip e header compacto para mobile sem overflow', () => {
+  it('renderiza container raiz com overflow-x-clip e header da Home sem barra legada nem backdrop-blur', () => {
     const html = renderToStaticMarkup(<App />);
 
     expect(html).toContain('overflow-x-clip');
     expect(html).toContain('<header');
     expect(html).not.toContain('backdrop-blur');
-    expect(html).toContain('hidden sm:block');
+    expect(html).not.toContain('SmartScale');
     expect(html).toContain('aria-label="Perfil:');
-    expect(html).toContain('hidden sm:inline max-w-[90px] truncate');
+    expect(html).toContain('aria-label="Sincronização Google Sheets"');
+    expect(html).toContain('data-testid="privacy-toggle"');
   });
 });

@@ -63,7 +63,7 @@ describe('HistoryView e ReportView', () => {
     expect(html).toContain('Tudo');
     expect(html).toContain('Média do período');
     expect(html).toContain('em 30 dias');
-    expect(html).toContain('67.1 kg');
+    expect(html).toContain('67,1 kg');
     expect(html).toContain('OKOK · IMC');
     expect(html).toContain('Manual');
   });
@@ -93,7 +93,7 @@ describe('HistoryView e ReportView', () => {
     expect(html).toContain('Esta semana');
     expect(html).toContain('Você perdeu');
     expect(html).toContain('role="progressbar"');
-    expect(html).toContain('65.0 kg');
+    expect(html).toContain('65,0 kg');
     expect(html).toContain('O que mudou');
     expect(html).toContain('Gordura corporal');
     expect(html).toContain('Massa muscular');

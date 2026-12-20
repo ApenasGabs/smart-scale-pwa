@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { MeasurementRecord, WeightUnit } from '../types';
-import { formatWeight } from '../services/units';
+import { formatPtBrNumber, formatWeightPtBr } from '../services/units';
 
 export type HistoryPeriod = '30d' | '90d' | '1y' | 'all';
 
@@ -147,7 +147,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             <p className="text-sm font-medium text-text-muted">Média do período</p>
             <p className="text-[28px] leading-tight font-bold text-text-primary mt-0.5">
               {summary.avgWeightKg !== null
-                ? formatWeight(summary.avgWeightKg, weightUnit, { decimals: 1 })
+                ? formatWeightPtBr(summary.avgWeightKg, weightUnit, { decimals: 1 })
                 : '--'}
             </p>
           </div>
@@ -160,8 +160,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 }`}
               >
                 {Math.abs(summary.deltaKg) < 0.05
-                  ? `0.0 ${weightUnit}`
-                  : formatWeight(summary.deltaKg, weightUnit, { decimals: 1, signed: true })}
+                  ? `0,0 ${weightUnit}`
+                  : formatWeightPtBr(summary.deltaKg, weightUnit, { decimals: 1, signed: true })}
               </p>
               <p className="text-xs font-medium text-text-muted">{activePeriodMeta.summaryLabel}</p>
             </div>
@@ -171,12 +171,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         {summary.bars.length > 0 && (
           <div
             aria-hidden="true"
-            className="h-16 flex items-end gap-2 pt-2 border-b border-border"
+            className="h-16 grid grid-cols-10 items-end gap-2 pt-2 border-b border-border"
           >
             {summary.bars.map((bar) => (
               <div
                 key={bar.id}
-                className="flex-1 bg-brand-tint rounded-t-md transition-all"
+                className="w-full bg-brand-tint rounded-t-md transition-all"
                 style={{ height: `${bar.heightPct}%` }}
               />
             ))}
@@ -221,7 +221,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               rec.metrics.impedanceOhms === undefined || rec.metrics.impedanceOhms <= 0;
             const sourceLabel = isManual
               ? 'Manual'
-              : `OKOK · IMC ${rec.metrics.bmi.value.toFixed(1)}`;
+              : `OKOK · IMC ${formatPtBrNumber(rec.metrics.bmi.value, 1)}`;
 
             return (
               <li key={rec.id}>
@@ -235,7 +235,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       {formatMeasurementDateTime(rec.timestamp)}
                     </p>
                     <p className="text-xl font-bold text-text-primary mt-0.5">
-                      {formatWeight(rec.metrics.weightKg, weightUnit, { decimals: 1 })}
+                      {formatWeightPtBr(rec.metrics.weightKg, weightUnit, { decimals: 1 })}
                     </p>
                     <p className="text-xs font-medium text-text-muted mt-0.5">{sourceLabel}</p>
                   </div>
@@ -252,8 +252,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                         }`}
                       >
                         {Math.abs(delta) < 0.05
-                          ? `0.0 ${weightUnit}`
-                          : formatWeight(delta, weightUnit, { decimals: 1, signed: true })}
+                          ? `0,0 ${weightUnit}`
+                          : formatWeightPtBr(delta, weightUnit, { decimals: 1, signed: true })}
                       </span>
                     )}
                     <ChevronRight className="w-5 h-5 text-text-muted" aria-hidden="true" />

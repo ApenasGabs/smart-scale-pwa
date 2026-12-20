@@ -4,7 +4,7 @@ import {
   getNextReminderDate,
   getPetWeightDelta
 } from '../services/petStorage';
-import { formatWeight } from '../services/units';
+import { formatWeightPtBr } from '../services/units';
 import { PawPrint, Plus, Scale } from 'lucide-react';
 
 interface PetsSectionProps {
@@ -71,7 +71,7 @@ export const PetsSection: React.FC<PetsSectionProps> = ({
           </div>
         </div>
       ) : (
-        <div className="bg-surface border border-border rounded-xl divide-y divide-border">
+        <div className="divide-y divide-border">
           {pets.map((pet) => {
             const records = petMeasurements.filter((r) => r.petId === pet.id);
             const latest = records[0] ?? null;
@@ -81,15 +81,15 @@ export const PetsSection: React.FC<PetsSectionProps> = ({
               : null;
 
             const weightPart = latest
-              ? formatWeight(latest.petWeightKg, weightUnit, { decimals: 1, privacyMode })
-              : `--.- ${weightUnit}`;
+              ? formatWeightPtBr(latest.petWeightKg, weightUnit, { decimals: 1, privacyMode })
+              : `-- ${weightUnit}`;
             const deltaPart =
               delta !== null && !privacyMode
-                ? ` · ${formatWeight(delta, weightUnit, { decimals: 1, signed: true })}`
+                ? ` · ${formatWeightPtBr(delta, weightUnit, { decimals: 1, signed: true })}`
                 : '';
             const goalPart =
               pet.targetWeightKg !== undefined
-                ? ` · meta ${formatWeight(pet.targetWeightKg, weightUnit, {
+                ? ` · meta ${formatWeightPtBr(pet.targetWeightKg, weightUnit, {
                     decimals: 1,
                     privacyMode
                   })}`
@@ -99,7 +99,7 @@ export const PetsSection: React.FC<PetsSectionProps> = ({
               <div
                 key={pet.id}
                 data-testid={`pet-card-${pet.id}`}
-                className="p-4 flex items-center justify-between gap-3"
+                className="py-3.5 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="w-10 h-10 rounded-xl bg-warning-tint text-warning flex items-center justify-center shrink-0">

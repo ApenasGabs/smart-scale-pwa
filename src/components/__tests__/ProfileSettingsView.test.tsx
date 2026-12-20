@@ -79,7 +79,7 @@ describe('ProfileSettingsView e Perfil › Balança (APE-2244 / APE-972)', () =>
     expect(html).toContain('Perfil');
     expect(html).toContain('Gabriel');
     expect(html).toContain(`5&#x27;9&quot;`);
-    expect(html).toContain('158.7 lb');
+    expect(html).toContain('158,7 lb');
     expect(html).toContain('Trocar');
     expect(html).toContain('Balança');
     expect(html).toContain('Pets');
@@ -216,7 +216,7 @@ describe('ProfileSettingsView e Perfil › Balança (APE-2244 / APE-972)', () =>
         onClearDiagnostics={noop}
       />
     );
-    expect(dashHtml).toContain('165.3');
+    expect(dashHtml).toContain('165,3');
     expect(dashHtml).toContain('lb');
 
     const histHtml = renderToStaticMarkup(

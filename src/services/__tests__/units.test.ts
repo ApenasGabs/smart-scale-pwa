@@ -116,7 +116,7 @@ describe('units & theme & profile services', () => {
     expect(migrated.privacyMode).toBe(true);
     expect(migrated.weightUnit).toBe('kg');
     expect(migrated.heightUnit).toBe('cm');
-    expect(migrated.themeMode).toBe('dark');
+    expect(migrated.themeMode).toBe('system');
     expect(migrated.reminders.weighInTime).toBe('07:30');
 
     const saved = StorageService.saveSettings({

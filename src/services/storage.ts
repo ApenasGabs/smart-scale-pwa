@@ -41,7 +41,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   privacyMode: false,
   weightUnit: 'kg',
   heightUnit: 'cm',
-  themeMode: 'dark',
+  themeMode: 'system',
   reminders: { ...DEFAULT_REMINDERS }
 };
 
