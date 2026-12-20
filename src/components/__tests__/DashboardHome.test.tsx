@@ -75,6 +75,10 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(html).toContain('IMC');
     expect(html).toContain('Gordura');
     expect(html).toContain('Músculo');
+    expect(html).toContain('data-testid="home-metric-status-bmi"');
+    expect(html).toContain('data-testid="home-metric-status-fat"');
+    expect(html).toContain('data-testid="home-metric-status-muscle"');
+    expect(html).toContain('w-2 h-2 rounded-full shrink-0');
     expect(html).toContain('Ver as 22 métricas da medição');
     expect(html).toContain('-0,8 kg');
     expect(html).toContain('Últimos 30 dias');
