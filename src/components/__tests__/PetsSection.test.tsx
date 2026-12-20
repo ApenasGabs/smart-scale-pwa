@@ -74,7 +74,7 @@ describe('Pets UI (PetsSection, PetWeighWizardModal, PetProfileModal & QuickActi
 
     expect(html).toContain('data-testid="pets-empty-state"');
     expect(html).toContain('Cadastrar Pet');
-    expect(html).toContain('Pesar agora');
+    expect(html).toContain('Pesar um pet');
   });
 
   it('renderiza card do pet com peso, variação, meta e atalhos de agenda', () => {
@@ -93,11 +93,11 @@ describe('Pets UI (PetsSection, PetWeighWizardModal, PetProfileModal & QuickActi
 
     expect(html).toContain('data-testid="pet-card-pet-thor"');
     expect(html).toContain('Thor');
-    expect(html).toContain('7.65 kg');
-    expect(html).toContain('+0.25 kg');
-    expect(html).toContain('7.50 kg');
-    expect(html).toContain('.ics');
-    expect(html).toContain('calendar.google.com/calendar/render');
+    expect(html).toContain('7.7 kg');
+    expect(html).toContain('+0.3 kg');
+    expect(html).toContain('7.5 kg');
+    expect(html).toContain('Pesar Thor');
+    expect(html).toContain('divide-y divide-border');
   });
 
   it('oculta peso do pet quando privacyMode está ativo', () => {
@@ -178,13 +178,11 @@ describe('Pets UI (PetsSection, PetWeighWizardModal, PetProfileModal & QuickActi
       <QuickActionSheet
         isOpen={true}
         onClose={noop}
-        onWeighNow={noop}
         onManualWeight={noop}
         onWeighPet={noop}
-        onLogHabit={noop}
       />
     );
     expect(sheetHtml).toContain('data-testid="action-weigh-pet"');
-    expect(sheetHtml).toContain('Pesar Pet (2 etapas)');
+    expect(sheetHtml).toContain('Pesar um pet');
   });
 });

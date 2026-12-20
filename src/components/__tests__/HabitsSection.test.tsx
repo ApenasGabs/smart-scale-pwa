@@ -64,25 +64,21 @@ describe('HabitsSection & QuickActionSheet (APE-973)', () => {
     );
 
     expect(html).toContain('data-testid="habit-card-water"');
-    expect(html).toContain('Beber Água');
-    expect(html).toContain('+250ml');
-    expect(html).toContain('+450ml');
-    expect(html).toContain('water-drop-clip');
+    expect(html).toContain('Água');
+    expect(html).toContain('+250 ml');
 
     expect(html).toContain('data-testid="habit-card-measurements"');
-    expect(html).toContain('Medidas Corporais');
+    expect(html).toContain('Medidas');
     expect(html).toContain('82.0 cm');
 
     expect(html).toContain('data-testid="habit-card-fasting"');
-    expect(html).toContain('Jejum Intermitente');
-    expect(html).toContain('Finalizar Jejum');
+    expect(html).toContain('Jejum');
+    expect(html).toContain('Finalizar');
 
     expect(html).toContain('data-testid="habit-card-calories"');
     expect(html).toContain('Calorias');
-    expect(html).toContain('Café');
-    expect(html).toContain('Almoço');
-    expect(html).toContain('Jantar');
-    expect(html).toContain('Lanche');
+    expect(html).toContain('Registrar');
+    expect(html).toContain('divide-y divide-border');
   });
 
   it('oculta módulos desabilitados na Home', () => {
@@ -114,16 +110,15 @@ describe('HabitsSection & QuickActionSheet (APE-973)', () => {
       <QuickActionSheet
         isOpen={true}
         onClose={noop}
-        onWeighNow={noop}
         onManualWeight={noop}
-        onLogHabit={noop}
-        onOpenFasting={noop}
+        onWeighPet={noop}
+        onImportOkok={noop}
       />
     );
-    expect(sheetHtml).toContain('Registrar água');
-    expect(sheetHtml).toContain('Cintura &amp; Medidas');
-    expect(sheetHtml).toContain('Jejum');
-    expect(sheetHtml).toContain('Calorias');
+    expect(sheetHtml).toContain('Outras formas de registrar');
+    expect(sheetHtml).toContain('Digitar peso');
+    expect(sheetHtml).toContain('Pesar um pet');
+    expect(sheetHtml).toContain('Importar planilha OKOK');
 
     const modalHtml = renderToStaticMarkup(
       <HabitQuickLogModal

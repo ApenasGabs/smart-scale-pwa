@@ -1,25 +1,20 @@
 import React from 'react';
-import { HabitLogType } from '../types';
-import { Clock, Droplets, Flame, PawPrint, PenLine, Radio, Ruler, X } from 'lucide-react';
+import { FileSpreadsheet, PawPrint, PenLine } from 'lucide-react';
 
 interface QuickActionSheetProps {
   isOpen: boolean;
   onClose: () => void;
-  onWeighNow: () => void;
   onManualWeight: () => void;
   onWeighPet?: () => void;
-  onLogHabit: (type: HabitLogType) => void;
-  onOpenFasting?: () => void;
+  onImportOkok?: () => void;
 }
 
 export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
   isOpen,
   onClose,
-  onWeighNow,
   onManualWeight,
   onWeighPet,
-  onLogHabit,
-  onOpenFasting
+  onImportOkok,
 }) => {
   if (!isOpen) return null;
 
@@ -27,28 +22,24 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Ações rápidas"
+      aria-labelledby="quick-action-sheet-title"
       data-testid="quick-action-sheet"
-      className="fixed inset-0 z-50 bg-slate-950/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-scrim/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 space-y-4"
+        className="w-full max-w-md bg-surface border border-border rounded-t-3xl sm:rounded-3xl p-4 pb-6 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-white">Novo Registro</h2>
-            <p className="text-xs text-slate-400">Escolha o que deseja registrar agora</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar menu de ações"
-            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+        <div className="w-10 h-1 bg-border rounded-full mx-auto" aria-hidden="true" />
+
+        <div className="space-y-1">
+          <h2 id="quick-action-sheet-title" className="text-xl font-bold text-text-primary">
+            Outras formas de registrar
+          </h2>
+          <p className="text-sm font-medium text-text-secondary">
+            Para quando a balança não estiver por perto.
+          </p>
         </div>
 
         <div className="space-y-2">
@@ -56,35 +47,19 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
             type="button"
             onClick={() => {
               onClose();
-              onWeighNow();
-            }}
-            data-testid="action-weigh-now"
-            className="w-full p-3.5 rounded-2xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/40 flex items-center gap-3 text-left transition-colors"
-          >
-            <div className="p-2.5 rounded-xl bg-brand-500 text-slate-950 shrink-0">
-              <Radio className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-white">Pesar agora</p>
-              <p className="text-xs text-slate-300">Conectar via Bluetooth BLE ou simular pesagem</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
               onManualWeight();
             }}
             data-testid="action-manual-weight"
-            className="w-full p-3.5 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 flex items-center gap-3 text-left transition-colors"
+            className="w-full min-h-[56px] p-3 rounded-xl bg-surface hover:bg-bg-app border border-border flex items-center gap-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
-              <PenLine className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
+              <PenLine className="w-5 h-5" strokeWidth={2} />
             </div>
-            <div>
-              <p className="text-sm font-bold text-white">Registro manual de peso</p>
-              <p className="text-xs text-slate-400">Digitar peso e calcular métricas corporais</p>
+            <div className="min-w-0">
+              <p className="text-base font-semibold text-text-primary">Digitar peso</p>
+              <p className="text-xs font-medium text-text-secondary">
+                Métricas estimadas por altura e idade
+              </p>
             </div>
           </button>
 
@@ -96,74 +71,53 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 onWeighPet();
               }}
               data-testid="action-weigh-pet"
-              className="w-full p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/35 flex items-center gap-3 text-left transition-colors"
+              className="w-full min-h-[56px] p-3 rounded-xl bg-surface hover:bg-bg-app border border-border flex items-center gap-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">
-                <PawPrint className="w-4 h-4" />
+              <div className="w-10 h-10 rounded-xl bg-warning-tint text-warning flex items-center justify-center shrink-0">
+                <PawPrint className="w-5 h-5" strokeWidth={2} />
               </div>
-              <div>
-                <p className="text-sm font-bold text-white">Pesar Pet (2 etapas)</p>
-                <p className="text-xs text-slate-300">
-                  1º você segurando o pet • 2º você sozinho (tara automática)
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-text-primary">Pesar um pet</p>
+                <p className="text-xs font-medium text-text-secondary">
+                  Você com o pet no colo, depois só você
                 </p>
               </div>
             </button>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+          {onImportOkok && (
             <button
               type="button"
               onClick={() => {
                 onClose();
-                onLogHabit('water_ml');
+                onImportOkok();
               }}
-              data-testid="action-log-water"
-              className="p-3 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 flex flex-col items-center gap-1.5 text-center transition-colors"
+              data-testid="action-import-okok"
+              className="w-full min-h-[56px] p-3 rounded-xl bg-surface hover:bg-bg-app border border-border flex items-center gap-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <Droplets className="w-5 h-5 text-sky-400" />
-              <span className="text-xs font-semibold text-slate-200">Registrar água</span>
+              <div className="w-10 h-10 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
+                <FileSpreadsheet className="w-5 h-5" strokeWidth={2} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-text-primary">
+                  Importar planilha OKOK
+                </p>
+                <p className="text-xs font-medium text-text-secondary">
+                  Arquivos .xls ou .csv
+                </p>
+              </div>
             </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onLogHabit('waist_cm');
-              }}
-              data-testid="action-log-waist"
-              className="p-3 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 flex flex-col items-center gap-1.5 text-center transition-colors"
-            >
-              <Ruler className="w-5 h-5 text-brand-400" />
-              <span className="text-xs font-semibold text-slate-200">Cintura & Medidas</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenFasting?.();
-              }}
-              data-testid="action-log-fasting"
-              className="p-3 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 flex flex-col items-center gap-1.5 text-center transition-colors"
-            >
-              <Clock className="w-5 h-5 text-violet-400" />
-              <span className="text-xs font-semibold text-slate-200">Jejum</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onLogHabit('calories_kcal');
-              }}
-              data-testid="action-log-calories"
-              className="p-3 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 flex flex-col items-center gap-1.5 text-center transition-colors"
-            >
-              <Flame className="w-5 h-5 text-amber-400" />
-              <span className="text-xs font-semibold text-slate-200">Calorias</span>
-            </button>
-          </div>
+          )}
         </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          data-testid="quick-action-sheet-close"
+          className="w-full min-h-[44px] rounded-xl bg-surface hover:bg-bg-app border border-border text-text-primary text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          Fechar
+        </button>
       </div>
     </div>
   );

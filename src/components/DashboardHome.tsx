@@ -19,40 +19,35 @@ import {
 } from '../types';
 import { ALL_HABIT_MODULES } from '../services/habits';
 import { formatWeight } from '../services/units';
-import { BluetoothScaleService, CHROME_EXPERIMENTAL_FLAG_URL, ANDROID_APK_RELEASES_URL } from '../services/bluetooth';
+import {
+  ANDROID_APK_RELEASES_URL,
+  BluetoothScaleService,
+  CHROME_EXPERIMENTAL_FLAG_URL
+} from '../services/bluetooth';
 import {
   classifyWeightByRuler,
   computeMeasurementComparisons,
   computeWeightRulerThresholds,
-  getWeightRulerPositionPct,
-  METRIC_BADGE_CLASSES
+  getWeightRulerPositionPct
 } from '../services/measurementAnalysis';
 import {
   buildSparklineGeometry,
   buildTrendSeries,
   computeTrendSummary,
-  formatPrivacyDelta,
-  formatPrivacyWeight
+  formatPrivacyDelta
 } from '../services/dashboardMetrics';
 import { ScaleGauge } from './ScaleGauge';
-import { BleInspector } from './BleInspector';
 import { HabitsSection } from './HabitsSection';
 import { PetsSection } from './PetsSection';
-import { MetricsGrid } from './MetricsGrid';
 import {
-  AlertTriangle,
-  Award,
   Bluetooth,
   Check,
-  ChevronRight,
   Copy,
   Eye,
   EyeOff,
-  History,
   Minus,
-  Radio,
+  MoreHorizontal,
   Scale,
-  Sparkles,
   TrendingDown,
   TrendingUp
 } from 'lucide-react';
@@ -77,6 +72,7 @@ interface DashboardHomeProps {
   onOpenHistory: () => void;
   onSelectRecord: (record: MeasurementRecord) => void;
   onOpenTrendChart: () => void;
+  onOpenMoreActions?: () => void;
   onStartPassiveScan: () => void;
   onConnectGatt: () => void;
   onDisconnect: () => void;
@@ -98,6 +94,10 @@ interface DashboardHomeProps {
 
 const noopFn = () => {};
 
+function getStatusTextClass(rating: string): string {
+  return rating === 'healthy' ? 'text-success' : 'text-warning';
+}
+
 export const DashboardHome: React.FC<DashboardHomeProps> = ({
   user,
   records,
@@ -107,22 +107,19 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   privacyMode,
   status,
   reading,
-  metrics,
   deviceName,
   isPassiveScanSupported,
   errorMessage,
-  diagnosticPackets,
   weightUnit = 'kg',
   heightUnit = 'cm',
   onTogglePrivacy,
-  onOpenHistory,
   onSelectRecord,
   onOpenTrendChart,
+  onOpenMoreActions = noopFn,
   onStartPassiveScan,
   onConnectGatt,
   onDisconnect,
   onSimulate,
-  onClearDiagnostics,
   onToggleHabitModule = noopFn,
   onQuickAddWater = noopFn,
   onOpenHabitModal = noopFn,
@@ -137,6 +134,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   onDeletePetMeasurement = noopFn
 }) => {
   const [showLiveGauge, setShowLiveGauge] = useState(false);
+  const [scannerNoticeDismissed, setScannerNoticeDismissed] = useState(false);
+  const [showActivationGuide, setShowActivationGuide] = useState(false);
   const [flagCopied, setFlagCopied] = useState(false);
 
   const latestRecord = records[0] ?? null;
@@ -166,13 +165,20 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
     6
   );
 
+  const formattedWeightNumber =
+    displayWeight !== null
+      ? privacyMode
+        ? '***'
+        : formatWeight(displayWeight, weightUnit, { decimals: 1 }).replace(/\s*(kg|lb)$/i, '')
+      : '--,-';
+
   const handleCopyFlagUrl = async () => {
     try {
       await navigator.clipboard.writeText(CHROME_EXPERIMENTAL_FLAG_URL);
       setFlagCopied(true);
       window.setTimeout(() => setFlagCopied(false), 2000);
     } catch {
-      // Fallback silencioso se clipboard não estiver disponível
+      // Fallback silencioso
     }
   };
 
@@ -181,298 +187,279 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
     onStartPassiveScan();
   };
 
-  const handleOpenGatt = () => {
-    setShowLiveGauge(true);
-    onConnectGatt();
-  };
+  const showPassiveScanNotice =
+    isIdle &&
+    !BluetoothScaleService.isNativePlatform() &&
+    !isPassiveScanSupported &&
+    !isWeighingActive &&
+    !scannerNoticeDismissed;
 
-  const handleStartSimulation = () => {
-    setShowLiveGauge(true);
-    onSimulate();
-  };
+  const rulerLabels = [
+    Math.round(rulerThresholds.minKg),
+    Math.round(rulerThresholds.lowMaxKg),
+    Math.round(rulerThresholds.healthyMaxKg),
+    Math.round(rulerThresholds.highMaxKg),
+    Math.round(rulerThresholds.maxKg)
+  ];
 
   return (
-    <div className="space-y-4 animate-fade-in">
-      {/* Card Principal da Balança */}
-      <section
-        aria-label="Card principal da balança"
-        data-testid="dashboard-main-card"
-        className="p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-md space-y-5"
-      >
-        {/* Cabeçalho do Card: Status + Olhinho Privacidade + Atalho História */}
+    <div className="space-y-6 pb-20 animate-fade-in">
+      {/* Resumo principal da última pesagem */}
+      <section aria-label="Resumo da última pesagem" data-testid="dashboard-main-card" className="space-y-5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center text-brand-400 shrink-0">
-              <Scale className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-brand-400">
-                Último Peso
-              </p>
-              <p className="text-[11px] text-slate-400 truncate">
-                {latestRecord
-                  ? new Date(latestRecord.timestamp).toLocaleString('pt-BR', {
-                      day: '2-digit',
-                      month: '2-digit',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })
-                  : 'Nenhuma pesagem salva'}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-text-muted truncate">
+              {latestRecord
+                ? `${new Date(latestRecord.timestamp).toLocaleString('pt-BR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })} · balança OKOK`
+                : 'Nenhuma pesagem salva'}
+            </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onTogglePrivacy}
-              aria-label={privacyMode ? 'Mostrar valores de peso' : 'Ocultar valores de peso'}
-              aria-pressed={privacyMode}
-              data-testid="privacy-toggle"
-              title={privacyMode ? 'Modo privacidade ativo' : 'Ocultar valores de peso'}
-              className={`p-2 rounded-xl border transition-colors ${
-                privacyMode
-                  ? 'bg-brand-500/15 border-brand-500/40 text-brand-300'
-                  : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
-              }`}
-            >
-              {privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenHistory}
-              data-testid="shortcut-history"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors"
-            >
-              <History className="w-3.5 h-3.5 text-brand-400" />
-              História
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onTogglePrivacy}
+            aria-label={privacyMode ? 'Mostrar valores de peso' : 'Ocultar valores de peso'}
+            aria-pressed={privacyMode}
+            data-testid="privacy-toggle"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border text-text-secondary hover:text-text-primary flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {privacyMode ? (
+              <EyeOff className="w-5 h-5" strokeWidth={2} />
+            ) : (
+              <Eye className="w-5 h-5" strokeWidth={2} />
+            )}
+          </button>
         </div>
 
-        {/* Peso Principal + Classificação */}
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="flex items-baseline gap-2.5">
-              <span
-                data-testid="dashboard-weight-value"
-                className="text-4xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white font-mono"
-              >
-                {displayWeight !== null
-                  ? formatPrivacyWeight(displayWeight, privacyMode, 1, weightUnit)
-                  : `--.- ${weightUnit}`}
-              </span>
-              {weightClass && (
-                <span
-                  className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${
-                    METRIC_BADGE_CLASSES[weightClass.tone]
-                  }`}
-                >
-                  {weightClass.label}
-                </span>
-              )}
-            </div>
-
-            {latestRecord && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                IMC {latestRecord.metrics.bmi.value} • Gordura{' '}
-                {latestRecord.metrics.bodyFatPercentage.value}% • Massa muscular{' '}
-                {formatWeight(latestRecord.metrics.muscleMassKg.value, weightUnit)}
-              </p>
-            )}
+        {/* Peso grande */}
+        <div className="space-y-1">
+          <div className="flex items-baseline gap-2" data-testid="dashboard-weight-value">
+            <span className="font-display font-extrabold text-[88px] sm:text-[107px] leading-none tracking-tight text-text-primary">
+              {formattedWeightNumber}
+            </span>
+            <span className="font-display font-bold text-4xl text-text-secondary">
+              {weightUnit}
+            </span>
           </div>
 
-          {latestRecord && (
-            <button
-              type="button"
-              onClick={() => onSelectRecord(latestRecord)}
-              className="inline-flex items-center gap-1 text-xs font-bold text-brand-300 hover:text-brand-200 transition-colors"
-            >
-              Ver relatório <ChevronRight className="w-4 h-4" />
-            </button>
+          {comparisons?.previous ? (
+            <p className="flex items-center gap-1.5 text-sm font-semibold">
+              <span
+                className={`inline-flex items-center gap-1 ${
+                  comparisons.previous.trend === 'down'
+                    ? 'text-success'
+                    : comparisons.previous.trend === 'up'
+                      ? 'text-warning'
+                      : 'text-text-muted'
+                }`}
+              >
+                {comparisons.previous.trend === 'down' ? (
+                  <TrendingDown className="w-4 h-4" strokeWidth={2} />
+                ) : comparisons.previous.trend === 'up' ? (
+                  <TrendingUp className="w-4 h-4" strokeWidth={2} />
+                ) : (
+                  <Minus className="w-4 h-4" strokeWidth={2} />
+                )}
+                {formatPrivacyDelta(comparisons.previous.weightDeltaKg, privacyMode, weightUnit)}
+              </span>
+              <span className="text-xs font-medium text-text-muted">desde a última vez</span>
+            </p>
+          ) : (
+            <p className="text-xs font-medium text-text-muted">
+              {latestRecord ? 'Primeira medição registrada' : 'Suba na balança para começar'}
+            </p>
           )}
         </div>
 
-        {/* Barra de Classificação Segmentada */}
-        <div className="space-y-1.5" data-testid="segmented-classification-bar">
+        {/* Faixa de IMC */}
+        <div className="space-y-2" data-testid="segmented-classification-bar">
           <div className="relative pt-1 pb-1">
-            <div className="grid grid-cols-4 gap-1 h-2.5 rounded-full overflow-hidden bg-slate-950 border border-slate-800">
-              <div className="bg-sky-500/80" title="Baixo" />
-              <div className="bg-emerald-500/85" title="Saudável" />
-              <div className="bg-amber-500/85" title="Alto" />
-              <div className="bg-rose-500/85" title="Obeso" />
+            <div className="grid grid-cols-4 gap-1 h-2.5 rounded-full overflow-hidden">
+              <div className="bg-range-low" title="Baixo" />
+              <div className="bg-range-healthy" title="Saudável" />
+              <div className="bg-range-over" title="Sobrepeso" />
+              <div className="bg-range-obese" title="Obesidade" />
             </div>
             {displayWeight !== null && (
               <div
                 style={{ left: `${positionPct}%` }}
-                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-950 shadow-md pointer-events-none"
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-text-primary border-2 border-surface pointer-events-none"
               />
             )}
           </div>
-          <div className="grid grid-cols-4 text-center text-[10px] font-semibold">
-            <span className={weightClass?.id === 'low' ? 'text-sky-300' : 'text-slate-500'}>
-              Baixo
-            </span>
-            <span className={weightClass?.id === 'healthy' ? 'text-emerald-300' : 'text-slate-500'}>
-              Saudável
-            </span>
-            <span className={weightClass?.id === 'high' ? 'text-amber-300' : 'text-slate-500'}>
-              Alto
-            </span>
-            <span className={weightClass?.id === 'obese' ? 'text-rose-300' : 'text-slate-500'}>
-              Obeso
-            </span>
+
+          <div className="flex items-center justify-between text-xs font-medium text-text-muted">
+            {rulerLabels.map((val, idx) => (
+              <span key={`${val}-${idx}`}>{val}</span>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-4 gap-2 text-xs">
+            {[
+              { id: 'low', label: 'Baixo', swatch: 'bg-range-low' },
+              { id: 'healthy', label: 'Saudável', swatch: 'bg-range-healthy' },
+              { id: 'high', label: 'Sobrepeso', swatch: 'bg-range-over' },
+              { id: 'obese', label: 'Obesidade', swatch: 'bg-range-obese' }
+            ].map((item) => {
+              const isCurrent = weightClass?.id === item.id;
+              return (
+                <div key={item.id} className="flex items-center gap-1.5 min-w-0">
+                  <span className={`w-2.5 h-2.5 rounded-sm shrink-0 ${item.swatch}`} />
+                  <span
+                    className={`truncate ${
+                      isCurrent ? 'font-bold text-text-primary' : 'font-normal text-text-muted'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Comparativos: Comparado com a última vez & Melhor em 30 dias */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div
-            data-testid="comparison-previous"
-            className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2"
-          >
-            <div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Comparado com a última vez</p>
-              <p className="text-sm font-bold text-slate-900 dark:text-white font-mono mt-0.5">
-                {comparisons?.previous
-                  ? formatPrivacyDelta(comparisons.previous.weightDeltaKg, privacyMode, weightUnit)
-                  : 'Primeira medição'}
-              </p>
+        {/* 3 métricas-chave sem caixa */}
+        {latestRecord && (
+          <div className="space-y-2">
+            <div className="grid grid-cols-3 gap-3 pt-1">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-text-muted">IMC</p>
+                <p className="text-xl font-bold text-text-primary">
+                  {privacyMode ? '***' : latestRecord.metrics.bmi.value}
+                </p>
+                <p
+                  className={`text-xs font-semibold truncate ${getStatusTextClass(
+                    latestRecord.metrics.bmi.rating
+                  )}`}
+                >
+                  {latestRecord.metrics.bmi.ratingLabel}
+                </p>
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-text-muted">Gordura</p>
+                <p className="text-xl font-bold text-text-primary">
+                  {privacyMode ? '***' : `${latestRecord.metrics.bodyFatPercentage.value}%`}
+                </p>
+                <p
+                  className={`text-xs font-semibold truncate ${getStatusTextClass(
+                    latestRecord.metrics.bodyFatPercentage.rating
+                  )}`}
+                >
+                  {latestRecord.metrics.bodyFatPercentage.ratingLabel}
+                </p>
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-text-muted">Músculo</p>
+                <p className="text-xl font-bold text-text-primary">
+                  {privacyMode
+                    ? '***'
+                    : formatWeight(latestRecord.metrics.muscleMassKg.value, weightUnit)}
+                </p>
+                <p
+                  className={`text-xs font-semibold truncate ${getStatusTextClass(
+                    latestRecord.metrics.muscleMassKg.rating
+                  )}`}
+                >
+                  {latestRecord.metrics.muscleMassKg.ratingLabel}
+                </p>
+              </div>
             </div>
-            {comparisons?.previous && (
-              <span
-                className={`p-2 rounded-xl border ${
-                  comparisons.previous.trend === 'down'
-                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                    : comparisons.previous.trend === 'up'
-                      ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-                      : 'bg-slate-700/60 border-slate-600 text-slate-300'
-                }`}
-              >
-                {comparisons.previous.trend === 'down' ? (
-                  <TrendingDown className="w-4 h-4" />
-                ) : comparisons.previous.trend === 'up' ? (
-                  <TrendingUp className="w-4 h-4" />
-                ) : (
-                  <Minus className="w-4 h-4" />
-                )}
-              </span>
-            )}
-          </div>
 
-          <div
-            data-testid="comparison-best-30d"
-            className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2"
-          >
-            <div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Melhor em 30 dias</p>
-              <p className="text-sm font-bold text-slate-900 dark:text-white font-mono mt-0.5">
-                {comparisons?.best30Days
-                  ? formatPrivacyWeight(
-                      comparisons.best30Days.bestRecord.metrics.weightKg,
-                      privacyMode,
-                      1,
-                      weightUnit
-                    )
-                  : `--.- ${weightUnit}`}
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-brand-500/15 border border-brand-500/30 text-[11px] font-bold text-brand-700 dark:text-brand-300">
-              <Award className="w-3.5 h-3.5" />
-              {comparisons?.best30Days?.isCurrentBest
-                ? 'Atual!'
-                : comparisons?.best30Days
-                  ? formatPrivacyDelta(comparisons.best30Days.weightDeltaFromBestKg, privacyMode, weightUnit)
-                  : '30d'}
-            </span>
-          </div>
-        </div>
-
-        {/* CTA Comece a pesar + Fluxo BLE */}
-        <div className="space-y-3 pt-1">
-          <button
-            type="button"
-            onClick={handleStartWeighing}
-            data-testid="cta-start-weighing"
-            className="w-full py-3.5 px-5 rounded-2xl bg-brand-500 hover:bg-brand-600 active:scale-[0.99] text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand-500/20 transition-all"
-          >
-            <Radio className="w-4 h-4" />
-            Comece a pesar
-          </button>
-
-          <div className="flex items-center justify-center gap-3 text-xs">
             <button
               type="button"
-              onClick={handleOpenGatt}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition-colors"
+              onClick={() => onSelectRecord(latestRecord)}
+              data-testid="home-all-metrics-link"
+              className="min-h-[44px] inline-flex items-center text-sm font-semibold text-brand underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
             >
-              <Bluetooth className="w-3.5 h-3.5 text-sky-400" /> Parear GATT
+              Ver as 22 métricas da medição
             </button>
-            <button
-              type="button"
-              onClick={handleStartSimulation}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold transition-colors"
-            >
-              Simular pesagem
-            </button>
-          </div>
-        </div>
-
-        {/* Aviso da flag experimental no PWA Web (preservado) */}
-        {isIdle && !BluetoothScaleService.isNativePlatform() && !isPassiveScanSupported && !isWeighingActive && (
-          <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-amber-100 space-y-2">
-            <p className="font-bold text-amber-300 flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              Ative o Scanner Passivo no Chrome (1x) para balanças OKOK
-            </p>
-            <p className="text-[11px] text-slate-300 leading-relaxed">
-              Balanças OKOK enviam o peso por broadcast não-conectável. Para captar direto no Chrome Android, ative a flag abaixo:
-            </p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-slate-700 text-[10px] text-brand-300 truncate">
-                {CHROME_EXPERIMENTAL_FLAG_URL}
-              </code>
-              <button
-                type="button"
-                onClick={handleCopyFlagUrl}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-semibold shrink-0 transition-colors"
-              >
-                {flagCopied ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-                {flagCopied ? 'Copiado!' : 'Copiar'}
-              </button>
-            </div>
-            <p className="text-[11px] text-slate-300 pt-0.5">
-              Ou use o{' '}
-              <a
-                href={ANDROID_APK_RELEASES_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand-300 hover:text-brand-200 underline font-semibold"
-              >
-                App Android (.apk) nas GitHub Releases
-              </a>{' '}
-              sem precisar ativar flags.
-            </p>
           </div>
         )}
       </section>
 
+      {/* Card Últimos 30 dias (único card da Home) */}
+      <button
+        type="button"
+        onClick={onOpenTrendChart}
+        data-testid="weight-trend-card"
+        className="w-full p-4 bg-surface hover:bg-bg-app border border-border rounded-xl text-left transition-colors space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-text-primary">Últimos 30 dias</h2>
+            <p className="text-xs font-medium text-text-muted mt-0.5">
+              Toque para ver o gráfico completo
+            </p>
+          </div>
+
+          <span
+            className={`text-base font-bold shrink-0 ${
+              trendSummary.deltaValue !== null && trendSummary.deltaValue < 0
+                ? 'text-success'
+                : trendSummary.deltaValue !== null && trendSummary.deltaValue > 0
+                  ? 'text-warning'
+                  : 'text-text-muted'
+            }`}
+          >
+            {trendSummary.deltaValue !== null
+              ? formatPrivacyDelta(trendSummary.deltaValue, privacyMode, weightUnit)
+              : '--'}
+          </span>
+        </div>
+
+        {trendSeries.length >= 2 ? (
+          <div className="w-full h-14 flex items-center">
+            <svg
+              viewBox="0 0 240 56"
+              className="w-full h-full overflow-visible"
+              aria-label="Gráfico de tendência de peso dos últimos 30 dias"
+            >
+              {sparkline.areaPath && (
+                <path d={sparkline.areaPath} fill="var(--color-brand-tint)" />
+              )}
+              <path
+                d={sparkline.linePath}
+                fill="none"
+                stroke="var(--color-brand)"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {sparkline.points.map((pt, idx) => (
+                <circle
+                  key={`${pt.x}-${pt.y}-${idx}`}
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={idx === sparkline.points.length - 1 ? 3.5 : 2}
+                  fill="var(--color-brand)"
+                />
+              ))}
+            </svg>
+          </div>
+        ) : (
+          <p className="text-xs font-medium text-text-muted">
+            Registre pelo menos 2 pesagens para visualizar a curva de tendência.
+          </p>
+        )}
+      </button>
+
       {/* Painel de Pesagem BLE ao Vivo (quando ativo) */}
       {isWeighingActive && (
         <div className="space-y-2">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-bold text-slate-300">Pesagem BLE ao vivo</span>
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-text-primary">Pesagem ao vivo</span>
             {isIdle && (
               <button
                 type="button"
                 onClick={() => setShowLiveGauge(false)}
-                className="text-xs text-slate-400 hover:text-slate-200"
+                className="min-h-[44px] px-3 text-sm font-semibold text-brand hover:underline rounded-xl"
               >
                 Ocultar painel
               </button>
@@ -496,79 +483,80 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         </div>
       )}
 
-      {/* Card Tendência de Peso + Mini Sparkline Clicável */}
-      <button
-        type="button"
-        onClick={onOpenTrendChart}
-        data-testid="weight-trend-card"
-        className="w-full p-5 bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/90 border border-slate-200 dark:border-slate-800 hover:border-brand-500/40 rounded-3xl text-left transition-all space-y-3"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              Tendência de Peso
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                30 dias
-              </span>
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Toque para abrir o gráfico completo de evolução
-            </p>
+      {/* Aviso dispensável do Scanner Passivo (quando balança não é detectada) */}
+      {showPassiveScanNotice && (
+        <div
+          data-testid="passive-scan-notice"
+          className="p-4 bg-warning-tint border border-warning rounded-xl space-y-3"
+        >
+          <div className="flex items-start gap-2.5">
+            <Bluetooth className="w-5 h-5 text-warning shrink-0 mt-0.5" strokeWidth={2} />
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-text-primary">
+                O navegador não encontrou sua balança
+              </p>
+              <p className="text-sm font-medium text-text-secondary">
+                Balanças OKOK só enviam o peso por sinal aberto. Ative a leitura passiva no Chrome
+                ou use o app Android.
+              </p>
+            </div>
           </div>
 
-          <div className="text-right shrink-0">
-            <span className="text-sm font-extrabold font-mono text-brand-600 dark:text-brand-300">
-              {trendSummary.deltaValue !== null
-                ? formatPrivacyDelta(trendSummary.deltaValue, privacyMode, weightUnit)
-                : '--'}
-            </span>
-            <p className="text-[10px] text-slate-500">no período</p>
+          {showActivationGuide && (
+            <div className="p-3 rounded-xl bg-surface border border-border space-y-2">
+              <div className="flex items-center gap-2">
+                <code className="flex-1 px-2.5 py-2 rounded-lg bg-bg-app border border-border text-xs text-text-primary truncate">
+                  {CHROME_EXPERIMENTAL_FLAG_URL}
+                </code>
+                <button
+                  type="button"
+                  onClick={handleCopyFlagUrl}
+                  className="min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-xl bg-brand-tint text-text-primary text-xs font-semibold shrink-0"
+                >
+                  {flagCopied ? (
+                    <Check className="w-4 h-4 text-success" strokeWidth={2} />
+                  ) : (
+                    <Copy className="w-4 h-4" strokeWidth={2} />
+                  )}
+                  {flagCopied ? 'Copiado!' : 'Copiar'}
+                </button>
+              </div>
+              <p className="text-xs font-medium text-text-secondary">
+                Ou baixe o{' '}
+                <a
+                  href={ANDROID_APK_RELEASES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand font-semibold underline"
+                >
+                  App Android (.apk) nas GitHub Releases
+                </a>
+                .
+              </p>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowActivationGuide((prev) => !prev)}
+              className="min-h-[44px] px-4 rounded-xl bg-surface border border-border text-text-primary text-sm font-semibold hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              Ver como ativar
+            </button>
+            <button
+              type="button"
+              onClick={() => setScannerNoticeDismissed(true)}
+              data-testid="dismiss-passive-scan-notice"
+              className="min-h-[44px] px-4 rounded-xl bg-brand-tint text-text-primary text-sm font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              Agora não
+            </button>
           </div>
         </div>
+      )}
 
-        {trendSeries.length >= 2 ? (
-          <div className="w-full h-14 bg-slate-950/70 rounded-2xl border border-slate-800/80 px-2 py-1 flex items-center">
-            <svg
-              viewBox="0 0 240 56"
-              className="w-full h-full overflow-visible"
-              aria-label="Sparkline de tendência de peso"
-            >
-              <defs>
-                <linearGradient id="sparklineFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#14b8a6" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              {sparkline.areaPath && (
-                <path d={sparkline.areaPath} fill="url(#sparklineFill)" />
-              )}
-              <path
-                d={sparkline.linePath}
-                fill="none"
-                stroke="#2dd4bf"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {sparkline.points.map((pt, idx) => (
-                <circle
-                  key={`${pt.x}-${pt.y}-${idx}`}
-                  cx={pt.x}
-                  cy={pt.y}
-                  r={idx === sparkline.points.length - 1 ? 3.5 : 2}
-                  fill={idx === sparkline.points.length - 1 ? '#5eead4' : '#14b8a6'}
-                />
-              ))}
-            </svg>
-          </div>
-        ) : (
-          <div className="py-3 px-4 rounded-2xl bg-slate-950/60 border border-slate-800/70 text-xs text-slate-400">
-            Registre pelo menos 2 pesagens para visualizar a curva de tendência.
-          </div>
-        )}
-      </button>
-
-      {/* Módulos de Hábitos Diários (Água, Medidas, Jejum e Calorias) */}
+      {/* Hábitos Diários (Hoje) */}
       <HabitsSection
         user={user}
         latestRecord={latestRecord}
@@ -584,7 +572,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         onStopFasting={onStopFasting}
       />
 
-      {/* Seção de Pets (Pesagem por tara + Lembretes/Agenda) */}
+      {/* Pets */}
       <PetsSection
         pets={pets}
         petMeasurements={petMeasurements}
@@ -596,40 +584,30 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         onDeletePetMeasurement={onDeletePetMeasurement}
       />
 
-      {/* Inspetor de Pacotes BLE ao vivo (preservado) */}
-      <BleInspector packets={diagnosticPackets} onClear={onClearDiagnostics} />
+      {/* Rodapé fixo com CTA único 'Pesar agora' + botão '⋯' */}
+      <div className="fixed bottom-16 inset-x-0 z-30 bg-bg-app border-t border-border py-2.5 px-4">
+        <div className="max-w-3xl mx-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleStartWeighing}
+            data-testid="cta-start-weighing"
+            className="flex-1 min-h-[52px] px-4 rounded-xl bg-brand text-on-brand text-base font-bold flex items-center justify-center gap-2 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            <Scale className="w-5 h-5" strokeWidth={2} />
+            Pesar agora
+          </button>
 
-      {/* Composição Corporal Completa (quando há leitura ou registro recente) */}
-      {(metrics || latestRecord) && (
-        <div className="pt-1">
-          <div className="flex items-center justify-between mb-1">
-            <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-brand-400" /> Composição Corporal Completa
-            </h3>
-            <div className="flex items-center gap-3">
-              {reading.impedanceOhms && (
-                <span className="text-[11px] font-mono text-slate-400">
-                  Impedância: {reading.impedanceOhms} Ω
-                </span>
-              )}
-              {latestRecord && (
-                <button
-                  type="button"
-                  onClick={() => onSelectRecord(latestRecord)}
-                  className="text-[11px] font-semibold text-brand-400 hover:text-brand-300"
-                >
-                  Ver detalhes
-                </button>
-              )}
-            </div>
-          </div>
-          <MetricsGrid
-            metrics={metrics ?? latestRecord?.metrics ?? null}
-            weightUnit={weightUnit}
-            onOpenDetails={latestRecord ? () => onSelectRecord(latestRecord) : undefined}
-          />
+          <button
+            type="button"
+            onClick={onOpenMoreActions}
+            data-testid="cta-more-actions"
+            aria-label="Outras formas de registrar"
+            className="min-w-[52px] min-h-[52px] rounded-xl bg-surface border border-border text-text-primary flex items-center justify-center hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            <MoreHorizontal className="w-6 h-6" strokeWidth={2} />
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 };
