@@ -23,8 +23,7 @@
     --color-scrim: #04100D;
   }
 
-  .dark,
-  [data-theme='dark'] {
+  .dark {
     --color-bg-app: #0C1513;
     --color-surface: #13201D;
     --color-border: #26352F;

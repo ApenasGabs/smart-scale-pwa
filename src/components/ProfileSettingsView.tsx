@@ -17,6 +17,7 @@ import {
 import {
   formatHeight,
   formatWeight,
+  formatWeightPtBr,
   getDaysManagingWeight
 } from '../services/units';
 import { UserAvatar } from './UserAvatar';
@@ -667,7 +668,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   const profileSummaryParts = [
     formatHeight(user.heightCm, heightUnit),
     ageYears !== null ? `${ageYears} anos` : null,
-    user.targetWeightKg ? `meta ${formatWeight(user.targetWeightKg, weightUnit)}` : null
+    user.targetWeightKg ? `meta ${formatWeightPtBr(user.targetWeightKg, weightUnit)}` : null
   ].filter(Boolean);
 
   const settingsRows: Array<{
@@ -757,7 +758,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
           <UserAvatar user={user} size="lg" />
           <div className="min-w-0">
             <h3 className="text-xl font-bold text-text-primary truncate">{user.name}</h3>
-            <p className="text-sm font-medium text-text-muted truncate">
+            <p className="text-sm font-medium text-text-muted leading-snug">
               {profileSummaryParts.join(' · ')}
             </p>
           </div>
@@ -781,7 +782,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             type="button"
             onClick={onClick}
             data-testid={testId}
-            className="w-full min-h-[72px] py-3 flex items-center gap-3.5 text-left hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg"
+            className="w-full min-h-[72px] py-3 flex items-center gap-3.5 text-left hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:rounded-lg"
           >
             <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
               <Icon className="w-5 h-5" strokeWidth={2} />

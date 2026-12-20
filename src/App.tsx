@@ -43,7 +43,6 @@ import { UserAvatar } from './components/UserAvatar';
 import { UserModal } from './components/UserModal';
 import { SheetsSyncModal } from './components/SheetsSyncModal';
 import { ImportExportView } from './components/ImportExportView';
-import { PwaInstallBanner } from './components/PwaInstallBanner';
 import { NativeUpdateBanner } from './components/NativeUpdateBanner';
 import { syncReminderNotifications } from './services/notifications';
 import {
@@ -54,13 +53,14 @@ import {
   OtaVersionInfo
 } from './services/otaUpdater';
 import {
-  Info,
-  ShieldCheck,
-  Radio,
+  AlertCircle,
+  ChevronDown,
   Cloud,
   CloudOff,
+  Eye,
+  EyeOff,
   RefreshCw,
-  AlertCircle
+  ShieldCheck
 } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -535,84 +535,71 @@ export const App: React.FC = () => {
         isFocusedFlow ? 'pb-4' : 'pb-24'
       } selection:bg-brand selection:text-on-brand transition-colors duration-200`}
     >
-      {/* Top Navbar */}
-      {!isFocusedFlow && (
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 py-2.5 sm:py-3 transition-colors">
+      {/* Home Top Bar (apenas na aba Início, integrado ao fundo conforme protótipo 01/03) */}
+      {!isFocusedFlow && activeTab === 'measure' && !selectedRecord && (
+      <header className="px-4 pt-3 pb-1">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-400 flex items-center justify-center text-slate-950 shadow-md shadow-brand-500/20">
-              <Radio className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5 truncate">
-                <span className="truncate">SmartScale</span>
-                <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-brand-500/20 text-brand-700 dark:text-brand-400 border border-brand-500/30">PWA</span>
-              </h1>
-              <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 truncate">Bioimpedância & Web Bluetooth</p>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setUserModalCreateNew(false);
+              setIsUserModalOpen(true);
+            }}
+            aria-label={`Perfil: ${user.name}`}
+            title={user.name}
+            className="min-h-[44px] pr-2 inline-flex items-center gap-2.5 text-left text-text-primary hover:opacity-85 transition-opacity min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            <UserAvatar user={user} size="sm" />
+            <span className="text-base font-bold text-text-primary truncate max-w-[160px] sm:max-w-[220px]">
+              {user.name}
+            </span>
+            <ChevronDown className="w-4 h-4 text-text-muted shrink-0" strokeWidth={2} />
+          </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setIsSyncModalOpen(true)}
               aria-label="Sincronização Google Sheets"
               title="Sincronização Google Sheets (Offline-first)"
-              className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-2 sm:py-1.5 text-xs font-semibold rounded-xl border transition-colors ${
-                syncStatus.kind === 'error'
-                  ? 'bg-rose-500/10 border-rose-500/40 text-rose-300 hover:bg-rose-500/20'
-                  : syncStatus.kind === 'pending'
-                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-300 hover:bg-amber-500/20'
-                    : syncStatus.kind === 'synced'
-                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20'
-                      : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
-              }`}
+              className="relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-text-secondary hover:text-text-primary hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               {syncStatus.kind === 'syncing' ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-400" />
+                <RefreshCw className="w-5 h-5 animate-spin text-brand" strokeWidth={2} />
               ) : syncStatus.kind === 'error' ? (
-                <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
+                <AlertCircle className="w-5 h-5 text-rose-500" strokeWidth={2} />
               ) : syncStatus.kind === 'unconfigured' ? (
-                <CloudOff className="w-3.5 h-3.5 text-slate-400" />
+                <CloudOff className="w-5 h-5" strokeWidth={2} />
               ) : (
-                <Cloud className="w-3.5 h-3.5" />
+                <Cloud className="w-5 h-5" strokeWidth={2} />
               )}
-              <span className="hidden sm:inline">Sheets</span>
-              {syncStatus.pendingCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-mono">
-                  {syncStatus.pendingCount}
-                </span>
+              {(syncStatus.kind === 'synced' || syncStatus.kind === 'pending' || syncStatus.kind === 'error') && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full ${
+                    syncStatus.kind === 'error'
+                      ? 'bg-rose-500'
+                      : syncStatus.kind === 'pending'
+                        ? 'bg-warning'
+                        : 'bg-success'
+                  }`}
+                />
               )}
             </button>
 
             <button
               type="button"
-              onClick={() => {
-                setSelectedRecordId(null);
-                setActiveTab((prev) => (prev === 'about' ? 'measure' : 'about'));
-              }}
-              aria-label="Sobre o SmartScale"
-              title="Sobre e Privacidade"
-              className={`p-2 rounded-xl border transition-colors ${
-                activeTab === 'about'
-                  ? 'bg-brand-500/15 border-brand-500/40 text-brand-300'
-                  : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
-              }`}
+              onClick={handleTogglePrivacy}
+              aria-label={privacyMode ? 'Mostrar valores de peso' : 'Ocultar valores de peso'}
+              aria-pressed={privacyMode}
+              data-testid="privacy-toggle"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-text-secondary hover:text-text-primary hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <Info className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setUserModalCreateNew(false);
-                setIsUserModalOpen(true);
-              }}
-              aria-label={`Perfil: ${user.name}`}
-              title={user.name}
-              className="flex items-center gap-2 px-1.5 sm:px-2.5 py-1 sm:py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 rounded-xl border border-slate-300 dark:border-slate-700 transition-colors"
-            >
-              <UserAvatar user={user} size="sm" />
-              <span className="hidden sm:inline max-w-[90px] truncate">{user.name}</span>
+              {privacyMode ? (
+                <EyeOff className="w-5 h-5" strokeWidth={2} />
+              ) : (
+                <Eye className="w-5 h-5" strokeWidth={2} />
+              )}
             </button>
           </div>
         </div>
@@ -622,10 +609,7 @@ export const App: React.FC = () => {
       {/* Main Content Container */}
       <main className="max-w-3xl w-full mx-auto p-4 flex-1">
         {!isFocusedFlow && (
-          <>
-            <PwaInstallBanner />
-            <NativeUpdateBanner otaResult={otaResult} />
-          </>
+          <NativeUpdateBanner otaResult={otaResult} />
         )}
 
         {weighingFlow.stage === 'in_progress' ? (

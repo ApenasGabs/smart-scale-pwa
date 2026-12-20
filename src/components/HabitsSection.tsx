@@ -151,11 +151,11 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
           Nenhum hábito ativo. Toque em <strong>Escolher hábitos</strong> para habilitar.
         </div>
       ) : (
-        <div className="bg-surface border border-border rounded-xl divide-y divide-border">
+        <div className="divide-y divide-border">
           {isEnabled('water') && (
             <div
               data-testid="habit-card-water"
-              className="p-4 flex items-center justify-between gap-3"
+              className="py-3.5 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
@@ -191,7 +191,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
           {isEnabled('calories') && (
             <div
               data-testid="habit-card-calories"
-              className="p-4 flex items-center justify-between gap-3"
+              className="py-3.5 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
@@ -227,7 +227,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
           {isEnabled('fasting') && (
             <div
               data-testid="habit-card-fasting"
-              className="p-4 flex items-center justify-between gap-3"
+              className="py-3.5 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
@@ -270,7 +270,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
           {isEnabled('measurements') && (
             <div
               data-testid="habit-card-measurements"
-              className="p-4 flex items-center justify-between gap-3"
+              className="py-3.5 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
@@ -278,7 +278,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
                 </div>
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="text-base font-semibold text-text-primary">Medidas</p>
-                  <p className="text-sm font-medium text-text-secondary truncate">
+                  <p className="text-sm font-medium text-text-secondary leading-snug">
                     {waistSnapshot?.latest
                       ? `Cintura ${formatCircumference(waistSnapshot.latest.value, heightUnit)}`
                       : 'Registrar circunferências'}

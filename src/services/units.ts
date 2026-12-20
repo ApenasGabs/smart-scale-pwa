@@ -90,6 +90,18 @@ export const formatWeight = (
   return includeUnit ? `${sign}${numStr} ${unit}` : `${sign}${numStr}`;
 };
 
+export const formatPtBrNumber = (value: number, decimals = 1): string =>
+  value.toFixed(decimals).replace('.', ',');
+
+export const formatWeightPtBr = (
+  weightKg: number,
+  unit: WeightUnit = 'kg',
+  options: FormatWeightOptions = {}
+): string => {
+  const formatted = formatWeight(weightKg, unit, options);
+  return options.privacyMode ? formatted : formatted.replace('.', ',');
+};
+
 export const convertHeightCmToFeetInches = (
   heightCm: number
 ): { feet: number; inches: number } => {

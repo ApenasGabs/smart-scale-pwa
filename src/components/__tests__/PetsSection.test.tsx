@@ -93,9 +93,9 @@ describe('Pets UI (PetsSection, PetWeighWizardModal, PetProfileModal & QuickActi
 
     expect(html).toContain('data-testid="pet-card-pet-thor"');
     expect(html).toContain('Thor');
-    expect(html).toContain('7.7 kg');
-    expect(html).toContain('+0.3 kg');
-    expect(html).toContain('7.5 kg');
+    expect(html).toContain('7,7 kg');
+    expect(html).toContain('+0,3 kg');
+    expect(html).toContain('7,5 kg');
     expect(html).toContain('Pesar Thor');
     expect(html).toContain('divide-y divide-border');
   });

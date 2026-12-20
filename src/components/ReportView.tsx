@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { HealthRating, MeasurementRecord, UserProfile, WeightUnit } from '../types';
 import { buildReportAnalysis } from '../services/measurementAnalysis';
-import { convertWeightFromKg, formatWeight } from '../services/units';
+import { convertWeightFromKg, formatPtBrNumber, formatWeightPtBr } from '../services/units';
 
 interface ReportViewProps {
   records: MeasurementRecord[];
@@ -62,9 +62,9 @@ function getStatusColorClass(rating: HealthRating): string {
 }
 
 function formatSignedDelta(delta: number, suffix: string, decimals = 1): string {
-  if (Math.abs(delta) < 0.05) return `0.0${suffix ? ` ${suffix}` : ''}`;
+  if (Math.abs(delta) < 0.05) return `${formatPtBrNumber(0, decimals)}${suffix ? ` ${suffix}` : ''}`;
   const sign = delta > 0 ? '+' : '−';
-  return `${sign}${Math.abs(delta).toFixed(decimals)}${suffix ? ` ${suffix}` : ''}`;
+  return `${sign}${formatPtBrNumber(Math.abs(delta), decimals)}${suffix ? ` ${suffix}` : ''}`;
 }
 
 export const ReportView: React.FC<ReportViewProps> = ({
@@ -103,9 +103,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
     let headline = 'Primeira pesagem registrada';
     if (weeklyDeltaKg !== null) {
       if (weeklyDeltaKg < -0.05) {
-        headline = `Você perdeu ${formatWeight(Math.abs(weeklyDeltaKg), weightUnit, { decimals: 1 })}`;
+        headline = `Você perdeu ${formatWeightPtBr(Math.abs(weeklyDeltaKg), weightUnit, { decimals: 1 })}`;
       } else if (weeklyDeltaKg > 0.05) {
-        headline = `Você ganhou ${formatWeight(weeklyDeltaKg, weightUnit, { decimals: 1 })}`;
+        headline = `Você ganhou ${formatWeightPtBr(weeklyDeltaKg, weightUnit, { decimals: 1 })}`;
       } else {
         headline = 'Peso estável esta semana';
       }
@@ -182,7 +182,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
       {
         id: 'bodyFat',
         label: 'Gordura corporal',
-        valueText: `${m.bodyFatPercentage.value.toFixed(1)}%`,
+        valueText: `${formatPtBrNumber(m.bodyFatPercentage.value, 1)}%`,
         statusText: fatStatus.text,
         statusTone: fatStatus.tone,
         deltaText: fatDelta !== null ? formatSignedDelta(fatDelta, 'pp') : '—'
@@ -190,7 +190,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
       {
         id: 'muscleMass',
         label: 'Massa muscular',
-        valueText: formatWeight(m.muscleMassKg.value, weightUnit, { decimals: 1 }),
+        valueText: formatWeightPtBr(m.muscleMassKg.value, weightUnit, { decimals: 1 }),
         statusText: muscleStatus.text,
         statusTone: muscleStatus.tone,
         deltaText:
@@ -199,7 +199,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
       {
         id: 'water',
         label: 'Água corporal',
-        valueText: `${m.waterPercentage.value.toFixed(1)}%`,
+        valueText: `${formatPtBrNumber(m.waterPercentage.value, 1)}%`,
         statusText: waterStatus.text,
         statusTone: waterStatus.tone,
         deltaText: waterDelta !== null ? formatSignedDelta(waterDelta, 'pp') : '—'
@@ -207,7 +207,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
       {
         id: 'bmi',
         label: 'IMC',
-        valueText: m.bmi.value.toFixed(1),
+        valueText: formatPtBrNumber(m.bmi.value, 1),
         statusText: bmiStatus.text,
         statusTone: bmiStatus.tone,
         deltaText: bmiDelta !== null ? formatSignedDelta(bmiDelta, '') : '—'
@@ -230,21 +230,21 @@ export const ReportView: React.FC<ReportViewProps> = ({
       {
         id: 'fatMassKg',
         label: 'Massa gorda',
-        valueText: formatWeight(m.fatMassKg.value, weightUnit, { decimals: 1 }),
+        valueText: formatWeightPtBr(m.fatMassKg.value, weightUnit, { decimals: 1 }),
         statusText: m.fatMassKg.ratingLabel,
         rating: m.fatMassKg.rating
       },
       {
         id: 'leanBodyMassKg',
         label: 'Massa magra',
-        valueText: formatWeight(m.leanBodyMassKg.value, weightUnit, { decimals: 1 }),
+        valueText: formatWeightPtBr(m.leanBodyMassKg.value, weightUnit, { decimals: 1 }),
         statusText: m.leanBodyMassKg.ratingLabel,
         rating: m.leanBodyMassKg.rating
       },
       {
         id: 'muscleMassKg',
         label: 'Massa muscular',
-        valueText: formatWeight(m.muscleMassKg.value, weightUnit, { decimals: 1 }),
+        valueText: formatWeightPtBr(m.muscleMassKg.value, weightUnit, { decimals: 1 }),
         statusText: m.muscleMassKg.ratingLabel,
         rating: m.muscleMassKg.rating
       },
@@ -275,7 +275,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
             {
               id: 'skeletalMuscleMassKg',
               label: 'Massa muscular esquelética',
-              valueText: formatWeight(m.skeletalMuscleMassKg.value, weightUnit, { decimals: 1 }),
+              valueText: formatWeightPtBr(m.skeletalMuscleMassKg.value, weightUnit, { decimals: 1 }),
               statusText: m.skeletalMuscleMassKg.ratingLabel,
               rating: m.skeletalMuscleMassKg.rating
             }
@@ -301,7 +301,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
       {
         id: 'weightKg',
         label: 'Peso corporal',
-        valueText: formatWeight(m.weightKg, weightUnit, { decimals: 1 }),
+        valueText: formatWeightPtBr(m.weightKg, weightUnit, { decimals: 1 }),
         statusText: m.bmi.ratingLabel,
         rating: m.bmi.rating
       },
@@ -329,7 +329,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
       {
         id: 'boneMassKg',
         label: 'Massa óssea',
-        valueText: formatWeight(m.boneMassKg.value, weightUnit, { decimals: 1 }),
+        valueText: formatWeightPtBr(m.boneMassKg.value, weightUnit, { decimals: 1 }),
         statusText: m.boneMassKg.ratingLabel,
         rating: m.boneMassKg.rating
       },
@@ -349,7 +349,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
             {
               id: 'idealWeightKg',
               label: 'Peso ideal',
-              valueText: formatWeight(m.idealWeightKg, weightUnit, { decimals: 1 }),
+              valueText: formatWeightPtBr(m.idealWeightKg, weightUnit, { decimals: 1 }),
               statusText: 'Referência',
               rating: 'healthy' as HealthRating
             }
@@ -360,7 +360,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
             {
               id: 'weightGoalDeltaKg',
               label: 'Diferença da meta',
-              valueText: formatWeight(m.weightGoalDeltaKg, weightUnit, {
+              valueText: formatWeightPtBr(m.weightGoalDeltaKg, weightUnit, {
                 decimals: 1,
                 signed: true
               }),
@@ -502,7 +502,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 </div>
                 <p className="text-xs font-medium text-text-muted">
                   {analysisSummary.progressPct}% do caminho até{' '}
-                  {formatWeight(analysisSummary.targetKg, weightUnit, { decimals: 1 })}
+                  {formatWeightPtBr(analysisSummary.targetKg, weightUnit, { decimals: 1 })}
                 </p>
               </div>
             ) : (

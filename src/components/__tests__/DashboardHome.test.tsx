@@ -69,15 +69,14 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
       />
     );
 
-    expect(html).toContain('78.2');
+    expect(html).toContain('78,2');
     expect(html).toContain('kg');
-    expect(html).toContain('data-testid="privacy-toggle"');
     expect(html).toContain('data-testid="segmented-classification-bar"');
     expect(html).toContain('IMC');
     expect(html).toContain('Gordura');
     expect(html).toContain('Músculo');
     expect(html).toContain('Ver as 22 métricas da medição');
-    expect(html).toContain('-0.8 kg');
+    expect(html).toContain('-0,8 kg');
     expect(html).toContain('Últimos 30 dias');
     expect(html).toContain('data-testid="passive-scan-notice"');
     expect(html).toContain('O navegador não encontrou sua balança');
