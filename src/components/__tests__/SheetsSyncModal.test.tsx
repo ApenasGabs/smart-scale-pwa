@@ -5,6 +5,7 @@ import { SyncStatus } from '../../types';
 
 describe('SheetsSyncModal', () => {
   beforeEach(() => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
     const store = new Map<string, string>();
     Object.defineProperty(globalThis, 'localStorage', {
       value: {
@@ -54,7 +55,8 @@ describe('SheetsSyncModal', () => {
     );
 
     expect(html).toContain('Conectar Google Sheets (OAuth)');
-    expect(html).not.toContain('VITE_GOOGLE_CLIENT_ID não configurado neste build');
+    expect(html).not.toContain('não configurada neste ambiente');
+    expect(html).not.toContain('VITE_GOOGLE_CLIENT_ID');
   });
 
   it('renderiza o botão Conectar Google Sheets (OAuth) quando o provedor OAuth está ativo', () => {

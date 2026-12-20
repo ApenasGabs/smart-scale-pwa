@@ -11,6 +11,7 @@ import {
   SYNC_STORAGE_KEYS,
   ServiceAccountSyncProvider,
   SheetsSyncService,
+  getDefaultSyncProvider,
   measurementToSheetRow,
   sheetRowToMeasurement,
   validateAppsScriptUrl,
@@ -608,5 +609,35 @@ describe('ServiceAccountSyncProvider & multi-provider routing', () => {
     const res = await service.syncNow({ force: true });
     expect(res.pushedMeasurements).toBe(1);
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/sheets-sync');
+  });
+
+  it('resolve getDefaultSyncProvider e fallbacks de getConfig conforme VITE_GOOGLE_CLIENT_ID', () => {
+    const service = new SheetsSyncService();
+
+    try {
+      vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
+      expect(getDefaultSyncProvider()).toBe('service_account');
+      expect(service.getConfig().provider).toBe('service_account');
+
+      vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '123456-test.apps.googleusercontent.com');
+      expect(getDefaultSyncProvider()).toBe('google_oauth');
+
+      // Sem config salva no localStorage
+      localStorage.removeItem(SYNC_STORAGE_KEYS.CONFIG);
+      expect(service.getConfig().provider).toBe('google_oauth');
+
+      // Config salva sem provider e sem webAppUrl
+      localStorage.setItem(
+        SYNC_STORAGE_KEYS.CONFIG,
+        JSON.stringify({ enabled: false, webAppUrl: '', autoSync: true })
+      );
+      expect(service.getConfig().provider).toBe('google_oauth');
+
+      // JSON corrompido no localStorage
+      localStorage.setItem(SYNC_STORAGE_KEYS.CONFIG, '{json-invalido');
+      expect(service.getConfig().provider).toBe('google_oauth');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

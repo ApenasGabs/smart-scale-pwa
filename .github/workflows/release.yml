@@ -36,7 +36,11 @@ jobs:
         run: npm test
 
       - name: Build production bundle
-        run: npm run build
+        run: |
+          if [ -z "${VITE_GOOGLE_CLIENT_ID:-}" ]; then
+            unset VITE_GOOGLE_CLIENT_ID
+          fi
+          npm run build
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
 
