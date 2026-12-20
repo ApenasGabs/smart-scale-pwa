@@ -94,7 +94,15 @@ interface DashboardHomeProps {
 const noopFn = () => {};
 
 function getStatusTextClass(rating: string): string {
-  return rating === 'healthy' ? 'text-success' : 'text-warning';
+  if (rating === 'healthy') return 'text-success';
+  if (rating === 'low') return 'text-brand';
+  return 'text-warning';
+}
+
+function getStatusDotClass(rating: string): string {
+  if (rating === 'healthy') return 'bg-success';
+  if (rating === 'low') return 'bg-brand';
+  return 'bg-warning';
 }
 
 export const DashboardHome: React.FC<DashboardHomeProps> = ({
@@ -340,49 +348,48 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         {latestRecord && (
           <div className="space-y-2">
             <div className="grid grid-cols-3 gap-3 pt-1">
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-text-muted">IMC</p>
-                <p className="text-xl font-bold text-text-primary">
-                  {privacyMode ? '***' : formatPtBrNumber(latestRecord.metrics.bmi.value, 1)}
-                </p>
-                <p
-                  className={`text-xs font-semibold truncate ${getStatusTextClass(
-                    latestRecord.metrics.bmi.rating
-                  )}`}
-                >
-                  {latestRecord.metrics.bmi.ratingLabel}
-                </p>
-              </div>
-
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-text-muted">Gordura</p>
-                <p className="text-xl font-bold text-text-primary">
-                  {privacyMode ? '***' : `${formatPtBrNumber(latestRecord.metrics.bodyFatPercentage.value, 1)}%`}
-                </p>
-                <p
-                  className={`text-xs font-semibold truncate ${getStatusTextClass(
-                    latestRecord.metrics.bodyFatPercentage.rating
-                  )}`}
-                >
-                  {latestRecord.metrics.bodyFatPercentage.ratingLabel}
-                </p>
-              </div>
-
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-text-muted">Músculo</p>
-                <p className="text-xl font-bold text-text-primary">
-                  {privacyMode
-                    ? '***'
-                    : formatWeightPtBr(latestRecord.metrics.muscleMassKg.value, weightUnit)}
-                </p>
-                <p
-                  className={`text-xs font-semibold truncate ${getStatusTextClass(
-                    latestRecord.metrics.muscleMassKg.rating
-                  )}`}
-                >
-                  {latestRecord.metrics.muscleMassKg.ratingLabel}
-                </p>
-              </div>
+              {[
+                {
+                  key: 'bmi',
+                  label: 'IMC',
+                  value: formatPtBrNumber(latestRecord.metrics.bmi.value, 1),
+                  rating: latestRecord.metrics.bmi.rating,
+                  ratingLabel: latestRecord.metrics.bmi.ratingLabel
+                },
+                {
+                  key: 'fat',
+                  label: 'Gordura',
+                  value: `${formatPtBrNumber(latestRecord.metrics.bodyFatPercentage.value, 1)}%`,
+                  rating: latestRecord.metrics.bodyFatPercentage.rating,
+                  ratingLabel: latestRecord.metrics.bodyFatPercentage.ratingLabel
+                },
+                {
+                  key: 'muscle',
+                  label: 'Músculo',
+                  value: formatWeightPtBr(latestRecord.metrics.muscleMassKg.value, weightUnit),
+                  rating: latestRecord.metrics.muscleMassKg.rating,
+                  ratingLabel: latestRecord.metrics.muscleMassKg.ratingLabel
+                }
+              ].map((metric) => (
+                <div key={metric.key} className="min-w-0">
+                  <p className="text-xs font-medium text-text-muted">{metric.label}</p>
+                  <p className="text-xl font-bold text-text-primary">
+                    {privacyMode ? '***' : metric.value}
+                  </p>
+                  <p
+                    className={`flex items-center gap-1.5 text-xs font-semibold min-w-0 ${getStatusTextClass(
+                      metric.rating
+                    )}`}
+                    data-testid={`home-metric-status-${metric.key}`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${getStatusDotClass(metric.rating)}`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{metric.ratingLabel}</span>
+                  </p>
+                </div>
+              ))}
             </div>
 
             <button
