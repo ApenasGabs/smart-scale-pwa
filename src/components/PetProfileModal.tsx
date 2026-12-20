@@ -194,9 +194,6 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
               <h2 className="text-base font-bold text-text-primary truncate">
                 {pet ? `Editar ${pet.name}` : 'Cadastrar Pet'}
               </h2>
-              <p className="text-xs text-text-muted truncate">
-                Perfil independente de peso e lembretes na agenda
-              </p>
             </div>
           </div>
 
@@ -238,39 +235,39 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <span className="block text-xs font-semibold text-text-secondary mb-1">
-                    Espécie
-                  </span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(['dog', 'cat', 'other'] as PetSpecies[]).map((sp) => (
-                      <button
-                        key={sp}
-                        type="button"
-                        aria-pressed={species === sp}
-                        onClick={() => {
-                          setSpecies(sp);
-                          if (!pet) setAvatarEmoji(getDefaultPetEmoji(sp));
-                        }}
-                        className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold border transition-colors ${
-                          species === sp
-                            ? 'bg-brand border-brand text-on-brand'
-                            : 'bg-bg-app border-border text-text-secondary hover:border-text-muted'
-                        }`}
-                      >
-                        {PET_SPECIES_LABELS[sp]}
-                      </button>
-                    ))}
-                  </div>
+              <div>
+                <span className="block text-xs font-semibold text-text-secondary mb-1">
+                  Espécie
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['dog', 'cat', 'other'] as PetSpecies[]).map((sp) => (
+                    <button
+                      key={sp}
+                      type="button"
+                      aria-pressed={species === sp}
+                      onClick={() => {
+                        setSpecies(sp);
+                        if (!pet) setAvatarEmoji(getDefaultPetEmoji(sp));
+                      }}
+                      className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold border transition-colors ${
+                        species === sp
+                          ? 'bg-brand border-brand text-on-brand'
+                          : 'bg-bg-app border-border text-text-secondary hover:border-text-muted'
+                      }`}
+                    >
+                      {PET_SPECIES_LABELS[sp]}
+                    </button>
+                  ))}
                 </div>
+              </div>
 
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="pet-target-weight"
                     className="block text-xs font-semibold text-text-secondary mb-1"
                   >
-                    Peso ideal ({weightUnit}, opcional)
+                    Peso meta ({weightUnit})
                   </label>
                   <input
                     id="pet-target-weight"
@@ -284,9 +281,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                     className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-bg-app border border-border text-text-primary placeholder:text-text-muted font-mono text-sm focus:outline-none focus:border-brand transition-colors"
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="pet-breed-input"
@@ -297,35 +292,35 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                   <input
                     id="pet-breed-input"
                     type="text"
-                    placeholder="Ex: SRD, Shih-tzu, Siamês..."
+                    placeholder="Ex: SRD, Shih-tzu..."
                     value={breed}
                     onChange={(e) => setBreed(e.target.value)}
                     className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-bg-app border border-border text-text-primary placeholder:text-text-muted text-sm focus:outline-none focus:border-brand transition-colors"
                   />
                 </div>
+              </div>
 
-                <div>
-                  <span className="block text-xs font-semibold text-text-secondary mb-1">
-                    Ícone
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PET_EMOJI_OPTIONS.map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        aria-label={`Selecionar ícone ${emoji}`}
-                        aria-pressed={avatarEmoji === emoji}
-                        onClick={() => setAvatarEmoji(emoji)}
-                        className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl text-base flex items-center justify-center border transition-colors ${
-                          avatarEmoji === emoji
-                            ? 'bg-brand-tint border-brand'
-                            : 'bg-bg-app border-border hover:border-text-muted'
-                        }`}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
+              <div>
+                <span className="block text-xs font-semibold text-text-secondary mb-1">
+                  Ícone
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {PET_EMOJI_OPTIONS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      aria-label={`Selecionar ícone ${emoji}`}
+                      aria-pressed={avatarEmoji === emoji}
+                      onClick={() => setAvatarEmoji(emoji)}
+                      className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl text-base flex items-center justify-center border transition-colors ${
+                        avatarEmoji === emoji
+                          ? 'bg-brand-tint border-brand'
+                          : 'bg-bg-app border-border hover:border-text-muted'
+                      }`}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -541,7 +536,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
             data-testid="pet-profile-modal-footer"
             className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-border bg-surface"
           >
-            {pet && onDelete ? (
+            {pet && onDelete && (
               confirmDelete ? (
                 <div className="flex items-center gap-1.5">
                   <button
@@ -572,22 +567,20 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                   Excluir
                 </button>
               )
-            ) : (
-              <span />
             )}
 
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="flex items-center gap-2 flex-1 min-w-[220px]">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-bg-app border border-border hover:bg-border/40 text-text-primary text-xs font-bold transition-colors"
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-bg-app border border-border hover:bg-border/40 text-text-primary text-xs font-bold transition-colors"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 data-testid="pet-save-btn"
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-brand hover:opacity-90 text-on-brand text-xs font-extrabold transition-opacity"
+                className="flex-1 min-h-[44px] px-5 py-2 rounded-xl bg-brand hover:opacity-90 text-on-brand text-xs font-extrabold transition-opacity"
               >
                 {pet ? 'Salvar alterações' : 'Salvar Pet'}
               </button>
