@@ -30,6 +30,9 @@ import { QuickActionSheet } from './components/QuickActionSheet';
 import { ManualWeightModal } from './components/ManualWeightModal';
 import { PetProfileModal } from './components/PetProfileModal';
 import { PetWeighWizardModal } from './components/PetWeighWizardModal';
+import { WeighingInProgressView } from './components/WeighingInProgressView';
+import { WeighingResultView } from './components/WeighingResultView';
+import { PetWeighView } from './components/PetWeighView';
 import { HabitModalMode, HabitQuickLogModal } from './components/HabitQuickLogModal';
 import { sheetsSyncService } from './services/sheetsSync';
 import { HistoryList } from './components/HistoryList';
@@ -88,6 +91,13 @@ export const App: React.FC = () => {
   const [isPetWizardOpen, setIsPetWizardOpen] = useState(false);
   const [petWizardInitialPetId, setPetWizardInitialPetId] = useState<string | null>(null);
   const isPetWizardOpenRef = useRef<boolean>(false);
+  const [weighingFlow, setWeighingFlow] = useState<
+    | { stage: 'closed' }
+    | { stage: 'in_progress' }
+    | { stage: 'result'; record: MeasurementRecord }
+  >({ stage: 'closed' });
+  const weighingFlowStageRef = useRef<'closed' | 'in_progress' | 'result'>('closed');
+  const [activePetWeighId, setActivePetWeighId] = useState<string | null>(null);
   const [activeHabitType, setActiveHabitType] = useState<HabitModalMode>(null);
   const [activeMealType, setActiveMealType] = useState<MealType>('lunch');
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
@@ -111,6 +121,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     isPetWizardOpenRef.current = isPetWizardOpen;
   }, [isPetWizardOpen]);
+
+  useEffect(() => {
+    weighingFlowStageRef.current = weighingFlow.stage;
+  }, [weighingFlow.stage]);
 
   useEffect(() => {
     scaleService.setUserProfile(user);
@@ -148,9 +162,13 @@ export const App: React.FC = () => {
               targetWeightKg: user.targetWeightKg
             }
           };
-          StorageService.saveMeasurement(newRecord);
-          setRecords(StorageService.getMeasurements(user.id));
-          void sheetsSyncService.enqueueAndSyncMeasurement(newRecord);
+          if (weighingFlowStageRef.current === 'in_progress') {
+            setWeighingFlow({ stage: 'result', record: newRecord });
+          } else {
+            StorageService.saveMeasurement(newRecord);
+            setRecords(StorageService.getMeasurements(user.id));
+            void sheetsSyncService.enqueueAndSyncMeasurement(newRecord);
+          }
         }
       }
     });
@@ -422,8 +440,36 @@ export const App: React.FC = () => {
   };
 
   const handleOpenWeighPet = (petId?: string) => {
-    setPetWizardInitialPetId(petId ?? null);
+    const resolvedId = petId ?? pets[0]?.id ?? null;
+    if (resolvedId) {
+      setActivePetWeighId(resolvedId);
+      return;
+    }
+    setPetWizardInitialPetId(null);
     setIsPetWizardOpen(true);
+  };
+
+  const handleStartWeighingFlow = () => {
+    setErrorMessage(null);
+    setReading({ weightKg: 0, isStabilized: false });
+    setWeighingFlow({ stage: 'in_progress' });
+    void handleStartPassiveScan();
+  };
+
+  const handleCancelWeighingFlow = () => {
+    scaleService.stopSimulation();
+    void handleDisconnect();
+    setWeighingFlow({ stage: 'closed' });
+  };
+
+  const handleSaveWeighingResult = (record: MeasurementRecord, openDetails = false) => {
+    StorageService.saveMeasurement(record);
+    setRecords(StorageService.getMeasurements(user.id));
+    void sheetsSyncService.enqueueAndSyncMeasurement(record);
+    setWeighingFlow({ stage: 'closed' });
+    if (openDetails) {
+      setSelectedRecordId(record.id);
+    }
   };
 
   const handleSavePetWeight = (
@@ -461,9 +507,22 @@ export const App: React.FC = () => {
     setPetMeasurements(PetStorageService.getPetMeasurements());
   };
 
+  const activePetForWeigh = activePetWeighId
+    ? pets.find((p) => p.id === activePetWeighId) ?? null
+    : null;
+  const isFocusedFlow =
+    weighingFlow.stage !== 'closed' ||
+    activePetForWeigh !== null ||
+    isManualWeightOpen;
+
   return (
-    <div className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col justify-between pb-24 selection:bg-brand-500 selection:text-white transition-colors duration-200">
+    <div
+      className={`min-h-screen overflow-x-clip bg-bg-app text-text-primary flex flex-col justify-between ${
+        isFocusedFlow ? 'pb-4' : 'pb-24'
+      } selection:bg-brand selection:text-on-brand transition-colors duration-200`}
+    >
       {/* Top Navbar */}
+      {!isFocusedFlow && (
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 py-2.5 sm:py-3 transition-colors">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -544,13 +603,56 @@ export const App: React.FC = () => {
           </div>
         </div>
       </header>
+      )}
 
       {/* Main Content Container */}
       <main className="max-w-3xl w-full mx-auto p-4 flex-1">
-        <PwaInstallBanner />
-        <NativeUpdateBanner otaResult={otaResult} />
+        {!isFocusedFlow && (
+          <>
+            <PwaInstallBanner />
+            <NativeUpdateBanner otaResult={otaResult} />
+          </>
+        )}
 
-        {selectedRecord ? (
+        {weighingFlow.stage === 'in_progress' ? (
+          <WeighingInProgressView
+            status={status}
+            reading={reading}
+            deviceName={scaleService.getDeviceName()}
+            weightUnit={settings.weightUnit}
+            errorMessage={errorMessage}
+            onCancel={handleCancelWeighingFlow}
+            onManualFallback={() => {
+              handleCancelWeighingFlow();
+              setIsManualWeightOpen(true);
+            }}
+          />
+        ) : weighingFlow.stage === 'result' ? (
+          <WeighingResultView
+            record={weighingFlow.record}
+            previousRecord={latestRecord}
+            recentRecords={records}
+            deviceName={scaleService.getDeviceName()}
+            weightUnit={settings.weightUnit}
+            onSave={() => handleSaveWeighingResult(weighingFlow.record, false)}
+            onDiscard={handleCancelWeighingFlow}
+            onViewAllMetrics={() => handleSaveWeighingResult(weighingFlow.record, true)}
+          />
+        ) : activePetForWeigh ? (
+          <PetWeighView
+            pet={activePetForWeigh}
+            previousRecord={
+              petMeasurements.find((r) => r.petId === activePetForWeigh.id) ?? null
+            }
+            defaultOwnerWeightKg={latestRecord?.metrics.weightKg}
+            weightUnit={settings.weightUnit}
+            onBack={() => setActivePetWeighId(null)}
+            onSavePetWeight={(record, options) => {
+              handleSavePetWeight(record, options);
+              setActivePetWeighId(null);
+            }}
+          />
+        ) : selectedRecord ? (
           <MeasurementDetails
             record={selectedRecord}
             allRecords={records}
@@ -587,6 +689,7 @@ export const App: React.FC = () => {
                 onSelectRecord={(rec) => setSelectedRecordId(rec.id)}
                 onOpenTrendChart={() => setIsTrendChartOpen(true)}
                 onOpenMoreActions={() => setIsActionSheetOpen(true)}
+                onStartWeighing={handleStartWeighingFlow}
                 onStartPassiveScan={handleStartPassiveScan}
                 onConnectGatt={handleConnect}
                 onDisconnect={handleDisconnect}
@@ -674,7 +777,17 @@ export const App: React.FC = () => {
                 onDisconnect={handleDisconnect}
                 onSimulate={handleSimulate}
                 onClearDiagnostics={() => setDiagnosticPackets([])}
-                onOpenPets={() => handleOpenWeighPet()}
+                petMeasurements={petMeasurements}
+                privacyMode={privacyMode}
+                onAddPet={() => {
+                  setEditingPet(null);
+                  setIsPetProfileModalOpen(true);
+                }}
+                onEditPet={(pet) => {
+                  setEditingPet(pet);
+                  setIsPetProfileModalOpen(true);
+                }}
+                onWeighPet={(petId) => handleOpenWeighPet(petId)}
                 onOpenImportExport={() => {
                   setSelectedRecordId(null);
                   setActiveTab('history');
@@ -862,6 +975,7 @@ export const App: React.FC = () => {
       />
 
       {/* Bottom Navigation Bar */}
+      {!isFocusedFlow && (
       <BottomNav
         activeSection={
           activeTab === 'profile'
@@ -889,6 +1003,7 @@ export const App: React.FC = () => {
           setActiveTab('profile');
         }}
       />
+      )}
     </div>
   );
 };

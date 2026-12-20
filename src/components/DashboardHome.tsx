@@ -73,6 +73,7 @@ interface DashboardHomeProps {
   onSelectRecord: (record: MeasurementRecord) => void;
   onOpenTrendChart: () => void;
   onOpenMoreActions?: () => void;
+  onStartWeighing?: () => void;
   onStartPassiveScan: () => void;
   onConnectGatt: () => void;
   onDisconnect: () => void;
@@ -116,6 +117,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   onSelectRecord,
   onOpenTrendChart,
   onOpenMoreActions = noopFn,
+  onStartWeighing,
   onStartPassiveScan,
   onConnectGatt,
   onDisconnect,
@@ -183,6 +185,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   };
 
   const handleStartWeighing = () => {
+    if (onStartWeighing) {
+      onStartWeighing();
+      return;
+    }
     setShowLiveGauge(true);
     onStartPassiveScan();
   };
