@@ -132,4 +132,31 @@ describe('HabitsSection & QuickActionSheet (APE-973)', () => {
     expect(modalHtml).toContain('Jejum Intermitente');
     expect(modalHtml).toContain('16:8');
   });
+
+  it('HabitQuickLogModal usa tokens semânticos Light/Dark sem #0F172A ou bg-slate-900 nos 4 modos', () => {
+    const modes = ['water_ml', 'calories_kcal', 'fasting', 'waist_cm'] as const;
+    for (const mode of modes) {
+      const html = renderToStaticMarkup(
+        <HabitQuickLogModal
+          habitType={mode}
+          userId={user.id}
+          onClose={noop}
+          onSaveHabit={noop}
+          onStartFasting={noop}
+        />
+      );
+      expect(html).not.toMatch(/#0f172a/i);
+      expect(html).not.toContain('bg-slate-900');
+      expect(html).not.toContain('bg-slate-950');
+      expect(html).not.toContain('bg-slate-800');
+      expect(html).toContain('bg-surface');
+      expect(html).toContain('text-text-primary');
+      expect(html).toContain('max-h-[90dvh]');
+      expect(html).toContain('min-h-[44px]');
+      expect(html).toContain('Água');
+      expect(html).toContain('Calorias');
+      expect(html).toContain('Jejum');
+      expect(html).toContain('Medidas');
+    }
+  });
 });
