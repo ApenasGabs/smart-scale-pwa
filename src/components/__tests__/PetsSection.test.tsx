@@ -173,6 +173,18 @@ describe('Pets UI (PetsSection, PetWeighWizardModal, PetProfileModal & QuickActi
     expect(profileHtml).toContain('data-testid="pet-export-ics-btn"');
     expect(profileHtml).toContain('data-testid="pet-google-calendar-link"');
     expect(profileHtml).toContain('Baixar .ics (Agenda)');
+    expect(profileHtml).toContain('data-testid="pet-profile-modal-header"');
+    expect(profileHtml).toContain('data-testid="pet-profile-modal-footer"');
+    expect(profileHtml).toContain('max-h-[90dvh]');
+    expect(profileHtml).toContain('flex flex-col');
+    expect(profileHtml).toContain('env(safe-area-inset-bottom)');
+    expect(profileHtml).toContain('bg-surface');
+    expect(profileHtml).toContain('border-border');
+    expect(profileHtml).toContain('min-h-[44px]');
+    expect(profileHtml).not.toContain('bg-slate-900');
+    expect(profileHtml).not.toContain('bg-slate-950');
+    expect(profileHtml).not.toContain('bg-white');
+    expect(profileHtml).not.toContain('#0F172A');
 
     const sheetHtml = renderToStaticMarkup(
       <QuickActionSheet
