@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SheetsSyncModal } from '../SheetsSyncModal';
 import { SyncStatus } from '../../types';
 
 describe('SheetsSyncModal', () => {
   beforeEach(() => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
     const store = new Map<string, string>();
     Object.defineProperty(globalThis, 'localStorage', {
       value: {
@@ -35,6 +36,27 @@ describe('SheetsSyncModal', () => {
     expect(html).toContain('Copiar e-mail de serviço');
     expect(html).toContain('id="spreadsheet-url"');
     expect(html).toContain('https://docs.google.com/spreadsheets/d/.../edit');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('prioriza Google OAuth como provedor padrão quando VITE_GOOGLE_CLIENT_ID está configurado', () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '123456-test.apps.googleusercontent.com');
+    const status: SyncStatus = { kind: 'unconfigured', pendingCount: 0 };
+    const html = renderToStaticMarkup(
+      <SheetsSyncModal
+        isOpen={true}
+        status={status}
+        onClose={() => {}}
+        onSyncDataChanged={() => {}}
+      />
+    );
+
+    expect(html).toContain('Conectar Google Sheets (OAuth)');
+    expect(html).not.toContain('não configurada neste ambiente');
+    expect(html).not.toContain('VITE_GOOGLE_CLIENT_ID');
   });
 
   it('renderiza o botão Conectar Google Sheets (OAuth) quando o provedor OAuth está ativo', () => {

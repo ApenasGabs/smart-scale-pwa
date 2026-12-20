@@ -7,6 +7,7 @@ import {
   SyncConfig,
   SyncConnectionResult,
   SyncProvider,
+  SyncProviderId,
   SyncPullResult,
   SyncPushPayload,
   SyncPushResult,
@@ -26,7 +27,8 @@ import {
 import {
   connectGoogleOAuth as startGoogleOAuth,
   disconnectGoogleOAuth as revokeGoogleOAuth,
-  handleOAuthCallbackUrl
+  handleOAuthCallbackUrl,
+  isGoogleOAuthConfigured
 } from './googleOAuth';
 import { OAuthSheetsProvider, ProvisionedSpreadsheet } from './oauthSheetsProvider';
 
@@ -40,6 +42,9 @@ const BASE_RETRY_DELAY_MS = 5_000;
 const MAX_RETRY_DELAY_MS = 15 * 60_000;
 const PRODUCTION_WORKER_ENDPOINT = 'https://scale.apenasgabs.dev/api/sheets-sync';
 const SPREADSHEET_ID_REGEX = /^[A-Za-z0-9_-]{20,120}$/;
+
+export const getDefaultSyncProvider = (): SyncProviderId =>
+  isGoogleOAuthConfigured() ? 'google_oauth' : 'service_account';
 
 export const DEFAULT_SYNC_CONFIG: SyncConfig = {
   provider: 'service_account',
@@ -679,7 +684,12 @@ export class SheetsSyncService {
   getConfig(): SyncConfig {
     try {
       const raw = localStorage.getItem(SYNC_STORAGE_KEYS.CONFIG);
-      if (!raw) return { ...DEFAULT_SYNC_CONFIG };
+      if (!raw) {
+        return {
+          ...DEFAULT_SYNC_CONFIG,
+          provider: getDefaultSyncProvider()
+        };
+      }
       const parsed = JSON.parse(raw) as Partial<SyncConfig>;
       const webAppUrl = typeof parsed.webAppUrl === 'string' ? parsed.webAppUrl : '';
       const spreadsheetUrl =
@@ -693,7 +703,7 @@ export class SheetsSyncService {
           ? parsed.provider
           : webAppUrl
             ? 'apps_script'
-            : 'service_account';
+            : getDefaultSyncProvider();
 
       return {
         provider,
@@ -707,7 +717,10 @@ export class SheetsSyncService {
         lastError: typeof parsed.lastError === 'string' ? parsed.lastError : undefined
       };
     } catch {
-      return { ...DEFAULT_SYNC_CONFIG };
+      return {
+        ...DEFAULT_SYNC_CONFIG,
+        provider: getDefaultSyncProvider()
+      };
     }
   }
 
