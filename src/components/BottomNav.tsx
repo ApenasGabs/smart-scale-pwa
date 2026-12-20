@@ -74,7 +74,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               aria-current={isActive ? 'page' : undefined}
               className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] py-1.5 px-2 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                 isActive
-                  ? 'text-brand font-bold'
+                  ? 'bg-brand-tint text-brand font-bold'
                   : 'text-text-secondary hover:text-text-primary font-medium'
               }`}
             >

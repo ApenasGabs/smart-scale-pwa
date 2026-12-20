@@ -48,7 +48,7 @@ describe('BottomNav (4 itens + acessibilidade) e tema', () => {
     );
 
     expect(html).toMatch(/data-testid="bottom-nav-report"[^>]*aria-current="page"/);
-    expect(html).toContain('text-brand font-bold');
+    expect(html).toContain('bg-brand-tint text-brand font-bold');
   });
 
   it('resolve temas claro, escuro e sistema sem regressão', () => {

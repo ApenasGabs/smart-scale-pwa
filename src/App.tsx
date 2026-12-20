@@ -547,22 +547,22 @@ export const App: React.FC = () => {
             }}
             aria-label={`Perfil: ${user.name}`}
             title={user.name}
-            className="min-h-[44px] pr-2 inline-flex items-center gap-2.5 text-left text-text-primary hover:opacity-85 transition-opacity min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="min-h-[44px] pl-1.5 pr-3 py-1 inline-flex items-center gap-2 text-left bg-surface border border-border text-text-primary hover:opacity-85 transition-opacity min-w-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <UserAvatar user={user} size="sm" />
-            <span className="text-base font-bold text-text-primary truncate max-w-[160px] sm:max-w-[220px]">
+            <span className="text-base font-bold text-text-primary truncate max-w-[150px] sm:max-w-[220px]">
               {user.name}
             </span>
             <ChevronDown className="w-4 h-4 text-text-muted shrink-0" strokeWidth={2} />
           </button>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsSyncModalOpen(true)}
               aria-label="Sincronização Google Sheets"
               title="Sincronização Google Sheets (Offline-first)"
-              className="relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-text-secondary hover:text-text-primary hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               {syncStatus.kind === 'syncing' ? (
                 <RefreshCw className="w-5 h-5 animate-spin text-brand" strokeWidth={2} />
@@ -593,7 +593,7 @@ export const App: React.FC = () => {
               aria-label={privacyMode ? 'Mostrar valores de peso' : 'Ocultar valores de peso'}
               aria-pressed={privacyMode}
               data-testid="privacy-toggle"
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-text-secondary hover:text-text-primary hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               {privacyMode ? (
                 <EyeOff className="w-5 h-5" strokeWidth={2} />

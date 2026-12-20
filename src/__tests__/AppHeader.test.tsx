@@ -43,5 +43,8 @@ describe('App Header Responsivo (Issue #32)', () => {
     expect(html).toContain('aria-label="Perfil:');
     expect(html).toContain('aria-label="Sincronização Google Sheets"');
     expect(html).toContain('data-testid="privacy-toggle"');
+    expect(html).toContain('flex items-center gap-2 shrink-0');
+    expect(html).toContain('min-w-[44px] min-h-[44px]');
+    expect(html).toContain('bg-surface border border-border');
   });
 });
