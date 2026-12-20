@@ -17,7 +17,7 @@ import {
   PetWeightRecord,
   SyncStatus
 } from './types';
-import { StorageService } from './services/storage';
+import { OkokImportResult, StorageService } from './services/storage';
 import { PetStorageService } from './services/petStorage';
 import { applyThemeToDocument, subscribeToSystemTheme } from './services/theme';
 import { PhotoStorageService } from './services/photoStorage';
@@ -42,6 +42,7 @@ import { ProfileSettingsView } from './components/ProfileSettingsView';
 import { UserAvatar } from './components/UserAvatar';
 import { UserModal } from './components/UserModal';
 import { SheetsSyncModal } from './components/SheetsSyncModal';
+import { ImportExportView } from './components/ImportExportView';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
 import { NativeUpdateBanner } from './components/NativeUpdateBanner';
 import { syncReminderNotifications } from './services/notifications';
@@ -101,6 +102,7 @@ export const App: React.FC = () => {
   const [activeHabitType, setActiveHabitType] = useState<HabitModalMode>(null);
   const [activeMealType, setActiveMealType] = useState<MealType>('lunch');
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+  const [isImportExportOpen, setIsImportExportOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(sheetsSyncService.getStatus());
   const [status, setStatus] = useState<BluetoothStatus>(scaleService.getStatus());
   const [reading, setReading] = useState<BluetoothReading>({ weightKg: 0, isStabilized: false });
@@ -331,6 +333,18 @@ export const App: React.FC = () => {
     setSettings(next);
   };
 
+  const handleImportComplete = (result: OkokImportResult) => {
+    setRecords(StorageService.getMeasurements(user.id));
+    result.importedRecords.forEach((rec) => {
+      sheetsSyncService.enqueueMeasurement(rec);
+    });
+    if (result.importedRecords.length > 0) {
+      void sheetsSyncService.flushQueue({ force: false }).catch(() => {
+        // Mantém itens na fila para retry automático
+      });
+    }
+  };
+
   const handleSyncDataChanged = () => {
     const active = StorageService.getActiveUser();
     setUser(active);
@@ -482,6 +496,30 @@ export const App: React.FC = () => {
     PetStorageService.deletePetMeasurement(recordId);
     setPetMeasurements(PetStorageService.getPetMeasurements());
   };
+
+  if (isImportExportOpen) {
+    return (
+      <ImportExportView
+        user={user}
+        recordsCount={records.length}
+        onBack={() => setIsImportExportOpen(false)}
+        onImportComplete={handleImportComplete}
+      />
+    );
+  }
+
+  if (isSyncModalOpen) {
+    return (
+      <SheetsSyncModal
+        isOpen={isSyncModalOpen}
+        status={syncStatus}
+        userName={user.name}
+        recordsCount={records.length}
+        onClose={() => setIsSyncModalOpen(false)}
+        onSyncDataChanged={handleSyncDataChanged}
+      />
+    );
+  }
 
   const activePetForWeigh = activePetWeighId
     ? pets.find((p) => p.id === activePetWeighId) ?? null
@@ -746,10 +784,7 @@ export const App: React.FC = () => {
                   setIsPetProfileModalOpen(true);
                 }}
                 onWeighPet={(petId) => handleOpenWeighPet(petId)}
-                onOpenImportExport={() => {
-                  setSelectedRecordId(null);
-                  setActiveTab('history');
-                }}
+                onOpenImportExport={() => setIsImportExportOpen(true)}
                 onOpenSheetsSync={() => setIsSyncModalOpen(true)}
               />
             )}
@@ -841,10 +876,7 @@ export const App: React.FC = () => {
         onClose={() => setIsActionSheetOpen(false)}
         onManualWeight={() => setIsManualWeightOpen(true)}
         onWeighPet={() => handleOpenWeighPet()}
-        onImportOkok={() => {
-          setSelectedRecordId(null);
-          setActiveTab('history');
-        }}
+        onImportOkok={() => setIsImportExportOpen(true)}
       />
 
       {/* Pet Profile & Reminder Modal */}
