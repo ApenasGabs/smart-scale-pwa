@@ -83,4 +83,48 @@ describe('SheetsSyncModal', () => {
     expect(html).toContain('drive.file');
     expect(html).toContain('SmartScale - Histórico');
   });
+
+  it('renderiza a tela Google Sheets com switches de opções e ação de desconexão quando conectado', () => {
+    localStorage.setItem(
+      'smart_scale_sync_config',
+      JSON.stringify({
+        provider: 'service_account',
+        enabled: true,
+        spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit',
+        spreadsheetId: '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms',
+        webAppUrl: '',
+        autoSync: true
+      })
+    );
+
+    const status: SyncStatus = {
+      kind: 'synced',
+      pendingCount: 0,
+      lastSyncAt: new Date().toISOString()
+    };
+
+    const html = renderToStaticMarkup(
+      <SheetsSyncModal
+        isOpen={true}
+        status={status}
+        userName="Marina"
+        recordsCount={142}
+        onClose={() => {}}
+        onSyncDataChanged={() => {}}
+      />
+    );
+
+    expect(html).toContain('Google Sheets');
+    expect(html).toContain('Cópia automática das pesagens');
+    expect(html).toContain('Conectado');
+    expect(html).toContain('SmartScale — Marina');
+    expect(html).toContain('142 linhas');
+    expect(html).toContain('Abrir planilha');
+    expect(html).toContain('Sincronizar agora');
+    expect(html).toContain('Opções');
+    expect(html).toContain('Sincronizar a cada pesagem');
+    expect(html).toContain('Incluir as 22 métricas');
+    expect(html).toContain('Incluir pesagens dos pets');
+    expect(html).toContain('Desconectar conta Google');
+  });
 });

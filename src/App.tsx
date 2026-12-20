@@ -38,6 +38,7 @@ import { ProfileSettingsView } from './components/ProfileSettingsView';
 import { UserAvatar } from './components/UserAvatar';
 import { UserModal } from './components/UserModal';
 import { SheetsSyncModal } from './components/SheetsSyncModal';
+import { ImportExportView } from './components/ImportExportView';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
 import { NativeUpdateBanner } from './components/NativeUpdateBanner';
 import { syncReminderNotifications } from './services/notifications';
@@ -91,6 +92,7 @@ export const App: React.FC = () => {
   const [activeHabitType, setActiveHabitType] = useState<HabitModalMode>(null);
   const [activeMealType, setActiveMealType] = useState<MealType>('lunch');
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+  const [isImportExportOpen, setIsImportExportOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(sheetsSyncService.getStatus());
   const [status, setStatus] = useState<BluetoothStatus>(scaleService.getStatus());
   const [reading, setReading] = useState<BluetoothReading>({ weightKg: 0, isStabilized: false });
@@ -461,6 +463,30 @@ export const App: React.FC = () => {
     setPetMeasurements(PetStorageService.getPetMeasurements());
   };
 
+  if (isImportExportOpen) {
+    return (
+      <ImportExportView
+        user={user}
+        recordsCount={records.length}
+        onBack={() => setIsImportExportOpen(false)}
+        onImportComplete={handleImportComplete}
+      />
+    );
+  }
+
+  if (isSyncModalOpen) {
+    return (
+      <SheetsSyncModal
+        isOpen={isSyncModalOpen}
+        status={syncStatus}
+        userName={user.name}
+        recordsCount={records.length}
+        onClose={() => setIsSyncModalOpen(false)}
+        onSyncDataChanged={handleSyncDataChanged}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col justify-between pb-24 selection:bg-brand-500 selection:text-white transition-colors duration-200">
       {/* Top Navbar */}
@@ -675,10 +701,7 @@ export const App: React.FC = () => {
                 onSimulate={handleSimulate}
                 onClearDiagnostics={() => setDiagnosticPackets([])}
                 onOpenPets={() => handleOpenWeighPet()}
-                onOpenImportExport={() => {
-                  setSelectedRecordId(null);
-                  setActiveTab('history');
-                }}
+                onOpenImportExport={() => setIsImportExportOpen(true)}
                 onOpenSheetsSync={() => setIsSyncModalOpen(true)}
               />
             )}
@@ -790,10 +813,7 @@ export const App: React.FC = () => {
         onClose={() => setIsActionSheetOpen(false)}
         onManualWeight={() => setIsManualWeightOpen(true)}
         onWeighPet={() => handleOpenWeighPet()}
-        onImportOkok={() => {
-          setSelectedRecordId(null);
-          setActiveTab('history');
-        }}
+        onImportOkok={() => setIsImportExportOpen(true)}
       />
 
       {/* Pet Profile & Reminder Modal */}
