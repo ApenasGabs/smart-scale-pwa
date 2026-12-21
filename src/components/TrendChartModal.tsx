@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MeasurementRecord, WeightUnit } from '../types';
 import { formatWeight } from '../services/units';
 import {
@@ -59,6 +59,15 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
       ),
     [points]
   );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
