@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { FileSpreadsheet, PawPrint, PenLine } from 'lucide-react';
 
 interface QuickActionSheetProps {
@@ -16,6 +16,15 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
   onWeighPet,
   onImportOkok,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (

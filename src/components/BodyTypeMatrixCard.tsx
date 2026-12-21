@@ -61,17 +61,17 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
         data-body-type={cell.id}
         className={`w-full h-full min-h-[48px] px-1.5 py-2 rounded-xl border text-center flex flex-col items-center justify-center gap-1 transition-all ${
           isDetected
-            ? 'bg-brand-500/20 border-brand-400 text-white shadow-md shadow-brand-500/15 ring-1 ring-brand-400/60'
+            ? 'bg-brand-tint border-brand text-text-primary shadow-sm ring-1 ring-brand/60'
             : isSelected
-              ? 'bg-slate-700/80 border-slate-400 text-white'
-              : 'bg-slate-900/75 border-slate-700/60 text-slate-300 hover:bg-slate-800 hover:border-slate-500'
+              ? 'bg-surface border-text-secondary text-text-primary'
+              : 'bg-bg-app border-border text-text-secondary hover:bg-surface hover:border-text-muted'
         }`}
       >
         <span className="text-[11px] sm:text-xs font-bold leading-tight break-words">
           {cell.assessment.label}
         </span>
         {isDetected && (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wide bg-brand-500 text-slate-950">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wide bg-brand text-on-brand">
             <CheckCircle2 className="w-2.5 h-2.5" /> Atual
           </span>
         )}
@@ -82,19 +82,19 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
   return (
     <section
       aria-label="Matriz de Tipo de Corpo IMC por percentual de gordura"
-      className="p-4 sm:p-5 bg-slate-800/70 border border-slate-700/70 rounded-3xl space-y-4 shadow-md"
+      className="p-4 sm:p-5 bg-surface border border-border rounded-3xl space-y-4 shadow-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-extrabold text-white">Matriz de Tipo de Corpo</h3>
-          <p className="text-[11px] text-slate-400">
-            Cruzamento IMC (<strong className="text-slate-200">{bmiValue.toFixed(1)}</strong>) × %
-            Gordura (<strong className="text-slate-200">{fatPercentage.toFixed(1)}%</strong>) •
+          <h3 className="text-sm font-extrabold text-text-primary">Matriz de Tipo de Corpo</h3>
+          <p className="text-[11px] text-text-muted">
+            Cruzamento IMC (<strong className="text-text-primary">{bmiValue.toFixed(1)}</strong>) × %
+            Gordura (<strong className="text-text-primary">{fatPercentage.toFixed(1)}%</strong>) •
             Toque em um biotipo para explorar
           </p>
         </div>
 
-        <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-brand-500/15 text-brand-300 border border-brand-500/30">
+        <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-brand-tint text-brand border border-brand/30">
           {detected.label}
         </span>
       </div>
@@ -105,12 +105,12 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
           {BMI_COLUMNS.map((col) => (
             <div
               key={col.id}
-              className="py-1 px-1.5 rounded-lg bg-slate-900/70 border border-slate-700/50"
+              className="py-1 px-1.5 rounded-lg bg-bg-app border border-border"
             >
-              <div className="text-[10px] sm:text-[11px] font-bold text-slate-200">
+              <div className="text-[10px] sm:text-[11px] font-bold text-text-primary">
                 {col.label}
               </div>
-              <div className="text-[9px] sm:text-[10px] text-slate-400 font-mono">{col.range}</div>
+              <div className="text-[9px] sm:text-[10px] text-text-muted font-mono">{col.range}</div>
             </div>
           ))}
         </div>
@@ -129,18 +129,18 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
               <div key={row.id} className="space-y-1 sm:space-y-0 sm:flex sm:items-stretch sm:gap-2">
                 {/* Mobile Row Label */}
                 <div className="flex items-center justify-between px-1 sm:hidden">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
                     {row.label}
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400">{rowRangeText}</span>
+                  <span className="text-[10px] font-mono text-text-muted">{rowRangeText}</span>
                 </div>
 
                 {/* Tablet/Desktop Y-Axis Cell */}
-                <div className="hidden sm:flex w-24 shrink-0 flex-col justify-center items-center text-center px-1.5 py-2 rounded-xl bg-slate-900/70 border border-slate-700/50">
-                  <span className="text-[10px] font-bold text-slate-200 leading-tight">
+                <div className="hidden sm:flex w-24 shrink-0 flex-col justify-center items-center text-center px-1.5 py-2 rounded-xl bg-bg-app border border-border">
+                  <span className="text-[10px] font-bold text-text-primary leading-tight">
                     {row.label}
                   </span>
-                  <span className="text-[9px] font-mono text-slate-400 mt-0.5">
+                  <span className="text-[9px] font-mono text-text-muted mt-0.5">
                     {rowRangeText}
                   </span>
                 </div>
@@ -171,20 +171,20 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
       {/* Bottom Explanatory Card */}
       <div
         data-testid="body-type-explanation-card"
-        className="p-4 rounded-2xl bg-slate-900/85 border border-slate-700/70 space-y-2"
+        className="p-4 rounded-2xl bg-bg-app border border-border space-y-2"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Info className="w-4 h-4 text-brand-400 shrink-0" />
-            <span className="text-sm font-extrabold text-white">{activeCell.assessment.label}</span>
+            <Info className="w-4 h-4 text-brand shrink-0" />
+            <span className="text-sm font-extrabold text-text-primary">{activeCell.assessment.label}</span>
           </div>
 
           <div className="flex items-center gap-2">
             <span
               className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${
                 isInspectingOther
-                  ? 'bg-slate-800 text-slate-300 border-slate-600'
-                  : 'bg-brand-500/15 text-brand-300 border-brand-500/30'
+                  ? 'bg-surface text-text-secondary border-border'
+                  : 'bg-brand-tint text-brand border-brand/30'
               }`}
             >
               {isInspectingOther ? 'Biotipo consultado' : 'Seu biotipo atual'}
@@ -194,7 +194,7 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedId(detected.id)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-400 hover:text-brand-300"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:opacity-80"
               >
                 <RotateCcw className="w-3 h-3" /> Voltar ao meu
               </button>
@@ -202,11 +202,11 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
           </div>
         </div>
 
-        <p className="text-xs text-slate-200 leading-relaxed">
+        <p className="text-xs text-text-secondary leading-relaxed">
           {activeCell.assessment.description}
         </p>
 
-        <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+        <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-text-muted">
           <span>
             Seu IMC: <strong className="text-slate-200 font-mono">{bmiValue.toFixed(1)}</strong>{' '}
             (normal: 18.5–24.9)

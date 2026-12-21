@@ -40,10 +40,10 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
 }) => {
   if (!metrics) {
     return (
-      <div className="p-8 text-center text-slate-500 bg-slate-800/40 border border-slate-700/50 rounded-2xl">
-        <Sparkles className="w-8 h-8 mx-auto mb-2 text-slate-600" />
-        <p className="text-sm font-medium">Nenhuma pesagem ativa no momento.</p>
-        <p className="text-xs text-slate-400 mt-1">
+      <div className="p-8 text-center text-text-muted bg-surface border border-border rounded-2xl">
+        <Sparkles className="w-8 h-8 mx-auto mb-2 text-text-muted" />
+        <p className="text-sm font-medium text-text-secondary">Nenhuma pesagem ativa no momento.</p>
+        <p className="text-xs text-text-muted mt-1">
           Conecte sua balança ou clique em "Simular" para calcular sua composição corporal.
         </p>
       </div>
@@ -54,27 +54,27 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     switch (rating) {
       case 'healthy':
         return (
-          <span className="px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-md">
+          <span className="px-2 py-0.5 text-[11px] font-semibold bg-success/10 text-success border border-success/20 rounded-md">
             {label}
           </span>
         );
       case 'moderate':
         return (
-          <span className="px-2 py-0.5 text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-md">
+          <span className="px-2 py-0.5 text-[11px] font-semibold bg-warning-tint text-warning border border-warning/30 rounded-md">
             {label}
           </span>
         );
       case 'high':
       case 'very_high':
         return (
-          <span className="px-2 py-0.5 text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded-md">
+          <span className="px-2 py-0.5 text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 rounded-md">
             {label}
           </span>
         );
       case 'low':
       default:
         return (
-          <span className="px-2 py-0.5 text-[11px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20 rounded-md">
+          <span className="px-2 py-0.5 text-[11px] font-semibold bg-brand-tint text-brand border border-brand/20 rounded-md">
             {label}
           </span>
         );
@@ -237,17 +237,17 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
 
   return (
     <div className="mt-3 space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-secondary">
         {metrics.bodyType && (
-          <span className="px-2.5 py-1 rounded-lg bg-brand-500/10 border border-brand-500/30 text-brand-300 font-semibold">
+          <span className="px-2.5 py-1 rounded-lg bg-brand-tint border border-brand/30 text-brand font-semibold">
             Biotipo: {metrics.bodyType.label}
           </span>
         )}
-        <span className="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/70">
-          Proteína: <strong className="text-white">{metrics.proteinPercentage.value}%</strong>
+        <span className="px-2.5 py-1 rounded-lg bg-surface border border-border">
+          Proteína: <strong className="text-text-primary">{metrics.proteinPercentage.value}%</strong>
         </span>
-        <span className="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/70">
-          LBM: <strong className="text-white">{formatWeight(metrics.leanBodyMassKg.value, weightUnit)}</strong>
+        <span className="px-2.5 py-1 rounded-lg bg-surface border border-border">
+          LBM: <strong className="text-text-primary">{formatWeight(metrics.leanBodyMassKg.value, weightUnit)}</strong>
         </span>
       </div>
 
@@ -256,14 +256,14 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
           const cardContent = (
             <>
               <div className="flex items-center justify-between gap-1.5 mb-2">
-                <div className="p-1.5 bg-slate-700/50 rounded-lg shrink-0">{c.icon}</div>
+                <div className="p-1.5 bg-bg-app border border-border rounded-lg shrink-0">{c.icon}</div>
                 {getRatingBadge(c.rating, c.ratingLabel)}
               </div>
 
               <div>
-                <span className="text-[11px] font-medium text-slate-400">{c.label}</span>
-                <div className="text-xl font-bold text-white tracking-tight mt-0.5">{c.value}</div>
-                <p className="text-[10px] text-slate-400 mt-0.5 truncate">{c.subtitle}</p>
+                <span className="text-[11px] font-medium text-text-muted">{c.label}</span>
+                <div className="text-xl font-bold text-text-primary tracking-tight mt-0.5">{c.value}</div>
+                <p className="text-[10px] text-text-muted mt-0.5 truncate">{c.subtitle}</p>
               </div>
             </>
           );
@@ -274,7 +274,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
                 key={c.id}
                 type="button"
                 onClick={onOpenDetails}
-                className="p-3.5 bg-slate-800/60 border border-slate-700/60 rounded-2xl flex flex-col justify-between text-left hover:border-brand-500/50 hover:bg-slate-800/90 transition-all"
+                className="p-3.5 bg-surface border border-border rounded-2xl flex flex-col justify-between text-left hover:border-brand/50 hover:bg-bg-app/60 transition-all"
               >
                 {cardContent}
               </button>
@@ -284,7 +284,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
           return (
             <div
               key={c.id}
-              className="p-3.5 bg-slate-800/60 border border-slate-700/60 rounded-2xl flex flex-col justify-between hover:border-slate-600 transition-all"
+              className="p-3.5 bg-surface border border-border rounded-2xl flex flex-col justify-between hover:border-text-muted/40 transition-all"
             >
               {cardContent}
             </div>

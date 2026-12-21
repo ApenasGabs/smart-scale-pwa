@@ -233,10 +233,20 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         {/* Peso grande */}
         <div className="space-y-1">
           <div className="flex items-baseline gap-2" data-testid="dashboard-weight-value">
-            <span className="font-display font-extrabold text-[88px] sm:text-[107px] leading-none tracking-tight text-text-primary">
+            <span
+              className={
+                displayWeight === null
+                  ? 'font-sans font-light text-6xl sm:text-7xl leading-none tracking-wider text-text-muted'
+                  : 'font-display font-extrabold text-[88px] sm:text-[107px] leading-none tracking-tight text-text-primary'
+              }
+            >
               {formattedWeightNumber}
             </span>
-            <span className="font-display font-bold text-4xl text-text-secondary">
+            <span
+              className={`font-display font-bold text-4xl ${
+                displayWeight === null ? 'text-text-muted' : 'text-text-secondary'
+              }`}
+            >
               {weightUnit}
             </span>
           </div>
@@ -320,7 +330,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             })}
           </div>
 
-          <div className="grid grid-cols-4 gap-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 text-[11px] sm:text-xs">
             {[
               { id: 'low', label: 'Baixo', swatch: 'bg-range-low' },
               { id: 'healthy', label: 'Saudável', swatch: 'bg-range-healthy' },
@@ -329,10 +339,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             ].map((item) => {
               const isCurrent = weightClass?.id === item.id;
               return (
-                <div key={item.id} className="flex items-center gap-1.5 min-w-0">
+                <div key={item.id} className="flex items-center gap-1.5 shrink-0">
                   <span className={`w-2.5 h-2.5 rounded-sm shrink-0 ${item.swatch}`} />
                   <span
-                    className={`truncate ${
+                    className={`whitespace-nowrap ${
                       isCurrent ? 'font-bold text-text-primary' : 'font-normal text-text-muted'
                     }`}
                   >

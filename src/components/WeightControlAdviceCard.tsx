@@ -39,23 +39,23 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
   return (
     <section
       aria-label="Dicas de controle de peso e metas recomendadas"
-      className="p-4 sm:p-5 bg-slate-800/70 border border-slate-700/70 rounded-3xl space-y-4 shadow-md"
+      className="p-4 sm:p-5 bg-surface border border-border rounded-3xl space-y-4 shadow-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-extrabold text-white">Dicas de Controle de Peso</h3>
-          <p className="text-[11px] text-slate-400">
+          <h3 className="text-sm font-extrabold text-text-primary">Dicas de Controle de Peso</h3>
+          <p className="text-[11px] text-text-muted">
             Ajustes recomendados para atingir o equilíbrio corporal ideal
           </p>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-brand-500/15 border border-brand-500/30">
-          <Target className="w-4 h-4 text-brand-300 shrink-0" />
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-brand-tint border border-brand/30">
+          <Target className="w-4 h-4 text-brand shrink-0" />
           <div>
-            <span className="text-[10px] uppercase tracking-wider text-brand-200 block leading-none">
+            <span className="text-[10px] uppercase tracking-wider text-brand block leading-none">
               Peso Ideal
             </span>
-            <strong className="text-sm font-extrabold font-mono text-white">
+            <strong className="text-sm font-extrabold font-mono text-text-primary">
               {formatWeight(idealWeightKg, weightUnit)}
             </strong>
           </div>
@@ -63,15 +63,15 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
       </div>
 
       {/* Personalized summary */}
-      <div className="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-200 leading-relaxed flex-1 min-w-[200px]">{summary}</p>
-        <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400 shrink-0">
+      <div className="p-3.5 rounded-2xl bg-bg-app border border-border flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-text-secondary leading-relaxed flex-1 min-w-[200px]">{summary}</p>
+        <div className="flex items-center gap-3 text-[11px] font-mono text-text-muted shrink-0">
           <span>
-            Atual: <strong className="text-white">{formatWeight(currentWeightKg, weightUnit)}</strong>
+            Atual: <strong className="text-text-primary">{formatWeight(currentWeightKg, weightUnit)}</strong>
           </span>
           {targetWeightKg !== undefined && (
             <span>
-              Sua meta: <strong className="text-brand-300">{formatWeight(targetWeightKg, weightUnit)}</strong>
+              Sua meta: <strong className="text-brand">{formatWeight(targetWeightKg, weightUnit)}</strong>
             </span>
           )}
         </div>
@@ -91,27 +91,27 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
               ? 'bg-teal-500'
               : item.id === 'fat'
                 ? 'bg-amber-500'
-                : 'bg-brand-500';
+                : 'bg-brand';
 
           const deltaBarColor =
-            item.deltaKg > 0 ? 'bg-sky-400/45 border-sky-300' : 'bg-rose-500/40 border-rose-300';
+            item.deltaKg > 0 ? 'bg-sky-400/45 border-sky-400' : 'bg-rose-500/40 border-rose-400';
 
           return (
             <div
               key={item.id}
               data-testid={`weight-control-${item.id}`}
-              className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-700/60 space-y-2.5"
+              className="p-3.5 rounded-2xl bg-bg-app border border-border space-y-2.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-slate-800 border border-slate-700/70">
+                  <span className="p-1.5 rounded-lg bg-surface border border-border">
                     {ITEM_ICON[item.id]}
                   </span>
                   <div>
-                    <div className="text-xs font-bold text-slate-100">{item.label}</div>
-                    <div className="text-[11px] text-slate-400 font-mono">
+                    <div className="text-xs font-bold text-text-primary">{item.label}</div>
+                    <div className="text-[11px] text-text-muted font-mono">
                       Atual {formatWeight(item.currentKg, weightUnit)} → Meta{' '}
-                      <span className="text-slate-200 font-semibold">
+                      <span className="text-text-primary font-semibold">
                         {formatWeight(item.targetKg, weightUnit)}
                       </span>
                     </div>
@@ -128,12 +128,12 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
               </div>
 
               {/* Dual Current vs Recommended Visual Bar */}
-              <div className="relative h-3 w-full rounded-full bg-slate-950 border border-slate-700/70 overflow-visible">
+              <div className="relative h-3 w-full rounded-full bg-surface border border-border overflow-visible">
                 {/* Base bar up to min(current, target) */}
                 <div
                   style={{ width: `${isAtTarget ? currentPct : minPct}%` }}
                   className={`h-full rounded-l-full transition-all duration-300 ${
-                    isAtTarget ? 'rounded-r-full bg-emerald-500' : baseBarColor
+                    isAtTarget ? 'rounded-r-full bg-success' : baseBarColor
                   }`}
                 />
 
@@ -149,25 +149,25 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
                 <div
                   style={{ left: `${targetPct}%` }}
                   title={`Meta recomendada: ${formatWeight(item.targetKg, weightUnit)}`}
-                  className="absolute -top-1 -bottom-1 -translate-x-1/2 w-0.5 bg-emerald-300 rounded-full pointer-events-none"
+                  className="absolute -top-1 -bottom-1 -translate-x-1/2 w-0.5 bg-success rounded-full pointer-events-none"
                 />
 
                 {/* Current Value Marker Dot */}
                 <div
                   style={{ left: `${currentPct}%` }}
                   title={`Atual: ${formatWeight(item.currentKg, weightUnit)}`}
-                  className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-950 shadow pointer-events-none"
+                  className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-surface border-2 border-text-primary shadow pointer-events-none"
                 />
               </div>
 
-              <div className="flex items-center justify-between text-[10px] text-slate-400">
+              <div className="flex items-center justify-between text-[10px] text-text-muted">
                 <span>0 {weightUnit}</span>
                 <span className="inline-flex items-center gap-3">
                   <span className="inline-flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-white inline-block" /> Atual
+                    <span className="w-2 h-2 rounded-full bg-text-primary inline-block" /> Atual
                   </span>
-                  <span className="inline-flex items-center gap-1 text-emerald-300">
-                    <span className="w-0.5 h-2.5 bg-emerald-300 inline-block" /> Recomendado
+                  <span className="inline-flex items-center gap-1 text-success">
+                    <span className="w-0.5 h-2.5 bg-success inline-block" /> Recomendado
                   </span>
                 </span>
                 <span className="font-mono">{formatWeight(item.scaleMaxKg, weightUnit, { decimals: 0 })}</span>
