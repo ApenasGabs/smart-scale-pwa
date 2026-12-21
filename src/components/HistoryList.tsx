@@ -242,10 +242,10 @@ export const HistoryList: React.FC<HistoryListProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
         <div>
-          <h3 className="text-base font-bold text-white">Histórico de Pesagens</h3>
-          <p className="text-xs text-slate-400">
+          <h3 className="text-base font-bold text-text-primary">Histórico de Pesagens</h3>
+          <p className="text-xs text-text-muted">
             {hasActiveFilters
               ? `${filteredRecords.length} de ${records.length} medições filtradas`
               : `${records.length} medições salvas localmente`}
@@ -269,11 +269,11 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             data-testid="toggle-selection-mode"
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors disabled:opacity-50 ${
               selectionMode
-                ? 'bg-brand-500/20 border-brand-500/50 text-brand-200'
-                : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+                ? 'bg-brand-tint border-brand/50 text-brand'
+                : 'bg-surface hover:bg-bg-app border-border text-text-primary'
             }`}
           >
-            <CheckSquare className="w-3.5 h-3.5 text-brand-400" />
+            <CheckSquare className="w-3.5 h-3.5 text-brand" />
             {selectionMode ? 'Cancelar seleção' : 'Selecionar'}
           </button>
 
@@ -282,9 +282,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             onClick={handleImportClick}
             disabled={isImporting}
             title="Importar histórico do app OKOK (.xls ou .csv)"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-500/15 hover:bg-brand-500/25 disabled:opacity-50 text-brand-300 text-xs font-semibold rounded-xl border border-brand-500/40 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-tint hover:bg-brand/20 disabled:opacity-50 text-brand text-xs font-semibold rounded-xl border border-brand/40 transition-colors"
           >
-            <Upload className="w-3.5 h-3.5 text-brand-400" />
+            <Upload className="w-3.5 h-3.5 text-brand" />
             {isImporting ? 'Importando...' : 'Importar OKOK'}
           </button>
 
@@ -293,9 +293,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             onClick={handleExportCSV}
             disabled={records.length === 0}
             title="Exportar CSV completo (22 métricas OKOK + impedância e visceral)"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-300 text-xs font-medium rounded-xl border border-slate-700 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface hover:bg-bg-app disabled:opacity-50 text-text-secondary text-xs font-medium rounded-xl border border-border transition-colors"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" /> Exportar CSV
+            <FileSpreadsheet className="w-3.5 h-3.5 text-success" /> Exportar CSV
           </button>
 
           <button
@@ -303,9 +303,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             onClick={handleExportJSON}
             disabled={records.length === 0}
             title="Backup JSON completo"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-300 text-xs font-medium rounded-xl border border-slate-700 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface hover:bg-bg-app disabled:opacity-50 text-text-secondary text-xs font-medium rounded-xl border border-border transition-colors"
           >
-            <Database className="w-3.5 h-3.5 text-brand-400" /> JSON
+            <Database className="w-3.5 h-3.5 text-brand" /> JSON
           </button>
         </div>
       </div>
@@ -313,12 +313,12 @@ export const HistoryList: React.FC<HistoryListProps> = ({
       {/* Filtros de Turno & Período */}
       {records.length > 0 && (
         <div
-          className="p-3 bg-slate-900/70 border border-slate-800 rounded-2xl space-y-3"
+          className="p-3 bg-surface border border-border rounded-2xl space-y-3"
           data-testid="history-filters"
         >
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 mr-1">
-              <Clock className="w-3.5 h-3.5 text-brand-400" /> Turno:
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-text-muted mr-1">
+              <Clock className="w-3.5 h-3.5 text-brand" /> Turno:
             </span>
             {SHIFT_FILTER_OPTIONS.map((option) => {
               const active = shiftFilter === option.id;
@@ -330,8 +330,8 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                   aria-pressed={active}
                   className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-colors ${
                     active
-                      ? 'bg-brand-500/20 border-brand-500/50 text-brand-200'
-                      : 'bg-slate-800/70 border-slate-700/70 text-slate-300 hover:bg-slate-800'
+                      ? 'bg-brand-tint border-brand/50 text-brand'
+                      : 'bg-bg-app border-border text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   {option.label}
@@ -341,25 +341,25 @@ export const HistoryList: React.FC<HistoryListProps> = ({
           </div>
 
           <div className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1 text-[10px] font-medium text-slate-400">
+            <label className="flex flex-col gap-1 text-[10px] font-medium text-text-muted">
               <span>De</span>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 aria-label="Data inicial"
-                className="px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-brand-500"
+                className="px-2.5 py-1.5 bg-bg-app border border-border rounded-xl text-xs text-text-primary focus:outline-none focus:border-brand"
               />
             </label>
 
-            <label className="flex flex-col gap-1 text-[10px] font-medium text-slate-400">
+            <label className="flex flex-col gap-1 text-[10px] font-medium text-text-muted">
               <span>Até</span>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 aria-label="Data final"
-                className="px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-brand-500"
+                className="px-2.5 py-1.5 bg-bg-app border border-border rounded-xl text-xs text-text-primary focus:outline-none focus:border-brand"
               />
             </label>
 
@@ -367,9 +367,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-xl border border-slate-700 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-bg-app hover:bg-border/40 text-text-secondary text-xs font-medium rounded-xl border border-border transition-colors"
               >
-                <FilterX className="w-3.5 h-3.5 text-slate-400" /> Limpar filtros
+                <FilterX className="w-3.5 h-3.5 text-text-muted" /> Limpar filtros
               </button>
             )}
           </div>
@@ -379,7 +379,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
       {/* Barra de Seleção Múltipla */}
       {selectionMode && (
         <div
-          className="p-3 bg-slate-800/80 border border-brand-500/30 rounded-2xl space-y-2.5"
+          className="p-3 bg-surface border border-brand/40 rounded-2xl space-y-2.5"
           data-testid="selection-action-bar"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -388,16 +388,16 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                 type="button"
                 onClick={handleSelectAllFiltered}
                 disabled={filteredRecords.length === 0}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-900 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-xl border border-slate-700 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-bg-app hover:bg-border/40 text-text-primary text-xs font-medium rounded-xl border border-border transition-colors disabled:opacity-50"
               >
                 {allFilteredSelected ? (
-                  <CheckSquare className="w-3.5 h-3.5 text-brand-400" />
+                  <CheckSquare className="w-3.5 h-3.5 text-brand" />
                 ) : (
-                  <Square className="w-3.5 h-3.5 text-slate-400" />
+                  <Square className="w-3.5 h-3.5 text-text-muted" />
                 )}
                 {allFilteredSelected ? 'Desmarcar tudo' : 'Selecionar filtradas'}
               </button>
-              <span className="text-xs font-semibold text-slate-200">
+              <span className="text-xs font-semibold text-text-primary">
                 {selectedIds.length} selecionada(s)
               </span>
             </div>
@@ -413,7 +413,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                     : 'Selecione exatamente 2 medições para comparar'
                 }
                 data-testid="compare-selected-btn"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-500 hover:bg-brand-600 disabled:bg-slate-700 disabled:text-slate-400 text-slate-950 text-xs font-bold rounded-xl transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:opacity-90 disabled:bg-bg-app disabled:text-text-muted disabled:border disabled:border-border text-on-brand text-xs font-bold rounded-xl transition-colors"
               >
                 <GitCompare className="w-3.5 h-3.5" />
                 Comparar ({selectedRecords.length}/2)
@@ -424,9 +424,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                 onClick={() => setConfirmBatchDelete(true)}
                 disabled={selectedIds.length === 0}
                 data-testid="batch-delete-btn"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 disabled:opacity-40 text-rose-200 text-xs font-semibold rounded-xl border border-rose-500/40 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 disabled:opacity-40 text-rose-600 dark:text-rose-200 text-xs font-semibold rounded-xl border border-rose-500/40 transition-colors"
               >
-                <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                <Trash2 className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
                 Excluir ({selectedIds.length})
               </button>
             </div>
@@ -438,14 +438,14 @@ export const HistoryList: React.FC<HistoryListProps> = ({
               aria-label="Confirmar exclusão em lote"
               className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex flex-wrap items-center justify-between gap-2 text-xs"
             >
-              <span className="text-rose-200">
+              <span className="text-rose-700 dark:text-rose-200">
                 Confirmar exclusão permanente de <strong>{selectedIds.length}</strong> medição(ões)?
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmBatchDelete(false)}
-                  className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700"
+                  className="px-2.5 py-1 bg-surface hover:bg-bg-app text-text-primary rounded-lg border border-border"
                 >
                   Cancelar
                 </button>
@@ -468,19 +468,19 @@ export const HistoryList: React.FC<HistoryListProps> = ({
           role="status"
           className={`p-3 rounded-2xl border text-xs flex items-start justify-between gap-2 ${
             importBanner.kind === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+              ? 'bg-success/10 border-success/30 text-success'
               : importBanner.kind === 'warning'
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-200'
+                ? 'bg-warning-tint border-warning/30 text-warning'
+                : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-200'
           }`}
         >
           <div className="flex items-start gap-2">
             {importBanner.kind === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
             ) : (
               <AlertCircle
                 className={`w-4 h-4 shrink-0 mt-0.5 ${
-                  importBanner.kind === 'warning' ? 'text-amber-400' : 'text-rose-400'
+                  importBanner.kind === 'warning' ? 'text-warning' : 'text-rose-500 dark:text-rose-400'
                 }`}
               />
             )}
@@ -490,7 +490,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             type="button"
             onClick={() => setImportBanner(null)}
             aria-label="Fechar aviso de importação"
-            className="p-0.5 text-slate-400 hover:text-white rounded-md"
+            className="p-0.5 text-text-muted hover:text-text-primary rounded-md"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -498,23 +498,23 @@ export const HistoryList: React.FC<HistoryListProps> = ({
       )}
 
       {records.length === 0 ? (
-        <div className="p-8 text-center bg-slate-800/30 border border-slate-800 rounded-2xl text-slate-500">
-          <Calendar className="w-8 h-8 mx-auto mb-2 text-slate-600" />
-          <p className="text-sm">Nenhum registro no histórico.</p>
-          <p className="text-xs text-slate-400 mt-1">
+        <div className="p-8 text-center bg-surface border border-border rounded-2xl text-text-muted">
+          <Calendar className="w-8 h-8 mx-auto mb-2 text-text-muted" />
+          <p className="text-sm text-text-secondary">Nenhum registro no histórico.</p>
+          <p className="text-xs text-text-muted mt-1">
             As pesagens estabilizadas serão salvas aqui automaticamente ou você pode importar seu histórico do OKOK (.xls/.csv).
           </p>
         </div>
       ) : monthlyGroups.length === 0 ? (
-        <div className="p-8 text-center bg-slate-800/30 border border-slate-800 rounded-2xl text-slate-400 space-y-2">
-          <FilterX className="w-8 h-8 mx-auto text-slate-600" />
-          <p className="text-sm font-medium text-slate-300">
+        <div className="p-8 text-center bg-surface border border-border rounded-2xl text-text-muted space-y-2">
+          <FilterX className="w-8 h-8 mx-auto text-text-muted" />
+          <p className="text-sm font-medium text-text-secondary">
             Nenhuma medição encontrada para os filtros aplicados.
           </p>
           <button
             type="button"
             onClick={handleClearFilters}
-            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-brand-300 rounded-xl border border-slate-700"
+            className="px-3 py-1.5 bg-bg-app hover:bg-border/40 text-xs font-semibold text-brand rounded-xl border border-border"
           >
             Limpar filtros
           </button>
@@ -532,50 +532,50 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             return (
               <section
                 key={group.monthKey}
-                className="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden"
+                className="bg-surface border border-border rounded-2xl overflow-hidden"
                 data-testid={`month-group-${group.monthKey}`}
               >
                 <button
                   type="button"
                   onClick={() => toggleMonthOpen(group.monthKey, groupIndex === 0)}
                   aria-expanded={isMonthOpen}
-                  className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 hover:bg-slate-800/70 transition-colors text-left"
+                  className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-surface hover:bg-bg-app/60 transition-colors text-left"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="text-sm font-bold text-white font-mono">
+                    <span className="text-sm font-bold text-text-primary font-mono">
                       {group.monthKey}
                     </span>
-                    <span className="px-2 py-0.5 text-[11px] font-medium rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+                    <span className="px-2 py-0.5 text-[11px] font-medium rounded-lg bg-bg-app text-text-secondary border border-border">
                       {group.count} {group.count === 1 ? 'medição' : 'medições'}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-3 text-xs">
                     <div className="flex items-center gap-2 text-[11px]">
-                      <span className="text-slate-400">
+                      <span className="text-text-muted">
                         Peso:{' '}
                         <strong
                           className={
                             group.weightDeltaKg === null || group.weightDeltaKg === 0
-                              ? 'text-slate-300'
+                              ? 'text-text-secondary'
                               : group.weightDeltaKg < 0
-                                ? 'text-emerald-300'
-                                : 'text-amber-300'
+                                ? 'text-success'
+                                : 'text-warning'
                           }
                         >
                           {weightDeltaStr}
                         </strong>
                       </span>
-                      <span className="text-slate-600">•</span>
-                      <span className="text-slate-400">
+                      <span className="text-border">•</span>
+                      <span className="text-text-muted">
                         Gordura:{' '}
                         <strong
                           className={
                             group.bodyFatDeltaPct === null || group.bodyFatDeltaPct === 0
-                              ? 'text-slate-300'
+                              ? 'text-text-secondary'
                               : group.bodyFatDeltaPct < 0
-                                ? 'text-emerald-300'
-                                : 'text-amber-300'
+                                ? 'text-success'
+                                : 'text-warning'
                           }
                         >
                           {fatDeltaStr}
@@ -583,15 +583,15 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                       </span>
                     </div>
                     {isMonthOpen ? (
-                      <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronUp className="w-4 h-4 text-text-muted shrink-0" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronDown className="w-4 h-4 text-text-muted shrink-0" />
                     )}
                   </div>
                 </button>
 
                 {isMonthOpen && (
-                  <div className="p-2.5 space-y-2.5 border-t border-slate-800/80">
+                  <div className="p-2.5 space-y-2.5 border-t border-border bg-bg-app/40">
                     {group.records.map((r) => {
                       const isExpanded = expandedId === r.id;
                       const isSelected = selectedIds.includes(r.id);
@@ -605,10 +605,10 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                       return (
                         <div
                           key={r.id}
-                          className={`bg-slate-800/60 border rounded-2xl transition-all overflow-hidden ${
+                          className={`bg-surface border rounded-2xl transition-all overflow-hidden ${
                             isSelected
-                              ? 'border-brand-500/70 bg-brand-500/5'
-                              : 'border-slate-700/60 hover:border-slate-600'
+                              ? 'border-brand bg-brand-tint/30'
+                              : 'border-border hover:border-text-muted/40'
                           }`}
                         >
                           <div className="p-3.5 flex items-center justify-between gap-2">
@@ -618,12 +618,12 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                 onClick={() => toggleSelectRecord(r.id)}
                                 aria-label={`Selecionar medição de ${formatDate(r.timestamp)}`}
                                 aria-pressed={isSelected}
-                                className="p-1.5 text-slate-300 hover:text-brand-300 rounded-lg shrink-0"
+                                className="p-1.5 text-text-secondary hover:text-brand rounded-lg shrink-0"
                               >
                                 {isSelected ? (
-                                  <CheckSquare className="w-4 h-4 text-brand-400" />
+                                  <CheckSquare className="w-4 h-4 text-brand" />
                                 ) : (
-                                  <Square className="w-4 h-4 text-slate-500" />
+                                  <Square className="w-4 h-4 text-text-muted" />
                                 )}
                               </button>
                             )}
@@ -642,64 +642,64 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                               aria-expanded={!selectionMode && !onSelectRecord ? isExpanded : undefined}
                               className="flex-1 flex items-center gap-3 text-left min-w-0"
                             >
-                              <div className="w-14 h-12 rounded-xl bg-slate-900 border border-slate-700 flex flex-col items-center justify-center shrink-0">
-                                <span className="text-sm font-bold text-white font-mono leading-none">
+                              <div className="w-14 h-12 rounded-xl bg-bg-app border border-border flex flex-col items-center justify-center shrink-0">
+                                <span className="text-sm font-bold text-text-primary font-mono leading-none">
                                   {formatWeightValue(m.weightKg, weightUnit, 1)}
                                 </span>
-                                <span className="text-[10px] text-brand-400 font-medium">{weightUnit}</span>
+                                <span className="text-[10px] text-brand font-medium">{weightUnit}</span>
                               </div>
 
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="text-xs font-semibold text-slate-200">
+                                  <span className="text-xs font-semibold text-text-primary">
                                     {formatDate(r.timestamp)}
                                   </span>
                                   {m.bodyType && (
-                                    <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-brand-500/10 text-brand-300 border border-brand-500/20">
+                                    <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-brand-tint text-brand border border-brand/20">
                                       {m.bodyType.label}
                                     </span>
                                   )}
                                   {r.notes && (
                                     <span
                                       title="Medição com notas"
-                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] rounded bg-slate-900 text-slate-300 border border-slate-700"
+                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] rounded bg-bg-app text-text-secondary border border-border"
                                     >
-                                      <StickyNote className="w-2.5 h-2.5 text-brand-400" />
+                                      <StickyNote className="w-2.5 h-2.5 text-brand" />
                                     </span>
                                   )}
                                   {r.hasPhoto && (
                                     <span
                                       title="Medição com foto local"
-                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] rounded bg-slate-900 text-slate-300 border border-slate-700"
+                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] rounded bg-bg-app text-text-secondary border border-border"
                                     >
-                                      <Camera className="w-2.5 h-2.5 text-emerald-400" />
+                                      <Camera className="w-2.5 h-2.5 text-success" />
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px] text-slate-400">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px] text-text-muted">
                                   <span>
                                     Gordura:{' '}
-                                    <strong className="text-slate-200">
+                                    <strong className="text-text-primary">
                                       {m.bodyFatPercentage.value}%
                                     </strong>
                                   </span>
                                   <span>•</span>
                                   <span>
                                     Músculo:{' '}
-                                    <strong className="text-slate-200">
+                                    <strong className="text-text-primary">
                                       {formatWeight(m.muscleMassKg.value, weightUnit)}
                                     </strong>
                                   </span>
                                   <span>•</span>
                                   <span>
-                                    IMC: <strong className="text-slate-200">{m.bmi.value}</strong>
+                                    IMC: <strong className="text-text-primary">{m.bmi.value}</strong>
                                   </span>
                                   {m.weightGoalDeltaKg !== undefined && (
                                     <>
                                       <span className="hidden sm:inline">•</span>
                                       <span className="hidden sm:inline">
                                         Meta:{' '}
-                                        <strong className="text-slate-200">
+                                        <strong className="text-text-primary">
                                           {formatWeight(m.weightGoalDeltaKg, weightUnit, { signed: true })}
                                         </strong>
                                       </span>
@@ -709,7 +709,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                               </div>
 
                               {!selectionMode && (
-                                <span className="p-1.5 text-slate-400 hover:text-white rounded-lg shrink-0">
+                                <span className="p-1.5 text-text-muted hover:text-text-primary rounded-lg shrink-0">
                                   {onSelectRecord ? (
                                     <ChevronRight className="w-4 h-4" />
                                   ) : isExpanded ? (
@@ -727,7 +727,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                 onClick={() => onDelete(r.id)}
                                 title="Excluir medição"
                                 aria-label="Excluir medição"
-                                className="p-2 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors shrink-0"
+                                className="p-2 text-text-muted hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors shrink-0"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -735,36 +735,36 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                           </div>
 
                           {isExpanded && !selectionMode && (
-                            <div className="px-3.5 pb-3.5 pt-3 border-t border-slate-700/60 bg-slate-900/50 space-y-3">
+                            <div className="px-3.5 pb-3.5 pt-3 border-t border-border bg-bg-app/50 space-y-3">
                               {/* Profile Snapshot */}
-                              <div className="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/50 text-[11px]">
-                                <div className="flex items-center gap-1.5 font-semibold text-slate-200 mb-1.5">
-                                  <User className="w-3.5 h-3.5 text-brand-400" />
+                              <div className="p-2.5 rounded-xl bg-surface border border-border text-[11px]">
+                                <div className="flex items-center gap-1.5 font-semibold text-text-primary mb-1.5">
+                                  <User className="w-3.5 h-3.5 text-brand" />
                                   Snapshot do Perfil na Data
                                 </div>
                                 {r.profileSnapshot ? (
-                                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-slate-300">
+                                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-text-secondary">
                                     <div>
-                                      <span className="text-slate-400 block text-[10px]">Idade</span>
-                                      <strong>{r.profileSnapshot.age} anos</strong>
+                                      <span className="text-text-muted block text-[10px]">Idade</span>
+                                      <strong className="text-text-primary">{r.profileSnapshot.age} anos</strong>
                                     </div>
                                     <div>
-                                      <span className="text-slate-400 block text-[10px]">Altura</span>
-                                      <strong>{formatHeight(r.profileSnapshot.heightCm, heightUnit)}</strong>
+                                      <span className="text-text-muted block text-[10px]">Altura</span>
+                                      <strong className="text-text-primary">{formatHeight(r.profileSnapshot.heightCm, heightUnit)}</strong>
                                     </div>
                                     <div>
-                                      <span className="text-slate-400 block text-[10px]">Sexo</span>
-                                      <strong>
+                                      <span className="text-text-muted block text-[10px]">Sexo</span>
+                                      <strong className="text-text-primary">
                                         {r.profileSnapshot.gender === 'female'
                                           ? 'Feminino'
                                           : 'Masculino'}
                                       </strong>
                                     </div>
                                     <div>
-                                      <span className="text-slate-400 block text-[10px]">
+                                      <span className="text-text-muted block text-[10px]">
                                         Peso Objetivo
                                       </span>
-                                      <strong>
+                                      <strong className="text-text-primary">
                                         {r.profileSnapshot.targetWeightKg !== undefined
                                           ? formatWeight(r.profileSnapshot.targetWeightKg, weightUnit)
                                           : 'Não definido'}
@@ -772,7 +772,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                     </div>
                                   </div>
                                 ) : (
-                                  <p className="text-slate-400">
+                                  <p className="text-text-muted">
                                     Registro legado sem snapshot histórico de perfil.
                                   </p>
                                 )}
@@ -780,11 +780,11 @@ export const HistoryList: React.FC<HistoryListProps> = ({
 
                               {/* All Metrics Grid */}
                               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">
                                     Peso Ideal / Delta
                                   </span>
-                                  <strong className="text-slate-100">
+                                  <strong className="text-text-primary">
                                     {m.idealWeightKg !== undefined ? `${m.idealWeightKg} kg` : '--'}
                                     {m.weightGoalDeltaKg !== undefined
                                       ? ` (${m.weightGoalDeltaKg > 0 ? '+' : ''}${m.weightGoalDeltaKg} kg)`
@@ -792,109 +792,109 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                   </strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">Obesidade %</span>
-                                  <strong className="text-slate-100">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">Obesidade %</span>
+                                  <strong className="text-text-primary">
                                     {m.obesityPercentage !== undefined
                                       ? `${m.obesityPercentage.value > 0 ? '+' : ''}${m.obesityPercentage.value}%`
                                       : '--'}
                                   </strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">
                                     Gordura Corporal
                                   </span>
-                                  <strong className="text-slate-100">
+                                  <strong className="text-text-primary">
                                     {m.bodyFatPercentage.value}% ({m.fatMassKg.value} kg)
                                   </strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">
                                     Massa Muscular
                                   </span>
-                                  <strong className="text-slate-100">
+                                  <strong className="text-text-primary">
                                     {m.muscleMassKg.value} kg
                                     {musclePct !== undefined ? ` (${musclePct}%)` : ''}
                                   </strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">
                                     Músculo Esquelético
                                   </span>
-                                  <strong className="text-slate-100">
+                                  <strong className="text-text-primary">
                                     {m.skeletalMusclePercentage !== undefined
                                       ? `${m.skeletalMusclePercentage.value}% (${m.skeletalMuscleMassKg?.value ?? '--'} kg)`
                                       : '--'}
                                   </strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">
                                     Massa Magra (LBM)
                                   </span>
-                                  <strong className="text-slate-100">{m.leanBodyMassKg.value} kg</strong>
+                                  <strong className="text-text-primary">{m.leanBodyMassKg.value} kg</strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">
                                     Água Corporal
                                   </span>
-                                  <strong className="text-slate-100">
+                                  <strong className="text-text-primary">
                                     {m.waterPercentage.value}% ({m.waterLiters.value} L)
                                   </strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">
                                     Proteína / Ossos
                                   </span>
-                                  <strong className="text-slate-100">
+                                  <strong className="text-text-primary">
                                     {m.proteinPercentage.value}% / {m.boneMassKg.value} kg
                                   </strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">
                                     TMB / Idade Metab.
                                   </span>
-                                  <strong className="text-slate-100">
+                                  <strong className="text-text-primary">
                                     {m.bmrKcal.value} kcal / {m.metabolicAge.value} anos
                                   </strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">
                                     Gordura Visceral
                                   </span>
-                                  <strong className="text-slate-100">{m.visceralFat.value} pts</strong>
+                                  <strong className="text-text-primary">{m.visceralFat.value} pts</strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">Impedância</span>
-                                  <strong className="text-slate-100">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">Impedância</span>
+                                  <strong className="text-text-primary">
                                     {m.impedanceOhms !== undefined ? `${m.impedanceOhms} Ω` : '--'}
                                   </strong>
                                 </div>
 
-                                <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/40">
-                                  <span className="text-slate-400 block text-[10px]">IMC</span>
-                                  <strong className="text-slate-100">
+                                <div className="p-2 rounded-lg bg-surface border border-border">
+                                  <span className="text-text-muted block text-[10px]">IMC</span>
+                                  <strong className="text-text-primary">
                                     {m.bmi.value} kg/m² ({m.bmi.ratingLabel})
                                   </strong>
                                 </div>
                               </div>
 
                               {m.weightControlAdvice && (
-                                <p className="text-[11px] text-slate-300 bg-slate-800/40 border border-slate-700/40 rounded-xl px-3 py-2">
+                                <p className="text-[11px] text-text-secondary bg-surface border border-border rounded-xl px-3 py-2">
                                   {m.weightControlAdvice.summary}
                                 </p>
                               )}
 
                               {r.notes && (
-                                <p className="text-[11px] text-slate-400 italic">Notas: {r.notes}</p>
+                                <p className="text-[11px] text-text-muted italic">Notas: {r.notes}</p>
                               )}
                             </div>
                           )}

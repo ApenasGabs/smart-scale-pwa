@@ -49,11 +49,11 @@ const COMPONENT_THEME: Record<
     icon: <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
   },
   bone: {
-    fillHex: '#cbd5e1',
-    barClass: 'bg-slate-300',
-    dotClass: 'bg-slate-200 border-white',
-    ringClass: 'border-slate-300/70 bg-slate-400/10',
-    icon: <ShieldCheck className="w-3.5 h-3.5 text-slate-300" />
+    fillHex: '#94a3b8',
+    barClass: 'bg-slate-400',
+    dotClass: 'bg-slate-300 border-white',
+    ringClass: 'border-slate-400/70 bg-slate-400/10',
+    icon: <ShieldCheck className="w-3.5 h-3.5 text-text-secondary" />
   }
 };
 
@@ -105,19 +105,19 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
   return (
     <section
       aria-label="Composição corporal em silhueta e faixas padrão"
-      className="p-4 sm:p-5 bg-slate-800/70 border border-slate-700/70 rounded-3xl space-y-4 shadow-md"
+      className="p-4 sm:p-5 bg-surface border border-border rounded-3xl space-y-4 shadow-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-extrabold text-white">Composição Corporal</h3>
-          <p className="text-[11px] text-slate-400">
+          <h3 className="text-sm font-extrabold text-text-primary">Composição Corporal</h3>
+          <p className="text-[11px] text-text-muted">
             Decomposição proporcional do peso total em 4 componentes
           </p>
         </div>
 
-        <div className="px-2.5 py-1 rounded-xl bg-slate-900/80 border border-slate-700/70 text-[11px] font-mono text-slate-200">
+        <div className="px-2.5 py-1 rounded-xl bg-bg-app border border-border text-[11px] font-mono text-text-secondary">
           Peso ({formatWeight(totalWeightKg, weightUnit)}) ≈{' '}
-          <span className="text-brand-300 font-bold">{formatWeight(componentsSumKg, weightUnit)}</span>
+          <span className="text-brand font-bold">{formatWeight(componentsSumKg, weightUnit)}</span>
         </div>
       </div>
 
@@ -131,18 +131,18 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
               className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border transition-colors ${
                 activeId === comp.id
                   ? COMPONENT_THEME[comp.id].ringClass
-                  : 'bg-slate-900/70 border-slate-700/70 hover:border-slate-600'
+                  : 'bg-bg-app border-border hover:border-text-muted'
               }`}
             >
               <span
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: COMPONENT_THEME[comp.id].fillHex }}
               />
-              <span className="text-slate-300 font-medium">{comp.label}</span>
-              <strong className="font-mono text-white">{formatWeight(comp.kg, weightUnit)}</strong>
+              <span className="text-text-secondary font-medium">{comp.label}</span>
+              <strong className="font-mono text-text-primary">{formatWeight(comp.kg, weightUnit)}</strong>
             </button>
             {idx < components.length - 1 && (
-              <span className="text-slate-500 font-bold" aria-hidden="true">
+              <span className="text-text-muted font-bold" aria-hidden="true">
                 +
               </span>
             )}
@@ -153,7 +153,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
       {/* Silhouette + 4 Standard-Range Bars */}
       <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-5 items-center">
         {/* SVG Human Silhouette */}
-        <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-900/80 border border-slate-700/60">
+        <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-bg-app border border-border">
           <svg
             viewBox="0 0 140 280"
             role="img"
@@ -167,7 +167,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
             </defs>
 
             {/* Base background inside silhouette */}
-            <path d={silhouettePath} fill="#0f172a" />
+            <path d={silhouettePath} fill="var(--color-surface)" />
 
             {/* Proportional stacked composition layers */}
             <g clipPath={`url(#${clipId})`}>
@@ -198,7 +198,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
                       y1={y}
                       x2="140"
                       y2={y}
-                      stroke="#0f172a"
+                      stroke="var(--color-surface)"
                       strokeOpacity="0.6"
                       strokeWidth="1"
                     />
@@ -211,13 +211,13 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
             <path
               d={silhouettePath}
               fill="none"
-              stroke="#64748b"
+              stroke="var(--color-border)"
               strokeWidth="2"
               strokeLinejoin="round"
             />
           </svg>
 
-          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-slate-300">
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-text-secondary">
             {components.map((comp) => (
               <span key={comp.id} className="inline-flex items-center gap-1">
                 <span
@@ -259,17 +259,17 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
                 className={`p-3 rounded-2xl border transition-colors space-y-2 ${
                   isHighlighted
                     ? theme.ringClass
-                    : 'bg-slate-900/70 border-slate-700/60 hover:border-slate-600'
+                    : 'bg-bg-app border-border hover:border-text-muted'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="p-1.5 rounded-lg bg-slate-800 border border-slate-700/70 shrink-0">
+                    <span className="p-1.5 rounded-lg bg-surface border border-border shrink-0">
                       {theme.icon}
                     </span>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-100">{comp.label}</div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-xs font-bold text-text-primary">{comp.label}</div>
+                      <div className="text-[10px] text-text-muted">
                         Faixa padrão: {comp.standardMinPct}% – {comp.standardMaxPct}%
                       </div>
                     </div>
@@ -277,10 +277,10 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
 
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="text-right font-mono">
-                      <span className="text-xs font-extrabold text-white">
+                      <span className="text-xs font-extrabold text-text-primary">
                         {formatWeight(comp.kg, weightUnit)}
                       </span>
-                      <span className="text-[11px] text-slate-400 ml-1.5">
+                      <span className="text-[11px] text-text-muted ml-1.5">
                         ({comp.percentage.toFixed(1)}%)
                       </span>
                     </div>
@@ -296,7 +296,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
 
                 {/* Horizontal Bar with Dashed Standard Range Marker */}
                 <div
-                  className="relative h-3 w-full rounded-full bg-slate-950 border border-slate-700/70 overflow-visible"
+                  className="relative h-3 w-full rounded-full bg-surface border border-border overflow-visible"
                   aria-label={`${comp.label}: ${comp.percentage.toFixed(1)}%, faixa padrão ${comp.standardMinPct}% a ${comp.standardMaxPct}%`}
                 >
                   {/* Fill up to current value */}
@@ -313,7 +313,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
                       width: `${Math.max(6, bandEndPct - bandStartPct)}%`
                     }}
                     title={`Faixa padrão: ${comp.standardMinPct}% – ${comp.standardMaxPct}%`}
-                    className="absolute -top-0.5 -bottom-0.5 bg-emerald-400/15 border-x-2 border-dashed border-emerald-300/90 pointer-events-none"
+                    className="absolute -top-0.5 -bottom-0.5 bg-success/15 border-x-2 border-dashed border-success/90 pointer-events-none"
                   />
 
                   {/* Current value dot */}
@@ -323,9 +323,9 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                <div className="flex items-center justify-between text-[10px] text-text-muted font-mono">
                   <span>{comp.scaleMinPct}%</span>
-                  <span className="text-emerald-300/90 font-sans font-medium">
+                  <span className="text-success font-sans font-medium">
                     Padrão: {comp.standardMinPct}%–{comp.standardMaxPct}%
                   </span>
                   <span>{comp.scaleMaxPct}%</span>

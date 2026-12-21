@@ -57,5 +57,8 @@ describe('UserModal (Nova UI + Mobile 360x680)', () => {
     expect(html).toContain('Moderado (2–4x / semana)');
     expect(html).not.toContain('bg-slate-900');
     expect(html).not.toContain('lucide-calendar');
+    expect(html).toContain('min-h-[44px]');
+    expect(html).toContain('min-w-[44px]');
+    expect(html).not.toContain('text-xs text-text-muted truncate');
   });
 });

@@ -132,6 +132,9 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(chartHtml).toContain('30d');
     expect(chartHtml).toContain('90d');
     expect(chartHtml).toContain('Tudo');
+    expect(chartHtml).toContain('bg-surface');
+    expect(chartHtml).toContain('max-h-[90dvh]');
+    expect(chartHtml).not.toContain('bg-slate-900');
 
     const navHtml = renderToStaticMarkup(
       <BottomNav
@@ -175,5 +178,34 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     );
     expect(manualHtml).toContain('Registro Manual de Peso');
     expect(manualHtml).toContain('78.2');
+
+    // Empty state (-- kg) usa tipografia suave e legenda da régua não trunca Sobrepeso/Obesidade
+    const emptyHtml = renderToStaticMarkup(
+      <DashboardHome
+        user={user}
+        records={[]}
+        habitLogs={[]}
+        privacyMode={false}
+        status="disconnected"
+        reading={{ weightKg: 0, isStabilized: false }}
+        metrics={null}
+        isPassiveScanSupported={true}
+        errorMessage={null}
+        diagnosticPackets={[]}
+        onTogglePrivacy={noop}
+        onOpenHistory={noop}
+        onSelectRecord={noop}
+        onOpenTrendChart={noop}
+        onStartPassiveScan={noop}
+        onConnectGatt={noop}
+        onDisconnect={noop}
+        onSimulate={noop}
+        onClearDiagnostics={noop}
+      />
+    );
+    expect(emptyHtml).toContain('font-sans font-light text-6xl');
+    expect(emptyHtml).toContain('whitespace-nowrap');
+    expect(emptyHtml).toContain('Sobrepeso');
+    expect(emptyHtml).toContain('Obesidade');
   });
 });

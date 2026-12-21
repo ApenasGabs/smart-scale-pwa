@@ -57,45 +57,45 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
     switch (status) {
       case 'scanning':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-warning-tint text-warning border border-warning/30">
             <Loader2 className="w-3.5 h-3.5 animate-spin" /> Buscando balança BLE...
           </span>
         );
       case 'connecting':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-sky-500/10 text-sky-400 border border-sky-500/20">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-brand-tint text-brand border border-brand/30">
             <Loader2 className="w-3.5 h-3.5 animate-spin" /> Conectando GATT...
           </span>
         );
       case 'measuring':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-teal-500/20 text-teal-300 border border-teal-500/40 animate-pulse">
-            <Radio className="w-3.5 h-3.5 animate-pulse text-teal-400" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-brand-tint text-brand border border-brand/40 animate-pulse">
+            <Radio className="w-3.5 h-3.5 animate-pulse text-brand" />
             {deviceName ? `${deviceName}` : 'Escutando... Suba na balança'}
           </span>
         );
       case 'connected':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-success/15 text-success border border-success/30">
             <CheckCircle2 className="w-3.5 h-3.5" /> {deviceName || 'Balança Conectada'}
           </span>
         );
       case 'stabilized':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-success/15 text-success border border-success/30">
             <CheckCircle2 className="w-3.5 h-3.5" /> Peso Estabilizado
           </span>
         );
       case 'error':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30">
             <AlertTriangle className="w-3.5 h-3.5" /> Falha na conexão
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700">
-            <span className="w-2 h-2 rounded-full bg-slate-500" /> Balança desconectada
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-bg-app text-text-muted border border-border">
+            <span className="w-2 h-2 rounded-full bg-text-muted" /> Balança desconectada
           </span>
         );
     }
@@ -105,13 +105,13 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
   const isIdle = status === 'disconnected' || status === 'error' || status === 'unsupported';
 
   return (
-    <div className="relative flex flex-col items-center justify-center p-5 sm:p-6 bg-slate-800 border border-slate-700/80 rounded-3xl shadow-md">
+    <div className="relative flex flex-col items-center justify-center p-5 sm:p-6 bg-surface border border-border rounded-3xl shadow-sm">
       {/* Top Status & Controls */}
       <div className="w-full flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center gap-2 flex-wrap">
           {getStatusBadge()}
           {protocol && (
-            <span className="text-[10px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-mono">
+            <span className="text-[10px] px-2 py-0.5 rounded bg-bg-app border border-border text-text-secondary font-mono">
               {protocol}
             </span>
           )}
@@ -122,7 +122,7 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
             <button
               type="button"
               onClick={onStartPassiveScan}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-500 hover:bg-brand-600 active:scale-95 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-brand-500/20 transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand hover:opacity-90 active:scale-95 text-on-brand font-bold text-xs rounded-xl shadow-sm transition-all"
             >
               <Radio className="w-4 h-4" /> Escutar Broadcast (OKOK)
             </button>
@@ -130,7 +130,7 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
             <button
               type="button"
               onClick={onDisconnect}
-              className="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold rounded-xl transition-all"
+              className="px-3.5 py-2 bg-bg-app hover:bg-border/40 text-text-primary border border-border text-xs font-semibold rounded-xl transition-all"
             >
               Desconectar
             </button>
@@ -140,47 +140,47 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
 
       {/* Erro amigável */}
       {errorMessage && (
-        <div className="w-full mb-3 p-3 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-xs text-rose-200 flex items-start gap-2">
-          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+        <div className="w-full mb-3 p-3 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-xs text-rose-600 dark:text-rose-200 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
           <span>{errorMessage}</span>
         </div>
       )}
 
       {/* Orientações específicas para Android / Flag Chrome */}
       {isIdle && !BluetoothScaleService.isNativePlatform() && !isPassiveScanSupported && (
-        <div className="w-full mb-3 p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-amber-100 space-y-2">
-          <p className="font-bold text-amber-300 flex items-center gap-1.5">
+        <div className="w-full mb-3 p-3.5 bg-warning-tint border border-warning/30 rounded-2xl text-xs text-text-secondary space-y-2">
+          <p className="font-bold text-warning flex items-center gap-1.5">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             Ative o Scanner Passivo no Chrome (1x) para balanças OKOK
           </p>
-          <p className="text-[11px] text-slate-300 leading-relaxed">
-            Balanças OKOK enviam o peso por broadcast não-conectável e por isso <strong>não aparecem no popup de pareamento</strong>. Para captar o peso direto no navegador Android:
+          <p className="text-[11px] text-text-secondary leading-relaxed">
+            Balanças OKOK enviam o peso por broadcast não-conectável e por isso <strong className="text-text-primary">não aparecem no popup de pareamento</strong>. Para captar o peso direto no navegador Android:
           </p>
-          <ol className="list-decimal list-inside text-slate-200 space-y-1 text-[11px]">
+          <ol className="list-decimal list-inside text-text-secondary space-y-1 text-[11px]">
             <li>Copie o endereço abaixo e cole na barra de endereços do Chrome:</li>
-            <li>Mude para <strong>Enabled</strong> e toque em <strong>Relaunch</strong> (reiniciar o Chrome).</li>
-            <li>Volte aqui, <strong>suba na balança</strong> para acender o visor e toque em <strong>Escutar Broadcast (OKOK)</strong>.</li>
+            <li>Mude para <strong className="text-text-primary">Enabled</strong> e toque em <strong className="text-text-primary">Relaunch</strong> (reiniciar o Chrome).</li>
+            <li>Volte aqui, <strong className="text-text-primary">suba na balança</strong> para acender o visor e toque em <strong className="text-text-primary">Escutar Broadcast (OKOK)</strong>.</li>
           </ol>
           <div className="flex items-center gap-2 pt-1">
-            <code className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-slate-700 text-[10px] text-brand-300 truncate">
+            <code className="flex-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-[10px] text-brand truncate">
               {CHROME_EXPERIMENTAL_FLAG_URL}
             </code>
             <button
               type="button"
               onClick={handleCopyFlagUrl}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-semibold shrink-0 transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface hover:bg-bg-app border border-warning/40 text-warning text-[11px] font-semibold shrink-0 transition-colors"
             >
-              {flagCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {flagCopied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
               {flagCopied ? 'Copiado!' : 'Copiar'}
             </button>
           </div>
-          <p className="text-[10px] text-slate-400">
-            Dica Android: feche o app oficial OKOK em segundo plano e verifique se o Chrome tem permissão de <strong>Dispositivos por perto / Localização</strong>. Ou baixe o{' '}
+          <p className="text-[10px] text-text-muted">
+            Dica Android: feche o app oficial OKOK em segundo plano e verifique se o Chrome tem permissão de <strong className="text-text-secondary">Dispositivos por perto / Localização</strong>. Ou baixe o{' '}
             <a
               href={ANDROID_APK_RELEASES_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-brand-300 hover:text-brand-200 underline font-semibold"
+              className="text-brand hover:opacity-80 underline font-semibold"
             >
               App Android (.apk)
             </a>
@@ -190,44 +190,44 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
       )}
 
       {isIdle && isPassiveScanSupported && (
-        <div className="w-full mb-3 p-3 bg-brand-500/10 border border-brand-500/20 rounded-2xl text-xs text-brand-300 flex items-start gap-2.5">
-          <Radio className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
+        <div className="w-full mb-3 p-3 bg-brand-tint/60 border border-brand/30 rounded-2xl text-xs text-text-secondary flex items-start gap-2.5">
+          <Radio className="w-4 h-4 text-brand shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold text-brand-200">Scanner Passivo BLE pronto!</p>
-            <ol className="list-decimal list-inside text-slate-300 space-y-0.5 mt-1 text-[11px]">
-              <li>Toque em <strong>Escutar Broadcast (OKOK)</strong> e aceite a permissão de scan.</li>
-              <li>Suba descalço na balança para <strong>acender o display</strong> — o peso aparece automaticamente.</li>
+            <p className="font-semibold text-brand">Scanner Passivo BLE pronto!</p>
+            <ol className="list-decimal list-inside text-text-secondary space-y-0.5 mt-1 text-[11px]">
+              <li>Toque em <strong className="text-text-primary">Escutar Broadcast (OKOK)</strong> e aceite a permissão de scan.</li>
+              <li>Suba descalço na balança para <strong className="text-text-primary">acender o display</strong> — o peso aparece automaticamente.</li>
             </ol>
           </div>
         </div>
       )}
 
       {/* Main Digital Display */}
-      <div className="relative my-4 flex flex-col items-center justify-center w-64 h-64 rounded-full border-4 border-slate-700/60 bg-gradient-to-b from-slate-900 via-slate-900/90 to-slate-950 shadow-inner">
+      <div className="relative my-4 flex flex-col items-center justify-center w-64 h-64 rounded-full border-4 border-border bg-bg-app shadow-inner">
         {/* Animated Ring when Measuring */}
         {status === 'measuring' && (
-          <div className="absolute inset-0 rounded-full border-4 border-brand-400 animate-ping opacity-25" />
+          <div className="absolute inset-0 rounded-full border-4 border-brand animate-ping opacity-25" />
         )}
         
         {/* Glow */}
         <div className={`absolute inset-4 rounded-full blur-2xl transition-all duration-700 ${
-          isStabilized ? 'bg-emerald-500/15' : status === 'measuring' ? 'bg-brand-500/20' : 'bg-transparent'
+          isStabilized ? 'bg-success/15' : status === 'measuring' ? 'bg-brand/20' : 'bg-transparent'
         }`} />
 
         <div className="z-10 flex flex-col items-center">
-          <span className="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-1">
+          <span className="text-xs uppercase tracking-widest text-text-muted font-semibold mb-1">
             Massa Corporal
           </span>
           <div className="flex items-baseline">
-            <span className="text-5xl font-black tracking-tight text-white font-mono">
+            <span className="text-5xl font-black tracking-tight text-text-primary font-mono">
               {weight > 0 ? formatWeightValue(weight, weightUnit, 1) : '--.-'}
             </span>
-            <span className="text-xl font-bold text-brand-400 ml-1.5">{weightUnit}</span>
+            <span className="text-xl font-bold text-brand ml-1.5">{weightUnit}</span>
           </div>
 
           {deltaTarget !== null && targetWeight !== undefined && weight > 0 && (
-            <div className="flex items-center gap-1 mt-2 text-xs font-medium text-slate-400">
-              <Target className="w-3.5 h-3.5 text-brand-400" />
+            <div className="flex items-center gap-1 mt-2 text-xs font-medium text-text-secondary">
+              <Target className="w-3.5 h-3.5 text-brand" />
               <span>
                 {formatWeight(deltaTarget, weightUnit, { signed: true })} da meta ({formatWeight(targetWeight, weightUnit)})
               </span>
@@ -236,7 +236,7 @@ export const ScaleGauge: React.FC<ScaleGaugeProps> = ({
         </div>
       </div>
 
-      <p className="text-xs text-slate-400 text-center mt-2 max-w-xs">
+      <p className="text-xs text-text-muted text-center mt-2 max-w-xs">
         Suba descalço na balança para fechar o circuito elétrico dos sensores metálicos de bioimpedância.
       </p>
     </div>
