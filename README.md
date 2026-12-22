@@ -25,6 +25,27 @@
 - **Exportação de Dados:** Exportação em formato CSV compatível com o **openScale** e backup JSON.
 - **Simulador Integrado:** Permite testar o app e a visualização de métricas mesmo sem a balança por perto.
 
+📖 **[Guia visual de funcionalidades](docs/guide/README.md)**: telas e passo a passo (pesagem, hábitos, histórico, pets e perfil) com prints em tema claro e escuro.
+
+<details>
+<summary>Como regenerar o guia</summary>
+
+O guia é gerado pelo modo `--guide` do [agent-standards](https://github.com/ApenasGabs/agent-standards) contra um build local, com dados fictícios definidos em `docs/guide/guide.config.json`:
+
+```bash
+npm run build && npx vite preview --port 4173 &
+npx @apenasgabs/agent-standards ux-audit --config docs/guide/guide.config.json --url http://localhost:4173 --local --guide
+# remove a lista automática "Ações nesta tela" (repete o "Como usar" e traz rótulos soltos)
+python3 - <<'PY'
+p = 'docs/guide/README.md'; s = open(p, encoding='utf-8').read()
+a = s.index('### Ações nesta tela'); open(p, 'w', encoding='utf-8').write(s[:a] + s[s.index('---', a):])
+PY
+```
+
+Notas: os prints dos fluxos são páginas inteiras, por isso o viewport desktop do config tem altura de 2800 px (os modais cobrem a página toda). Os fluxos são capturados só no tema claro (comportamento do gerador); o Início tem claro/escuro e viewports secundários colapsáveis.
+
+</details>
+
 ---
 
 ## 🔄 Pipeline de CI/CD & Release Automática
