@@ -1,6 +1,7 @@
 # Matriz de Cobertura 100% — `smart-scale-pwa` (Zero Perda de Funcionalidades)
 
 > **Issue:** `APE-2520` · **Direção Visual:** `01 · Performance Biometric`  
+> **FigCraft Hub:** https://design.apenasgabs.dev/files/94b860ae-c97c-4137-b2f3-27dcd5f0d67a  
 > **Total de Grupos Mapeados:** `18 / 18 (100%)` · **Auditoria FigCraft:** `0` erros `high`, `0` erros `medium`, WCAG 100% aprovado.
 
 | ID | Tela / Modal / Fluxo | Componentes (`src/components/`) | Print Antes | Página & Frame FigCraft (`Antes ➔ Depois`) | Print Depois | Status |

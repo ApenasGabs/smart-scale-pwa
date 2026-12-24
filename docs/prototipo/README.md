@@ -1,6 +1,7 @@
 # SmartScale PWA — Protótipo Completo v3 (Direção 01 · Performance Biometric)
 
 > **Direção Aprovada:** `01 · Performance Biometric` (APE-2518)  
+> **FigCraft Hub:** [`smart-scale-pwa — Redesign Completo v3 (Performance Biometric)`](https://design.apenasgabs.dev/files/94b860ae-c97c-4137-b2f3-27dcd5f0d67a)  
 > **Arquivo FigCraft:** [`smart-scale-pwa-performance-biometric-v3.figcraft`](./smart-scale-pwa-performance-biometric-v3.figcraft)  
 > **Páginas:** 6 páginas (`00` a `05`) · **2.263 nós** · **15 variables (Light/Dark + Metrics)** · **5 styles** · **Componentes reutilizáveis**
 
