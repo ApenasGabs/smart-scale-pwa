@@ -33,6 +33,11 @@ import {
   OtaVersionInfo
 } from '../services/otaUpdater';
 import { HabitModalMode } from '../components/HabitQuickLogModal';
+import type { ProfileSubView } from '../components/ProfileSettingsView';
+import {
+  BackNavigationState,
+  resolveBackNavigationAction
+} from '../services/navigationHistory';
 
 export type AppTab = 'measure' | 'history' | 'report' | 'about' | 'profile';
 
@@ -45,6 +50,8 @@ export interface AppControllerValue {
   // Navegação
   activeTab: AppTab;
   setActiveTab: React.Dispatch<React.SetStateAction<AppTab>>;
+  profileSubView: ProfileSubView;
+  setProfileSubView: React.Dispatch<React.SetStateAction<ProfileSubView>>;
   selectedRecordId: string | null;
   setSelectedRecordId: React.Dispatch<React.SetStateAction<string | null>>;
   selectedRecord: MeasurementRecord | null;
@@ -150,6 +157,7 @@ const AppControllerContext = createContext<AppControllerValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<AppTab>('measure');
+  const [profileSubView, setProfileSubView] = useState<ProfileSubView>('main');
   const [users, setUsers] = useState<UserProfile[]>(() => StorageService.getUsers());
   const [user, setUser] = useState<UserProfile>(StorageService.getActiveUser());
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
@@ -608,9 +616,112 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const isFocusedFlow =
     weighingFlow.stage !== 'closed' || activePetForWeigh !== null || isManualWeightOpen;
 
+  useEffect(() => {
+    if (activeTab !== 'profile' && profileSubView !== 'main') {
+      setProfileSubView('main');
+    }
+  }, [activeTab, profileSubView]);
+
+  const backNavState: BackNavigationState = {
+    activeTab,
+    profileSubView,
+    hasSelectedRecord: Boolean(selectedRecord),
+    weighingStage: weighingFlow.stage,
+    hasActivePetWeigh: Boolean(activePetForWeigh),
+    isImportExportOpen,
+    isBioimpedanceGuideOpen,
+    isSyncModalOpen,
+    isUserModalOpen,
+    isTrendChartOpen,
+    isActionSheetOpen,
+    isManualWeightOpen,
+    isPetProfileModalOpen,
+    isPetWizardOpen,
+    activeHabitType
+  };
+
+  const backNavStateRef = useRef<BackNavigationState>(backNavState);
+  backNavStateRef.current = backNavState;
+  const hasHistoryGuardRef = useRef<boolean>(false);
+  const [popTick, setPopTick] = useState<number>(0);
+  const canGoBackInternally = resolveBackNavigationAction(backNavState) !== null;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.history?.pushState) return;
+    if (canGoBackInternally && !hasHistoryGuardRef.current) {
+      window.history.pushState({ smartScaleNavGuard: true }, '');
+      hasHistoryGuardRef.current = true;
+    }
+  }, [canGoBackInternally, popTick]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      hasHistoryGuardRef.current = false;
+      const action = resolveBackNavigationAction(backNavStateRef.current);
+      if (!action) return;
+
+      switch (action) {
+        case 'close-habit-modal':
+          setActiveHabitType(null);
+          break;
+        case 'close-pet-wizard':
+          setIsPetWizardOpen(false);
+          break;
+        case 'close-pet-profile-modal':
+          setIsPetProfileModalOpen(false);
+          break;
+        case 'close-manual-weight':
+          setIsManualWeightOpen(false);
+          break;
+        case 'close-action-sheet':
+          setIsActionSheetOpen(false);
+          break;
+        case 'close-trend-chart':
+          setIsTrendChartOpen(false);
+          break;
+        case 'close-user-modal':
+          setIsUserModalOpen(false);
+          break;
+        case 'close-import-export':
+          setIsImportExportOpen(false);
+          break;
+        case 'close-bioimpedance-guide':
+          setIsBioimpedanceGuideOpen(false);
+          break;
+        case 'close-sheets-sync':
+          setIsSyncModalOpen(false);
+          break;
+        case 'close-weighing-flow':
+          weighingFlowStageRef.current = 'closed';
+          setWeighingFlow({ stage: 'closed' });
+          break;
+        case 'close-pet-weigh':
+          setActivePetWeighId(null);
+          break;
+        case 'close-measurement-details':
+          setSelectedRecordId(null);
+          break;
+        case 'close-profile-subview':
+          setProfileSubView('main');
+          break;
+        case 'return-home':
+          setActiveTab('measure');
+          break;
+      }
+
+      setPopTick((prev) => prev + 1);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const value: AppControllerValue = {
     activeTab,
     setActiveTab,
+    profileSubView,
+    setProfileSubView,
     selectedRecordId,
     setSelectedRecordId,
     selectedRecord,

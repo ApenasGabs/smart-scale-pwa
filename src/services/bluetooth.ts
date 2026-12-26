@@ -31,7 +31,7 @@ export const CHROME_EXPERIMENTAL_FLAG_URL =
   'chrome://flags/#enable-experimental-web-platform-features';
 
 export const ANDROID_APK_RELEASES_URL =
-  'https://github.com/ApenasGabs/smart-scale-pwa/releases/latest';
+  'https://github.com/ApenasGabs/smart-scale-pwa/releases/latest/download/SmartScale-android.apk';
 
 const parseCompanyIdKey = (key: string): number | null => {
   const trimmed = key.trim();

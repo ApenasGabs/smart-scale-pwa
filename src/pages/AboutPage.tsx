@@ -1,9 +1,12 @@
 import React from 'react';
-import { Activity, ChevronRight, ShieldCheck } from 'lucide-react';
+import { Activity, ChevronRight, Download, ShieldCheck } from 'lucide-react';
 import { useAppController } from '../context/AppControllerContext';
+import { DEFAULT_APK_DOWNLOAD_URL } from '../services/otaUpdater';
 
 export const AboutPage: React.FC = () => {
-  const { setIsBioimpedanceGuideOpen } = useAppController();
+  const { setIsBioimpedanceGuideOpen, otaVersionInfo, otaResult } = useAppController();
+  const isNative = otaVersionInfo?.isNative ?? false;
+  const apkDownloadUrl = otaResult?.apkUrl || otaResult?.remote?.apkUrl || DEFAULT_APK_DOWNLOAD_URL;
   return (
     <div className="p-6 bg-surface glass-surface border border-border rounded-2xl space-y-5 animate-fade-in text-sm text-text-secondary">
       <div className="flex items-center gap-3">
@@ -45,6 +48,25 @@ export const AboutPage: React.FC = () => {
         </span>
         <ChevronRight className="w-4 h-4 text-text-muted shrink-0" aria-hidden="true" />
       </button>
+
+      {!isNative && (
+        <a
+          href={apkDownloadUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          download
+          data-testid="about-download-apk"
+          className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-brand text-on-brand flex items-center justify-between gap-3 text-left hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+        >
+          <span className="flex items-center gap-2.5 min-w-0">
+            <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="text-xs font-bold">
+              Baixar app Android (APK) — última build
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+        </a>
+      )}
 
       <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-text-muted">
         <span>Licença GNU GPLv3</span>
