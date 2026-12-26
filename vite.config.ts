@@ -14,8 +14,10 @@ const injectClinicalPrecisionHtmlTokens = (): Plugin => ({
   name: 'inject-clinical-precision-html-tokens',
   transformIndexHtml(html) {
     const replacements: Record<string, string> = {
-      __THEME_COLOR_LIGHT__: getThemeMetaColor('light'),
-      __THEME_COLOR_DARK__: getThemeMetaColor('dark'),
+      __THEME_COLOR_LIGHT__: getThemeMetaColor('light', false),
+      __THEME_COLOR_DARK__: getThemeMetaColor('dark', false),
+      __THEME_COLOR_GLASS_LIGHT__: getThemeMetaColor('light', true),
+      __THEME_COLOR_GLASS_DARK__: getThemeMetaColor('dark', true),
       __GLASS_OPACITY_LIGHT__: String(CLINICAL_PRECISION_TOKENS.glass['opacity-light']),
       __GLASS_OPACITY_DARK__: String(CLINICAL_PRECISION_TOKENS.glass['opacity-dark']),
       __GLASS_FROST__: String(CLINICAL_PRECISION_TOKENS.glass.frost),
@@ -44,8 +46,8 @@ export default defineConfig({
         name: 'Smart Scale PWA - Bioimpedância',
         short_name: 'SmartScale',
         description: 'Acompanhe seu peso e composição corporal via Bluetooth com total privacidade e funcionamento offline.',
-        theme_color: getThemeMetaColor('light'),
-        background_color: CLINICAL_PRECISION_TOKENS.color.dark['bg-app'],
+        theme_color: getThemeMetaColor('light', false),
+        background_color: CLINICAL_PRECISION_TOKENS.color.light['bg-app'],
         display: 'standalone',
         orientation: 'portrait',
         categories: ['health', 'fitness'],

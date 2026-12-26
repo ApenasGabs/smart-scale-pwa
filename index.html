@@ -30,9 +30,15 @@
           root.style.setProperty('--color-surface-rgb', isDark ? '__DARK_SURFACE_RGB__' : '__LIGHT_SURFACE_RGB__');
           root.style.setProperty('--glass-frost', '__GLASS_FROST__px');
           root.style.setProperty('--glass-opacity', opacity + '%');
+          root.style.colorScheme = isDark ? 'dark' : 'light';
 
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', isDark ? '__THEME_COLOR_DARK__' : '__THEME_COLOR_LIGHT__');
+          if (meta) {
+            var metaColor = glassEnabled
+              ? (isDark ? '__THEME_COLOR_GLASS_DARK__' : '__THEME_COLOR_GLASS_LIGHT__')
+              : (isDark ? '__THEME_COLOR_DARK__' : '__THEME_COLOR_LIGHT__');
+            meta.setAttribute('content', metaColor);
+          }
         } catch (e) {}
       })();
     </script>

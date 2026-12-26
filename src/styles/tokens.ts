@@ -108,10 +108,14 @@ export const hexToRgbChannels = (hex: string): string => {
   return `${r} ${g} ${b}`;
 };
 
-export const getThemeMetaColor = (theme: ThemeVariant): string =>
-  theme === 'dark'
+export const getThemeMetaColor = (theme: ThemeVariant, glassEnabled = false): string => {
+  if (glassEnabled) {
+    return theme === 'dark' ? '#0A0E1B' : '#EEF3FC';
+  }
+  return theme === 'dark'
     ? CLINICAL_PRECISION_TOKENS.color.dark['bg-app']
-    : CLINICAL_PRECISION_TOKENS.color.light.brand;
+    : CLINICAL_PRECISION_TOKENS.color.light['bg-app'];
+};
 
 export const getDefaultGlassOpacity = (theme: ThemeVariant): number =>
   theme === 'dark'

@@ -54,7 +54,7 @@ describe('theme service', () => {
     });
   });
 
-  it('aplica tema claro com vidro desligado por padrão e theme-color #1D63ED', () => {
+  it('aplica tema claro com vidro desligado por padrão e theme-color acompanhando o fundo #F8F9FA', () => {
     const effective = applyThemeToDocument('light');
     expect(effective).toBe('light');
     expect(classSet.has('dark')).toBe(false);
@@ -62,7 +62,7 @@ describe('theme service', () => {
     expect(dataset.glass).toBe('off');
     expect(styleMap.get('--glass-opacity')).toBe('65%');
     expect(styleMap.get('--glass-frost')).toBe('16px');
-    expect(metaContent).toBe('#1D63ED');
+    expect(metaContent).toBe('#F8F9FA');
   });
 
   it('aplica tema escuro com vidro ligado e opacidade padrão 12% ou personalizada', () => {
@@ -75,7 +75,13 @@ describe('theme service', () => {
     expect(dataset.theme).toBe('dark');
     expect(dataset.glass).toBe('on');
     expect(styleMap.get('--glass-opacity')).toBe('12%');
+    expect(metaContent).toBe('#0A0E1B');
+
+    applyThemeToDocument('dark', { glassEnabled: false });
     expect(metaContent).toBe('#0F172A');
+
+    applyThemeToDocument('light', { glassEnabled: true });
+    expect(metaContent).toBe('#EEF3FC');
 
     applyThemeToDocument('dark', { glassEnabled: true, glassOpacity: 48 });
     expect(styleMap.get('--glass-opacity')).toBe('48%');
