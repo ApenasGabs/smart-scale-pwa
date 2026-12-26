@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   AboutPage,
+  BioimpedanceGuidePage,
   HistoryPage,
   HomePage,
   ImportExportPage,
@@ -25,6 +26,7 @@ export type AppRouteId =
   | 'weighing'
   | 'pet-weigh'
   | 'import-export'
+  | 'bioimpedance-guide'
   | 'sheets-sync';
 
 export interface RouteResolutionInput {
@@ -33,6 +35,7 @@ export interface RouteResolutionInput {
   weighingStage: WeighingFlowState['stage'];
   hasActivePetWeigh: boolean;
   isImportExportOpen: boolean;
+  isBioimpedanceGuideOpen?: boolean;
   isSyncModalOpen: boolean;
 }
 
@@ -42,6 +45,7 @@ export interface RouteResolutionInput {
  */
 export const resolveActiveRoute = (input: RouteResolutionInput): AppRouteId => {
   if (input.isImportExportOpen) return 'import-export';
+  if (input.isBioimpedanceGuideOpen) return 'bioimpedance-guide';
   if (input.isSyncModalOpen) return 'sheets-sync';
   if (input.weighingStage !== 'closed') return 'weighing';
   if (input.hasActivePetWeigh) return 'pet-weigh';
@@ -63,9 +67,12 @@ export const resolveActiveRoute = (input: RouteResolutionInput): AppRouteId => {
 };
 
 export const isFullscreenRoute = (route: AppRouteId): boolean =>
-  route === 'import-export' || route === 'sheets-sync';
+  route === 'import-export' || route === 'bioimpedance-guide' || route === 'sheets-sync';
 
-const PAGE_BY_ROUTE: Record<Exclude<AppRouteId, 'home' | 'import-export' | 'sheets-sync'>, React.FC> = {
+const PAGE_BY_ROUTE: Record<
+  Exclude<AppRouteId, 'home' | 'import-export' | 'bioimpedance-guide' | 'sheets-sync'>,
+  React.FC
+> = {
   history: HistoryPage,
   report: ReportPage,
   profile: ProfilePage,
@@ -89,6 +96,10 @@ export const AppRoutes: React.FC<{ route: AppRouteId }> = ({ route }) => {
 
   if (route === 'import-export') {
     return <ImportExportPage />;
+  }
+
+  if (route === 'bioimpedance-guide') {
+    return <BioimpedanceGuidePage />;
   }
 
   if (route === 'sheets-sync') {

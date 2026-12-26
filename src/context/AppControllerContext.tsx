@@ -56,6 +56,8 @@ export interface AppControllerValue {
   isFocusedFlow: boolean;
   isImportExportOpen: boolean;
   setIsImportExportOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  isBioimpedanceGuideOpen: boolean;
+  setIsBioimpedanceGuideOpen: React.Dispatch<React.SetStateAction<boolean>>;
   isSyncModalOpen: boolean;
   setIsSyncModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
 
@@ -182,6 +184,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeMealType, setActiveMealType] = useState<MealType>('lunch');
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isImportExportOpen, setIsImportExportOpen] = useState(false);
+  const [isBioimpedanceGuideOpen, setIsBioimpedanceGuideOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(sheetsSyncService.getStatus());
   const [status, setStatus] = useState<BluetoothStatus>(scaleService.getStatus());
   const [reading, setReading] = useState<BluetoothReading>({ weightKg: 0, isStabilized: false });
@@ -619,6 +622,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isFocusedFlow,
     isImportExportOpen,
     setIsImportExportOpen,
+    isBioimpedanceGuideOpen,
+    setIsBioimpedanceGuideOpen,
     isSyncModalOpen,
     setIsSyncModalOpen,
     isUserModalOpen,
