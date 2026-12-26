@@ -3,6 +3,7 @@ import { MeasurementRecord, UserProfile, WeightUnit } from '../types';
 import { calculateAge, calculateMetrics } from '../services/bioimpedance';
 import { convertWeightFromKg, convertWeightToKg, formatWeight } from '../services/units';
 import { BackButton } from './BackButton';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface ManualWeightModalProps {
   isOpen: boolean;
@@ -50,6 +51,8 @@ export const ManualWeightModal: React.FC<ManualWeightModalProps> = ({
       weightKg <= 350;
     return { parsedWeight, weightKg, isValid };
   }, [weightInput, weightUnit]);
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -143,7 +146,7 @@ export const ManualWeightModal: React.FC<ManualWeightModalProps> = ({
           {error && (
             <p
               role="alert"
-              className="p-3 rounded-xl bg-warning-tint border border-border text-sm font-medium text-text-primary"
+              className="p-3 rounded-xl bg-danger-tint border border-danger/30 text-sm font-medium text-danger"
             >
               {error}
             </p>

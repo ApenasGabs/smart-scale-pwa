@@ -48,13 +48,13 @@ export const HistoryComparisonModal: React.FC<HistoryComparisonModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim/60 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim/50 dark:bg-scrim/65 p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="history-comparison-title"
       data-testid="history-comparison-modal"
     >
-      <div className="w-full sm:max-w-2xl max-h-[90dvh] flex flex-col bg-surface border border-border rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div className="w-full sm:max-w-2xl max-h-[90dvh] flex flex-col bg-surface glass-surface border border-border rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -82,7 +82,7 @@ export const HistoryComparisonModal: React.FC<HistoryComparisonModalProps> = ({
 
         {/* Summary Cards */}
         <div className="px-5 py-3 bg-bg-app/60 border-b border-border grid grid-cols-[1fr_auto_1fr] items-center gap-2 shrink-0">
-          <div className="p-2.5 rounded-xl bg-surface border border-border min-w-0">
+          <div className="p-2.5 rounded-xl bg-surface glass-surface border border-border min-w-0">
             <span className="text-[10px] uppercase tracking-wider text-text-muted font-semibold block">
               Anterior
             </span>

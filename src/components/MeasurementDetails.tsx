@@ -16,6 +16,7 @@ import {
 import { BackButton } from './BackButton';
 import { WeightRuler } from './WeightRuler';
 import { ReportAnalysisTab } from './ReportAnalysisTab';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
   Activity,
   Award,
@@ -160,6 +161,8 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
   useEffect(() => {
     setNotesDraft(record.notes ?? '');
   }, [record.id, record.notes]);
+
+  useEscapeKey(Boolean(isLightboxOpen && photoUrl), () => setIsLightboxOpen(false));
 
   useEffect(() => {
     return () => {
@@ -496,7 +499,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
       {detailTab === 'metrics' ? (
         <div id="panel-metrics" role="tabpanel" aria-labelledby="tab-metrics" className="space-y-4">
           {/* 1. Card Superior da Medição */}
-          <section className="p-4 sm:p-5 bg-surface border border-border rounded-3xl space-y-4 shadow-sm">
+          <section className="p-4 sm:p-5 bg-surface glass-surface border border-border rounded-3xl space-y-4 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <span className="text-[11px] uppercase tracking-wider text-text-muted font-semibold">
@@ -910,11 +913,11 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Visualização ampliada da foto de progresso"
-          className="fixed inset-0 z-50 bg-scrim/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-scrim/50 dark:bg-scrim/65 flex items-center justify-center p-4"
           onClick={() => setIsLightboxOpen(false)}
         >
           <div
-            className="relative max-w-xl w-full bg-surface border border-border rounded-3xl p-3 space-y-3 shadow-xl"
+            className="relative max-w-xl w-full bg-surface glass-surface border border-border rounded-3xl p-3 space-y-3 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-1">
@@ -925,7 +928,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                 type="button"
                 onClick={() => setIsLightboxOpen(false)}
                 aria-label="Fechar visualização ampliada"
-                className="p-1.5 rounded-xl bg-bg-app hover:bg-border/40 text-text-secondary border border-border"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-bg-app hover:bg-border/40 text-text-secondary border border-border"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -933,7 +936,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
             <img
               src={photoUrl}
               alt="Foto de progresso ampliada"
-              className="w-full max-h-[75vh] object-contain rounded-2xl bg-bg-app"
+              className="w-full max-h-[75dvh] object-contain rounded-2xl bg-bg-app"
             />
           </div>
         </div>

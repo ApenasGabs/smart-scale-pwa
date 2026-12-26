@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { FileSpreadsheet, PawPrint, PenLine } from 'lucide-react';
+import { ChevronRight, FileSpreadsheet, PawPrint, PenLine } from 'lucide-react';
 
 interface QuickActionSheetProps {
   isOpen: boolean;
@@ -33,7 +33,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
       aria-modal="true"
       aria-labelledby="quick-action-sheet-title"
       data-testid="quick-action-sheet"
-      className="fixed inset-0 z-50 bg-scrim/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-scrim/55 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
@@ -64,12 +64,13 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
             <div className="w-10 h-10 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
               <PenLine className="w-5 h-5" strokeWidth={2} />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-base font-semibold text-text-primary">Digitar peso</p>
               <p className="text-xs font-medium text-text-secondary">
                 Métricas estimadas por altura e idade
               </p>
             </div>
+            <ChevronRight className="w-4 h-4 text-text-muted shrink-0" aria-hidden="true" />
           </button>
 
           {onWeighPet && (
@@ -85,12 +86,13 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
               <div className="w-10 h-10 rounded-xl bg-warning-tint text-warning flex items-center justify-center shrink-0">
                 <PawPrint className="w-5 h-5" strokeWidth={2} />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-base font-semibold text-text-primary">Pesar um pet</p>
                 <p className="text-xs font-medium text-text-secondary">
                   Você com o pet no colo, depois só você
                 </p>
               </div>
+              <ChevronRight className="w-4 h-4 text-text-muted shrink-0" aria-hidden="true" />
             </button>
           )}
 
@@ -107,7 +109,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
               <div className="w-10 h-10 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
                 <FileSpreadsheet className="w-5 h-5" strokeWidth={2} />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-base font-semibold text-text-primary">
                   Importar planilha OKOK
                 </p>
@@ -115,6 +117,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                   Arquivos .xls ou .csv
                 </p>
               </div>
+              <ChevronRight className="w-4 h-4 text-text-muted shrink-0" aria-hidden="true" />
             </button>
           )}
         </div>

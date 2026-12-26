@@ -33,6 +33,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { BackButton } from './BackButton';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface SheetsSyncModalProps {
   isOpen: boolean;
@@ -270,6 +271,8 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
       : provider === 'service_account'
         ? sheetCheck.error
         : appsScriptCheck.error;
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -666,7 +669,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                     type="button"
                     onClick={handleDisconnectAccount}
                     data-testid="sheets-confirm-disconnect-button"
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-warning text-on-brand text-sm font-semibold"
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-danger text-on-brand dark:text-bg-app text-sm font-semibold hover:opacity-90 transition-opacity"
                   >
                     Confirmar desconexão
                   </button>

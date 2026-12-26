@@ -158,10 +158,14 @@ describe('HabitsSection & QuickActionSheet (APE-973)', () => {
       expect(html).not.toContain('bg-slate-900');
       expect(html).not.toContain('bg-slate-950');
       expect(html).not.toContain('bg-slate-800');
-      expect(html).toContain('bg-surface');
+      expect(html).toContain('bg-surface glass-surface');
+      expect(html).toContain('bg-scrim/50 dark:bg-scrim/65');
+      expect(html).not.toContain('backdrop-blur-sm');
       expect(html).toContain('text-text-primary');
       expect(html).toContain('max-h-[90dvh]');
       expect(html).toContain('min-h-[44px]');
+      expect(html).toContain('leading-snug');
+      expect(html).not.toContain('text-base font-bold text-text-primary truncate');
       expect(html).toContain('Água');
       expect(html).toContain('Calorias');
       expect(html).toContain('Jejum');

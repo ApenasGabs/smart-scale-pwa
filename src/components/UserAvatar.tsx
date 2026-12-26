@@ -4,11 +4,11 @@ import { getUserInitials } from '../services/units';
 
 export const AVATAR_COLOR_OPTIONS = [
   { id: 'teal', label: 'Azul', bgClass: 'bg-brand text-on-brand' },
-  { id: 'indigo', label: 'Brilhante', bgClass: 'bg-brand-tint text-brand dark:text-text-primary border border-brand/40' },
-  { id: 'emerald', label: 'Esmeralda', bgClass: 'bg-success text-on-brand' },
-  { id: 'amber', label: 'Âmbar', bgClass: 'bg-warning text-on-brand' },
-  { id: 'rose', label: 'Rosa', bgClass: 'bg-danger text-on-brand' },
-  { id: 'violet', label: 'Neutro', bgClass: 'bg-surface text-text-primary border border-border' }
+  { id: 'indigo', label: 'Brilhante', bgClass: 'bg-brand-tint dark:bg-brand/45 text-brand dark:text-text-primary border-2 border-brand' },
+  { id: 'emerald', label: 'Esmeralda', bgClass: 'bg-success text-on-brand dark:text-bg-app' },
+  { id: 'amber', label: 'Âmbar', bgClass: 'bg-warning text-on-brand dark:text-bg-app' },
+  { id: 'rose', label: 'Rosa', bgClass: 'bg-danger text-on-brand dark:text-bg-app' },
+  { id: 'violet', label: 'Neutro', bgClass: 'bg-border text-text-primary border-2 border-text-muted' }
 ] as const;
 
 export const AVATAR_EMOJI_OPTIONS = ['', '🏃', '💪', '🧘', '🚴', '🏋️', '🌿', '⭐'] as const;

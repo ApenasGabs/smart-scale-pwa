@@ -158,6 +158,9 @@ describe('Pets UI (PetsSection, PetWeighWizardModal, PetProfileModal & QuickActi
     expect(step1Html).toContain('data-testid="pet-wizard-step-1"');
     expect(step1Html).toContain('Suba na balança segurando Thor');
     expect(step1Html).toContain('80.40 kg');
+    expect(step1Html).toContain('bg-scrim/50 dark:bg-scrim/65');
+    expect(step1Html).toContain('bg-surface glass-surface');
+    expect(step1Html).not.toContain('backdrop-blur-sm');
   });
 
   it('PetProfileModal e QuickActionSheet exibem exportação de agenda e atalho Pesar Pet', () => {
@@ -178,7 +181,9 @@ describe('Pets UI (PetsSection, PetWeighWizardModal, PetProfileModal & QuickActi
     expect(profileHtml).toContain('max-h-[90dvh]');
     expect(profileHtml).toContain('flex flex-col');
     expect(profileHtml).toContain('env(safe-area-inset-bottom)');
-    expect(profileHtml).toContain('bg-surface');
+    expect(profileHtml).toContain('bg-surface glass-surface');
+    expect(profileHtml).toContain('bg-scrim/50 dark:bg-scrim/65');
+    expect(profileHtml).not.toContain('backdrop-blur-sm');
     expect(profileHtml).toContain('border-border');
     expect(profileHtml).toContain('min-h-[44px]');
     expect(profileHtml).not.toContain('bg-slate-900');
@@ -196,5 +201,7 @@ describe('Pets UI (PetsSection, PetWeighWizardModal, PetProfileModal & QuickActi
     );
     expect(sheetHtml).toContain('data-testid="action-weigh-pet"');
     expect(sheetHtml).toContain('Pesar um pet');
+    expect(sheetHtml).toContain('bg-scrim/55');
+    expect(sheetHtml).not.toContain('glass-surface');
   });
 });

@@ -44,13 +44,14 @@ export const PwaInstallBanner: React.FC = () => {
         <div className="flex-1 text-xs text-text-secondary">
           <p className="font-semibold text-brand dark:text-text-primary mb-0.5">Dica para iPhone (iOS):</p>
           <p>
-            O Safari da Apple restringe a Web Bluetooth API. Para conectar à sua balança diretamente no iPhone, abra este endereço no navegador gratuito <strong className="text-text-primary">Bluefy</strong> (App Store) ou adicione este app à Tela de Início via botão <Share className="w-3.5 h-3.5 inline mx-0.5 text-brand" /> <em>Compartilhar</em>.
+            O Safari da Apple restringe a Web Bluetooth API. Para conectar à sua balança diretamente no iPhone, abra este endereço no navegador gratuito <strong className="text-text-primary">Bluefy</strong> (App Store) ou adicione este app à Tela de Início via botão <Share className="w-3.5 h-3.5 inline mx-0.5 text-brand dark:text-text-primary" /> <em>Compartilhar</em>.
           </p>
         </div>
         <button
+          type="button"
           onClick={() => setIsDismissed(true)}
           aria-label="Fechar dica"
-          className="text-text-muted hover:text-text-primary p-1"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text-muted hover:text-text-primary rounded-xl shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
@@ -72,17 +73,19 @@ export const PwaInstallBanner: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={handleInstallClick}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:opacity-90 text-on-brand font-bold text-xs rounded-xl shadow-sm transition-all active:scale-95"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:opacity-90 text-on-brand font-bold text-xs rounded-xl shadow-sm transition-all active:scale-95"
           >
             <Download className="w-3.5 h-3.5" /> Instalar
           </button>
           <button
+            type="button"
             onClick={() => setIsDismissed(true)}
             aria-label="Fechar aviso"
-            className="text-text-muted hover:text-text-primary p-1"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text-muted hover:text-text-primary rounded-xl"
           >
             <X className="w-4 h-4" />
           </button>
@@ -120,15 +123,16 @@ export const PwaInstallBanner: React.FC = () => {
             href={ANDROID_APK_RELEASES_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:opacity-90 text-on-brand font-bold text-xs rounded-xl shadow-sm transition-all active:scale-95"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:opacity-90 text-on-brand font-bold text-xs rounded-xl shadow-sm transition-all active:scale-95"
           >
             <Download className="w-3.5 h-3.5" /> Baixar APK
             <ExternalLink className="w-3 h-3" />
           </a>
           <button
+            type="button"
             onClick={() => setIsDismissed(true)}
             aria-label="Fechar aviso"
-            className="text-text-muted hover:text-text-primary p-1"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text-muted hover:text-text-primary rounded-xl"
           >
             <X className="w-4 h-4" />
           </button>

@@ -111,6 +111,8 @@ describe('Clinical Precision Tokens (43 tokens)', () => {
     expect(styleMap.get('--color-bg-app')).toBe('#0F172A');
     expect(styleMap.get('--color-surface')).toBe('#112247');
     expect(styleMap.get('--color-surface-rgb')).toBe('17 34 71');
+    expect(styleMap.get('--color-scrim')).toBe('#04100D');
+    expect(styleMap.get('--color-scrim-rgb')).toBe('4 16 13');
     expect(styleMap.get('--color-danger')).toBe('#F87171');
     expect(styleMap.get('--color-danger-tint')).toBe('#3B1818');
     expect(styleMap.get('--color-glass-border')).toBe('#FFFFFF');
@@ -121,7 +123,9 @@ describe('Clinical Precision Tokens (43 tokens)', () => {
     expect(fakeRoot.dataset.theme).toBe('light');
     expect(fakeRoot.dataset.glass).toBe('off');
     expect(styleMap.get('--color-brand')).toBe('#1D63ED');
+    expect(styleMap.get('--color-brand-rgb')).toBe('29 99 237');
     expect(styleMap.get('--color-surface-rgb')).toBe('255 255 255');
+    expect(styleMap.get('--color-scrim-rgb')).toBe('15 23 42');
     expect(styleMap.get('--glass-opacity')).toBe('80%');
   });
 });

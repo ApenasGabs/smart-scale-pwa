@@ -18,6 +18,7 @@ import {
   getCircumferenceUnitLabel
 } from '../services/habits';
 import { Clock, Droplets, Flame, Play, Ruler, Square, X } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export type HabitModalMode = HabitLogType | 'fasting' | null;
 
@@ -85,6 +86,8 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
       setValueInput(String(converted));
     }
   }, [activeMode, initialMealType, heightUnit]);
+
+  useEscapeKey(Boolean(habitType && activeMode), onClose);
 
   if (!habitType || !activeMode) return null;
 
@@ -201,12 +204,12 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
       aria-modal="true"
       aria-label={isFasting ? 'Jejum Intermitente' : title}
       data-testid="habit-quick-log-modal"
-      className="fixed inset-0 z-50 bg-scrim/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-scrim/50 dark:bg-scrim/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md bg-surface border border-border rounded-t-3xl sm:rounded-3xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl"
+        className="w-full max-w-md bg-surface glass-surface border border-border rounded-t-3xl sm:rounded-3xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-border">
@@ -218,9 +221,9 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
               {isFasting && <Clock className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-text-primary truncate">{title}</h2>
+              <h2 className="text-base font-bold text-text-primary leading-snug">{title}</h2>
               {isFasting && (
-                <p className="text-xs text-text-muted truncate">Jejum Intermitente</p>
+                <p className="text-xs text-text-muted">Jejum Intermitente</p>
               )}
             </div>
           </div>
@@ -417,7 +420,7 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
           )}
         </div>
 
-        <div className="shrink-0 flex items-center gap-3 px-5 py-3.5 border-t border-border bg-surface">
+        <div className="shrink-0 flex items-center gap-3 px-5 py-3.5 border-t border-border">
           <button
             type="button"
             onClick={onClose}
@@ -429,7 +432,7 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
             type="submit"
             className={`flex-1 min-h-[44px] rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
               isFasting && activeFast
-                ? 'bg-danger hover:opacity-90 text-on-brand'
+                ? 'bg-danger hover:opacity-90 text-on-brand dark:text-bg-app'
                 : 'bg-brand hover:opacity-90 text-on-brand'
             }`}
           >

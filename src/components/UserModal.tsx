@@ -164,12 +164,12 @@ export const UserModal: React.FC<UserModalProps> = ({
       aria-modal="true"
       aria-label="Gerenciar Perfis"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-scrim/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-scrim/50 dark:bg-scrim/65 animate-fade-in"
       data-testid="user-modal-backdrop"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg bg-surface border border-border rounded-3xl shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden"
+        className="relative w-full max-w-lg bg-surface glass-surface border border-border rounded-3xl shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden"
         data-testid="user-modal-dialog"
       >
         <div className="shrink-0 flex items-center justify-between px-5 pt-4 pb-3 border-b border-border">
@@ -269,7 +269,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                           className={`w-6 h-6 rounded-full block ${opt.bgClass} transition-transform ${
                             avatarColor === opt.id
                               ? 'ring-2 ring-offset-2 ring-brand ring-offset-surface scale-110'
-                              : 'opacity-75 hover:opacity-100'
+                              : 'hover:scale-105'
                           }`}
                         />
                       </button>
@@ -421,7 +421,7 @@ export const UserModal: React.FC<UserModalProps> = ({
           </div>
 
           <div
-            className="shrink-0 flex justify-end gap-2 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-border bg-surface"
+            className="shrink-0 flex justify-end gap-2 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-border"
             data-testid="user-modal-footer"
           >
             <button

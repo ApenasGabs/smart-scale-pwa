@@ -4,6 +4,7 @@ import { calculateMetrics } from '../../services/bioimpedance';
 import { MeasurementRecord, UserProfile } from '../../types';
 import { HistoryList } from '../HistoryList';
 import { HistoryComparisonModal } from '../HistoryComparisonModal';
+import { WeightRuler } from '../WeightRuler';
 
 const user: UserProfile = {
   id: 'u-list',
@@ -75,11 +76,22 @@ describe('HistoryList e HistoryComparisonModal', () => {
     );
 
     expect(html).toContain('data-testid="history-comparison-modal"');
+    expect(html).toContain('bg-scrim/50 dark:bg-scrim/65');
+    expect(html).not.toContain('backdrop-blur-sm');
+    expect(html).toContain('bg-surface glass-surface');
     expect(html).toContain('Comparação Lado a Lado');
     expect(html).toContain('Anterior');
     expect(html).toContain('Mais recente');
     expect(html).toContain('-3.5 kg');
     expect(html).toContain('Gordura Corporal');
     expect(html).toContain('Massa Muscular');
+  });
+
+  it('WeightRuler aplica contraste escuro adequado sobre badge de peso saudável', () => {
+    const rulerHtml = renderToStaticMarkup(
+      <WeightRuler weightKg={67.1} heightCm={175} weightUnit="kg" heightUnit="cm" />
+    );
+    expect(rulerHtml).toContain('67.1 kg');
+    expect(rulerHtml).toContain('bg-success text-on-brand dark:text-bg-app');
   });
 });

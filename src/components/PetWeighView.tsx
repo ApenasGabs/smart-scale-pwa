@@ -205,7 +205,7 @@ export const PetWeighView: React.FC<PetWeighViewProps> = ({
         </section>
 
         {calculation.error && (
-          <p role="alert" className="text-xs font-medium text-warning">
+          <p role="alert" className="text-xs font-medium text-danger">
             {calculation.error}
           </p>
         )}

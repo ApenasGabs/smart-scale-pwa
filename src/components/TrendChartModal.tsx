@@ -25,11 +25,11 @@ const METRIC_OPTIONS: Array<{ key: TrendMetricKey; label: string }> = [
   { key: 'muscleMass', label: 'Massa Muscular' }
 ];
 
-const PERIOD_OPTIONS: Array<{ key: TrendPeriodKey; label: string }> = [
-  { key: '7d', label: '7d' },
-  { key: '30d', label: '30d' },
-  { key: '90d', label: '90d' },
-  { key: 'all', label: 'Tudo' }
+const PERIOD_OPTIONS: Array<{ key: TrendPeriodKey; label: string; titleLabel: string }> = [
+  { key: '7d', label: '7d', titleLabel: '7 dias' },
+  { key: '30d', label: '30d', titleLabel: '30 dias' },
+  { key: '90d', label: '90d', titleLabel: '90 dias' },
+  { key: 'all', label: 'Tudo', titleLabel: 'Tudo' }
 ];
 
 export const TrendChartModal: React.FC<TrendChartModalProps> = ({
@@ -93,17 +93,20 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
     return `${sign}${val.toFixed(meta.decimals)} ${meta.unit}`;
   };
 
+  const activePeriodTitle =
+    PERIOD_OPTIONS.find((opt) => opt.key === period)?.titleLabel ?? '30 dias';
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Gráfico de evolução corporal"
+      aria-label={`Tendência — ${activePeriodTitle}`}
       data-testid="trend-chart-modal"
-      className="fixed inset-0 z-50 bg-scrim/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-scrim/50 dark:bg-scrim/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-surface border border-border rounded-t-3xl sm:rounded-3xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl"
+        className="w-full max-w-2xl bg-surface glass-surface border border-border rounded-t-3xl sm:rounded-3xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -113,7 +116,9 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
               <TrendingUp className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-text-primary">Evolução Temporal</h2>
+              <h2 className="text-base font-bold text-text-primary">
+                Tendência — {activePeriodTitle}
+              </h2>
               <p className="text-xs text-text-muted">
                 {meta.label} • {points.length} {points.length === 1 ? 'medição' : 'medições'}
               </p>
@@ -141,7 +146,7 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
                   setMetric(opt.key);
                   setSelectedIndex(null);
                 }}
-                className={`py-2 px-3 rounded-xl text-xs font-bold transition-colors ${
+                className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center transition-colors ${
                   metric === opt.key
                     ? 'bg-brand text-on-brand'
                     : 'text-text-muted hover:text-text-primary'
@@ -163,7 +168,7 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
                     setPeriod(opt.key);
                     setSelectedIndex(null);
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                  className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center justify-center transition-colors ${
                     period === opt.key
                       ? 'bg-brand-tint border-brand/40 text-brand dark:text-text-primary'
                       : 'bg-bg-app border-border text-text-secondary hover:text-text-primary'
@@ -267,25 +272,25 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
 
           {/* Summary Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="p-3 rounded-2xl bg-bg-app border border-border">
+            <div className="p-3 rounded-2xl bg-surface glass-surface border border-border">
               <p className="text-[11px] text-text-muted">Atual</p>
               <p className="text-sm font-bold text-text-primary font-mono mt-0.5">
                 {formatMetricValue(summary.latestValue)}
               </p>
             </div>
-            <div className="p-3 rounded-2xl bg-bg-app border border-border">
+            <div className="p-3 rounded-2xl bg-surface glass-surface border border-border">
               <p className="text-[11px] text-text-muted">Variação</p>
               <p className="text-sm font-bold text-brand dark:text-text-primary font-mono mt-0.5">
                 {formatMetricDelta(summary.deltaValue)}
               </p>
             </div>
-            <div className="p-3 rounded-2xl bg-bg-app border border-border">
+            <div className="p-3 rounded-2xl bg-surface glass-surface border border-border">
               <p className="text-[11px] text-text-muted">Mínimo</p>
               <p className="text-sm font-bold text-text-secondary font-mono mt-0.5">
                 {formatMetricValue(summary.minValue)}
               </p>
             </div>
-            <div className="p-3 rounded-2xl bg-bg-app border border-border">
+            <div className="p-3 rounded-2xl bg-surface glass-surface border border-border">
               <p className="text-[11px] text-text-muted">Máximo</p>
               <p className="text-sm font-bold text-text-secondary font-mono mt-0.5">
                 {formatMetricValue(summary.maxValue)}

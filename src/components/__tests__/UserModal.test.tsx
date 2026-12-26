@@ -43,7 +43,9 @@ describe('UserModal (Nova UI + Mobile 360x680)', () => {
     );
 
     expect(html).toContain('Gerenciar Perfis');
-    expect(html).toContain('bg-surface');
+    expect(html).toContain('bg-surface glass-surface');
+    expect(html).toContain('bg-scrim/50 dark:bg-scrim/65');
+    expect(html).not.toContain('backdrop-blur-sm');
     expect(html).toContain('border-border');
     expect(html).toContain('max-h-[90dvh]');
     expect(html).toContain('flex flex-col');
@@ -60,5 +62,9 @@ describe('UserModal (Nova UI + Mobile 360x680)', () => {
     expect(html).toContain('min-h-[44px]');
     expect(html).toContain('min-w-[44px]');
     expect(html).not.toContain('text-xs text-text-muted truncate');
+    expect(html).not.toContain('opacity-75');
+    expect(html).toContain('border-2 border-brand');
+    expect(html).toContain('border-2 border-text-muted');
+    expect(html).toContain('dark:text-bg-app');
   });
 });

@@ -80,7 +80,7 @@ export const WeighingInProgressView: React.FC<WeighingInProgressViewProps> = ({
             aria-hidden="true"
             className="w-[200px] h-[200px] rounded-full bg-brand-tint flex items-center justify-center animate-pulse-slow motion-reduce:animate-none"
           >
-            <div className="w-[140px] h-[140px] rounded-full bg-surface border-[3px] border-brand flex items-center justify-center text-brand dark:text-text-primary">
+            <div className="w-[140px] h-[140px] rounded-full bg-surface glass-surface border-[3px] border-brand flex items-center justify-center text-brand dark:text-text-primary">
               <Scale className="w-9 h-9" strokeWidth={2} />
             </div>
           </div>
@@ -111,7 +111,7 @@ export const WeighingInProgressView: React.FC<WeighingInProgressViewProps> = ({
                   aria-hidden="true"
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                     isDone
-                      ? 'bg-success text-on-brand'
+                      ? 'bg-success text-on-brand dark:text-bg-app'
                       : isActive
                         ? 'bg-brand text-on-brand'
                         : 'bg-surface border border-border text-text-muted'
@@ -149,9 +149,9 @@ export const WeighingInProgressView: React.FC<WeighingInProgressViewProps> = ({
         {errorMessage && (
           <div
             role="alert"
-            className="p-3 rounded-xl bg-warning-tint border border-border flex items-start gap-2.5 text-sm text-text-primary"
+            className="p-3 rounded-xl bg-danger-tint border border-danger/30 flex items-start gap-2.5 text-sm text-danger"
           >
-            <AlertCircle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-danger shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-medium">{errorMessage}</p>
               {onManualFallback && (
