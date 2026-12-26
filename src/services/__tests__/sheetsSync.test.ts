@@ -640,4 +640,157 @@ describe('ServiceAccountSyncProvider & multi-provider routing', () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it('enfileira exclusão de medição, substitui upsert pendente e envia deletedMeasurements no sync manual', async () => {
+    const pushCalls: Array<{
+      measurements: unknown[];
+      profiles: unknown[];
+      deletedMeasurements?: Array<{ id: string; user_id?: string; timestamp?: string }>;
+    }> = [];
+
+    const mockProvider = {
+      id: 'apps_script' as const,
+      name: 'Mock Provider',
+      isConfigured: (cfg: { enabled: boolean }) => cfg.enabled,
+      testConnection: vi.fn().mockResolvedValue({ ok: true, message: 'ok' }),
+      push: vi.fn().mockImplementation(async (_cfg, payload) => {
+        pushCalls.push(payload);
+        return {
+          pushedMeasurements: payload.measurements.length,
+          pushedProfiles: payload.profiles.length,
+          deletedMeasurements: payload.deletedMeasurements?.length ?? 0
+        };
+      }),
+      pull: vi.fn().mockResolvedValue({ measurements: [], profiles: [] })
+    };
+
+    const service = new SheetsSyncService(mockProvider);
+    StorageService.saveUsers([SAMPLE_USER]);
+    StorageService.setActiveUserId(SAMPLE_USER.id);
+    service.saveConfig({
+      provider: 'apps_script',
+      enabled: true,
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbxTest123/exec',
+      autoSync: false
+    });
+
+    const rec = makeRecord('rec-del-1', '2026-12-10T08:00:00.000Z', 78.4, true);
+    StorageService.saveMeasurement(rec);
+    service.enqueueMeasurement(rec);
+    expect(service.getQueue()).toHaveLength(1);
+    expect(service.getQueue()[0].action).toBe('upsert');
+
+    // Exclui localmente e enfileira exclusão (com autoSync desligado não dispara rede ainda)
+    StorageService.deleteMeasurement(rec.id);
+    await service.enqueueAndSyncMeasurementDeletion(rec);
+
+    expect(service.getQueue()).toHaveLength(1);
+    expect(service.getQueue()[0].action).toBe('delete');
+    expect(service.getQueue()[0].payloadId).toBe('rec-del-1');
+    expect(pushCalls).toHaveLength(0);
+
+    // Ao clicar em Sincronizar (syncNow), envia deletedMeasurements e esvazia a fila
+    const summary = await service.syncNow({ force: true });
+    expect(summary.deletedMeasurements).toBe(1);
+    expect(summary.remainingQueue).toBe(0);
+    expect(pushCalls[0].deletedMeasurements).toEqual([
+      { id: 'rec-del-1', user_id: SAMPLE_USER.id, timestamp: '2026-12-10T08:00:00.000Z' }
+    ]);
+    expect(service.getQueue()).toHaveLength(0);
+  });
+
+  it('dispara sincronização da exclusão automaticamente quando autoSync está habilitado e online', async () => {
+    const pushMock = vi.fn().mockResolvedValue({
+      pushedMeasurements: 0,
+      pushedProfiles: 0,
+      deletedMeasurements: 1
+    });
+    const mockProvider = {
+      id: 'apps_script' as const,
+      name: 'Mock Provider',
+      isConfigured: (cfg: { enabled: boolean }) => cfg.enabled,
+      testConnection: vi.fn().mockResolvedValue({ ok: true, message: 'ok' }),
+      push: pushMock,
+      pull: vi.fn().mockResolvedValue({ measurements: [], profiles: [] })
+    };
+
+    const service = new SheetsSyncService(mockProvider);
+    StorageService.saveUsers([SAMPLE_USER]);
+    StorageService.setActiveUserId(SAMPLE_USER.id);
+    service.saveConfig({
+      provider: 'apps_script',
+      enabled: true,
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbxTest123/exec',
+      autoSync: true
+    });
+
+    const rec = makeRecord('rec-del-auto', '2026-12-11T09:00:00.000Z', 77.9, true);
+    await service.enqueueAndSyncMeasurementDeletion(rec);
+
+    expect(pushMock).toHaveBeenCalledTimes(1);
+    expect(pushMock.mock.calls[0][1].deletedMeasurements).toEqual([
+      { id: 'rec-del-auto', user_id: SAMPLE_USER.id, timestamp: '2026-12-11T09:00:00.000Z' }
+    ]);
+    expect(service.getQueue()).toHaveLength(0);
+  });
+
+  it('não ressuscita no pull medições cuja exclusão ainda esteja pendente na fila', async () => {
+    const rec = makeRecord('rec-pending-del', '2026-12-12T07:30:00.000Z', 76.5, true);
+    const remoteRow = measurementToSheetRow(rec);
+
+    const mockProvider = {
+      id: 'apps_script' as const,
+      name: 'Mock Provider',
+      isConfigured: (cfg: { enabled: boolean }) => cfg.enabled,
+      testConnection: vi.fn().mockResolvedValue({ ok: true, message: 'ok' }),
+      push: vi.fn().mockResolvedValue({
+        pushedMeasurements: 0,
+        pushedProfiles: 0,
+        deletedMeasurements: 0
+      }),
+      pull: vi.fn().mockResolvedValue({
+        measurements: [remoteRow],
+        profiles: []
+      })
+    };
+
+    const service = new SheetsSyncService(mockProvider);
+    StorageService.saveUsers([SAMPLE_USER]);
+    StorageService.setActiveUserId(SAMPLE_USER.id);
+    service.saveConfig({
+      provider: 'apps_script',
+      enabled: true,
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbxTest123/exec',
+      autoSync: true
+    });
+
+    // Item de delete com nextRetryAt no futuro e force=false para simular pendência retida
+    localStorage.setItem(
+      SYNC_STORAGE_KEYS.QUEUE,
+      JSON.stringify([
+        {
+          id: 'q-measurement-rec-pending-del',
+          entityType: 'measurement',
+          action: 'delete',
+          payloadId: 'rec-pending-del',
+          userId: SAMPLE_USER.id,
+          timestamp: '2026-12-12T07:30:00.000Z',
+          enqueuedAt: new Date().toISOString(),
+          attempts: 1,
+          nextRetryAt: new Date(Date.now() + 600_000).toISOString()
+        }
+      ])
+    );
+
+    const res = await service.syncNow({ force: false });
+    expect(res.pulledMeasurements).toBe(0);
+    expect(StorageService.getMeasurements(SAMPLE_USER.id)).toHaveLength(0);
+  });
+
+  it('template Apps Script gerado inclui suporte a deleteRows_ e body.deletedMeasurements', () => {
+    const script = buildAppsScriptTemplate({ secretToken: 'tok-1' });
+    expect(script).toContain('deleteRows_');
+    expect(script).toContain('body.deletedMeasurements');
+    expect(script).toContain('sheet.deleteRow(rowNum)');
+  });
 });

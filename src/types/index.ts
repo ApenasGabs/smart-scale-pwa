@@ -231,8 +231,10 @@ export interface SyncConfig {
 export interface SyncQueueItem {
   id: string;
   entityType: 'measurement' | 'profile';
-  action: 'upsert';
+  action: 'upsert' | 'delete';
   payloadId: string;
+  userId?: string;
+  timestamp?: string;
   enqueuedAt: string;
   attempts: number;
   nextRetryAt: string;
@@ -295,14 +297,22 @@ export interface RemoteSheetProfileRow {
   created_at?: string;
 }
 
+export interface RemoteSheetMeasurementDeleteRef {
+  id: string;
+  user_id?: string;
+  timestamp?: string;
+}
+
 export interface SyncPushPayload {
   measurements: RemoteSheetMeasurementRow[];
   profiles: RemoteSheetProfileRow[];
+  deletedMeasurements?: RemoteSheetMeasurementDeleteRef[];
 }
 
 export interface SyncPushResult {
   pushedMeasurements: number;
   pushedProfiles: number;
+  deletedMeasurements?: number;
 }
 
 export interface SyncPullResult {
@@ -313,6 +323,7 @@ export interface SyncPullResult {
 export interface SyncRunResult {
   pushedMeasurements: number;
   pushedProfiles: number;
+  deletedMeasurements: number;
   pulledMeasurements: number;
   pulledProfiles: number;
   skippedDuplicates: number;

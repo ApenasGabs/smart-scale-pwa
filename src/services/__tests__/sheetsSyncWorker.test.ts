@@ -262,8 +262,14 @@ describe('Cloudflare Pages Function /api/sheets-sync', () => {
       ok: boolean;
       pushedMeasurements: number;
       pushedProfiles: number;
+      deletedMeasurements: number;
     };
-    expect(body).toEqual({ ok: true, pushedMeasurements: 2, pushedProfiles: 1 });
+    expect(body).toEqual({
+      ok: true,
+      pushedMeasurements: 2,
+      pushedProfiles: 1,
+      deletedMeasurements: 0
+    });
 
     const batchUpdateCall = fetchMock.mock.calls.find((c) =>
       String(c[0]).includes('/values:batchUpdate')
@@ -273,6 +279,120 @@ describe('Cloudflare Pages Function /api/sheets-sync', () => {
 
     const appendCalls = fetchMock.mock.calls.filter((c) => String(c[0]).includes(':append'));
     expect(appendCalls.length).toBe(2); // m-new + user-1
+  });
+
+  it('POST action=push com deletedMeasurements remove linhas via batchUpdate deleteDimension em ordem decrescente', async () => {
+    const captured: {
+      deleteBody: {
+        requests?: Array<{
+          deleteDimension?: {
+            range?: { sheetId: number; dimension: string; startIndex: number; endIndex: number };
+          };
+        }>;
+      } | null;
+    } = { deleteBody: null };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === 'https://oauth2.googleapis.com/token') {
+        return new Response(JSON.stringify({ access_token: 'ya29.test-token', expires_in: 3600 }), {
+          status: 200
+        });
+      }
+      if (url.includes('?fields=')) {
+        return new Response(
+          JSON.stringify({
+            properties: { title: 'SmartScale' },
+            sheets: [
+              { properties: { sheetId: 101, title: 'Medicoes' } },
+              { properties: { sheetId: 102, title: 'Perfil' } },
+              { properties: { sheetId: 103, title: 'Habitos' } }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('Medicoes!1%3A1')) {
+        return new Response(
+          JSON.stringify({
+            valueRanges: [
+              { values: [[...MEDICOES_SHEET_HEADERS]] },
+              { values: [[...PERFIL_SHEET_HEADERS]] },
+              { values: [['id']] }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/values:batchGet')) {
+        return new Response(
+          JSON.stringify({
+            valueRanges: [
+              {
+                values: [
+                  [...MEDICOES_SHEET_HEADERS],
+                  ['m-del-1', 'user-1', '2026-12-05T09:00:00.000Z'],
+                  ['m-keep', 'user-1', '2026-12-06T09:00:00.000Z'],
+                  ['m-del-2', 'user-1', '2026-12-07T09:00:00.000Z']
+                ]
+              },
+              { values: [[...PERFIL_SHEET_HEADERS]] }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith(`/${SAMPLE_SPREADSHEET_ID}:batchUpdate`)) {
+        captured.deleteBody = JSON.parse(String(init?.body ?? '{}'));
+        return new Response(JSON.stringify({ replies: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const res = await onRequest({
+      request: new Request('https://scale.apenasgabs.dev/api/sheets-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'push',
+          spreadsheetId: SAMPLE_SPREADSHEET_ID,
+          measurements: [],
+          profiles: [],
+          deletedMeasurements: [
+            { id: 'm-del-1', user_id: 'user-1', timestamp: '2026-12-05T09:00:00.000Z' },
+            { id: 'm-del-2', user_id: 'user-1', timestamp: '2026-12-07T09:00:00.000Z' }
+          ]
+        })
+      }),
+      env: makeEnv()
+    });
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      ok: boolean;
+      pushedMeasurements: number;
+      pushedProfiles: number;
+      deletedMeasurements: number;
+    };
+    expect(body).toEqual({
+      ok: true,
+      pushedMeasurements: 0,
+      pushedProfiles: 0,
+      deletedMeasurements: 2
+    });
+    expect(captured.deleteBody?.requests).toEqual([
+      {
+        deleteDimension: {
+          range: { sheetId: 101, dimension: 'ROWS', startIndex: 3, endIndex: 4 }
+        }
+      },
+      {
+        deleteDimension: {
+          range: { sheetId: 101, dimension: 'ROWS', startIndex: 1, endIndex: 2 }
+        }
+      }
+    ]);
   });
 
   it('mapeia 403 do Google Sheets API para mensagem orientando compartilhar como Editor', async () => {

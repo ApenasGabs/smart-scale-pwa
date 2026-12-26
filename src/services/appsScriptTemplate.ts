@@ -6,7 +6,7 @@ import {
 
 export { HABITOS_SHEET_HEADERS, MEDICOES_SHEET_HEADERS, PERFIL_SHEET_HEADERS };
 
-export const APPS_SCRIPT_TEMPLATE_VERSION = '1.0.0';
+export const APPS_SCRIPT_TEMPLATE_VERSION = '1.1.0';
 
 export interface AppsScriptTemplateOptions {
   secretToken?: string;
@@ -69,8 +69,9 @@ function doPost(e) {
         const sheets = ensureSheets_();
         const pushedProfiles = upsertRows_(sheets.Perfil, SHEETS.Perfil, body.profiles || [], ['id']);
         const pushedMeasurements = upsertRows_(sheets.Medicoes, SHEETS.Medicoes, body.measurements || [], ['id', 'user_id|timestamp']);
+        const deletedMeasurements = deleteRows_(sheets.Medicoes, SHEETS.Medicoes, body.deletedMeasurements || [], ['id', 'user_id|timestamp']);
         SpreadsheetApp.flush();
-        return jsonOut_({ ok: true, pushedMeasurements, pushedProfiles });
+        return jsonOut_({ ok: true, pushedMeasurements, pushedProfiles, deletedMeasurements });
       } finally {
         lock.releaseLock();
       }
@@ -151,6 +152,43 @@ function upsertRows_(sheet, headers, items, keySpecs) {
     count++;
   });
   return count;
+}
+
+function deleteRows_(sheet, headers, refs, keySpecs) {
+  if (!Array.isArray(refs) || refs.length === 0) return 0;
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return 0;
+  const colIndex = {};
+  headers.forEach(function (h, i) { colIndex[h] = i; });
+
+  const targetKeys = {};
+  refs.forEach(function (ref) {
+    if (!ref || typeof ref !== 'object') return;
+    keySpecs.forEach(function (spec) {
+      const k = buildKey_(spec, function (f) { return ref[f]; });
+      if (k) targetKeys[spec + ':' + k] = true;
+    });
+  });
+
+  const rowsToDelete = [];
+  for (let r = 1; r < values.length; r++) {
+    let matched = false;
+    for (let s = 0; s < keySpecs.length; s++) {
+      const spec = keySpecs[s];
+      const k = buildKey_(spec, function (f) { return values[r][colIndex[f]]; });
+      if (k && targetKeys[spec + ':' + k]) {
+        matched = true;
+        break;
+      }
+    }
+    if (matched) rowsToDelete.push(r + 1);
+  }
+
+  rowsToDelete.sort(function (a, b) { return b - a; });
+  rowsToDelete.forEach(function (rowNum) {
+    sheet.deleteRow(rowNum);
+  });
+  return rowsToDelete.length;
 }
 
 function buildKey_(spec, getter) {
