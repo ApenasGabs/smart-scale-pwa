@@ -588,6 +588,23 @@ describe('StorageService - Retrocompatibilidade, Exportação CSV 22 colunas e I
     expect(years).toEqual([2024, 2025]);
   });
 
+  it('não deve corromper o ano inferido das linhas seguintes quando houver uma data MM-DD inválida no meio do arquivo', () => {
+    const csvWithInvalidMidRow = [
+      '2024-01-01 ~ 2025-02-15(411Dia)',
+      'Data,Tempo,Peso(Kg)',
+      '01-20,08:00,80.0',
+      // Data inválida de calendário que dispararia virada de ano (02-30 > 01-20)
+      '02-30,08:15,79.8',
+      '01-10,08:30,79.5'
+    ].join('\n');
+
+    const res = StorageService.importFromOKOK(csvWithInvalidMidRow, testUser);
+    expect(res.importedCount).toBe(2);
+    expect(res.invalidCount).toBe(1);
+    const years = res.importedRecords.map((r) => new Date(r.timestamp).getFullYear());
+    expect(years).toEqual([2025, 2025]);
+  });
+
   it('buildOkokImportBanner deve classificar erro, aviso e sucesso corretamente', () => {
     expect(
       buildOkokImportBanner({ totalParsed: 0, importedCount: 0, skippedCount: 0, invalidCount: 0 }, 'okok').kind

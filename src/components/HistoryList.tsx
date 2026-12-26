@@ -7,6 +7,7 @@ import {
 } from '../services/units';
 import {
   buildOkokImportBanner,
+  ImportFeedbackBanner,
   OkokImportResult,
   StorageService
 } from '../services/storage';
@@ -51,11 +52,6 @@ interface HistoryListProps {
   onImportComplete?: (result: OkokImportResult) => void;
 }
 
-interface ImportBannerState {
-  kind: 'success' | 'warning' | 'error';
-  message: string;
-}
-
 export const HistoryList: React.FC<HistoryListProps> = ({
   records,
   user,
@@ -69,7 +65,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const [importBanner, setImportBanner] = useState<ImportBannerState | null>(null);
+  const [importBanner, setImportBanner] = useState<ImportFeedbackBanner | null>(null);
 
   // Filtros de turno e período
   const [shiftFilter, setShiftFilter] = useState<ShiftFilter>('all');
@@ -451,7 +447,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
 
       {importBanner && (
         <div
-          role="status"
+          role={importBanner.kind === 'error' ? 'alert' : 'status'}
           className={`p-3 rounded-2xl border text-xs flex items-start justify-between gap-2 ${
             importBanner.kind === 'success'
               ? 'bg-success/10 border-success/30 text-success'

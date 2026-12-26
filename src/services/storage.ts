@@ -1182,32 +1182,44 @@ export const StorageService = {
         const md = parseMonthDayCell(dateCell);
         if (md) {
           const curMonthDayKey = md.month * 100 + md.day;
-          if (prevMonthDayKey !== null) {
+          let candidateYear = inferredYear;
+
+          if (prevMonthDayKey === null && dateRange) {
+            const endMonthDayKey = dateRange.end.month * 100 + dateRange.end.day;
+            const startMonthDayKey = dateRange.start.month * 100 + dateRange.start.day;
+            if (isAscendingMonthDay) {
+              if (curMonthDayKey < startMonthDayKey && candidateYear < dateRange.end.year) {
+                candidateYear += 1;
+              }
+            } else if (curMonthDayKey > endMonthDayKey && candidateYear > dateRange.start.year) {
+              candidateYear -= 1;
+            }
+          } else if (prevMonthDayKey !== null) {
             if (isAscendingMonthDay) {
               if (curMonthDayKey < prevMonthDayKey) {
-                inferredYear += 1;
+                candidateYear += 1;
               } else if (
                 curAge !== undefined &&
                 prevAge !== undefined &&
                 curAge - prevAge >= 2
               ) {
-                inferredYear += Math.round(curAge - prevAge) - 1;
+                candidateYear += Math.round(curAge - prevAge) - 1;
               }
-              if (dateRange && inferredYear > dateRange.end.year) {
-                inferredYear = dateRange.end.year;
+              if (dateRange && candidateYear > dateRange.end.year) {
+                candidateYear = dateRange.end.year;
               }
             } else {
               if (curMonthDayKey > prevMonthDayKey) {
-                inferredYear -= 1;
+                candidateYear -= 1;
               } else if (
                 curAge !== undefined &&
                 prevAge !== undefined &&
                 prevAge - curAge >= 2
               ) {
-                inferredYear -= Math.round(prevAge - curAge) - 1;
+                candidateYear -= Math.round(prevAge - curAge) - 1;
               }
-              if (dateRange && inferredYear < dateRange.start.year) {
-                inferredYear = dateRange.start.year;
+              if (dateRange && candidateYear < dateRange.start.year) {
+                candidateYear = dateRange.start.year;
               }
             }
           }
@@ -1215,7 +1227,7 @@ export const StorageService = {
           const parsedTime = parseTimeParts(timeCell);
           const t = parsedTime ?? md.inlineTime ?? { hour: 0, minute: 0, second: 0 };
           const candidate = new Date(
-            inferredYear,
+            candidateYear,
             md.month - 1,
             md.day,
             t.hour,
@@ -1223,11 +1235,12 @@ export const StorageService = {
             t.second
           );
           if (
-            candidate.getFullYear() === inferredYear &&
+            candidate.getFullYear() === candidateYear &&
             candidate.getMonth() === md.month - 1 &&
             candidate.getDate() === md.day
           ) {
             measurementDate = candidate;
+            inferredYear = candidateYear;
             prevMonthDayKey = curMonthDayKey;
             if (curAge !== undefined) prevAge = curAge;
           }
