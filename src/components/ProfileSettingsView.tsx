@@ -97,6 +97,8 @@ interface ProfileSettingsViewProps {
   onOpenImportExport?: () => void;
   onOpenBioimpedanceGuide?: () => void;
   onOpenSheetsSync?: () => void;
+  subView?: ProfileSubView;
+  onSubViewChange?: (next: ProfileSubView) => void;
   initialSubView?: ProfileSubView;
 }
 
@@ -178,9 +180,16 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   onOpenImportExport,
   onOpenBioimpedanceGuide,
   onOpenSheetsSync,
+  subView: controlledSubView,
+  onSubViewChange,
   initialSubView = 'main'
 }) => {
-  const [subView, setSubView] = useState<ProfileSubView>(initialSubView);
+  const [internalSubView, setInternalSubView] = useState<ProfileSubView>(initialSubView);
+  const subView = controlledSubView ?? internalSubView;
+  const setSubView = (next: ProfileSubView) => {
+    setInternalSubView(next);
+    onSubViewChange?.(next);
+  };
   const {
     weightUnit,
     heightUnit,
@@ -193,6 +202,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   const webVersion = otaVersionInfo?.webVersion ?? getBuiltInWebVersion();
   const nativeVersion = otaVersionInfo?.nativeVersion ?? null;
   const isNative = otaVersionInfo?.isNative ?? false;
+  const apkDownloadUrl = otaResult?.apkUrl || otaResult?.remote?.apkUrl || DEFAULT_APK_DOWNLOAD_URL;
   const isCheckingUpdates = otaStatus === 'checking' || otaStatus === 'downloading';
   const daysManaging = getDaysManagingWeight(user, records);
   const ageYears = calculateAgeYears(user.birthDate);
@@ -748,9 +758,10 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 Verificar atualizações
               </button>
               <a
-                href={DEFAULT_APK_DOWNLOAD_URL}
+                href={apkDownloadUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                download
                 className="min-h-[44px] px-4 rounded-xl bg-bg-app border border-border text-text-primary text-sm font-semibold inline-flex items-center gap-2"
               >
                 <Download className="w-4 h-4" />
@@ -933,6 +944,30 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             <ChevronRight className="w-5 h-5 text-text-muted shrink-0" strokeWidth={2} />
           </button>
         ))}
+
+        {!isNative && (
+          <a
+            href={apkDownloadUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            download
+            data-testid="profile-row-download-apk"
+            className="w-full min-h-[72px] py-3 flex items-center gap-3.5 text-left hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:rounded-lg"
+          >
+            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
+              <Download className="w-5 h-5" strokeWidth={2} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-semibold text-text-primary truncate">
+                Baixar app Android (APK)
+              </p>
+              <p className="text-sm font-medium text-text-muted truncate">
+                Download direto da última versão
+              </p>
+            </div>
+            <ExternalLink className="w-4 h-4 text-text-muted shrink-0" strokeWidth={2} />
+          </a>
+        )}
       </nav>
     </div>
   );

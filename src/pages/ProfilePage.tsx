@@ -28,6 +28,8 @@ export const ProfilePage: React.FC = () => {
     setIsImportExportOpen,
     setIsBioimpedanceGuideOpen,
     setIsSyncModalOpen,
+    profileSubView,
+    setProfileSubView,
     clearDiagnosticPackets,
     handleSelectUser,
     handleDeleteUser,
@@ -88,6 +90,8 @@ export const ProfilePage: React.FC = () => {
       onOpenImportExport={() => setIsImportExportOpen(true)}
       onOpenBioimpedanceGuide={() => setIsBioimpedanceGuideOpen(true)}
       onOpenSheetsSync={() => setIsSyncModalOpen(true)}
+      subView={profileSubView}
+      onSubViewChange={setProfileSubView}
     />
   );
 };
