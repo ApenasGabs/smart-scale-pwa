@@ -793,4 +793,125 @@ describe('ServiceAccountSyncProvider & multi-provider routing', () => {
     expect(script).toContain('body.deletedMeasurements');
     expect(script).toContain('sheet.deleteRow(rowNum)');
   });
+
+  it('serializa chamadas concorrentes de flushQueue para não executar dois push simultâneos', async () => {
+    let activePushes = 0;
+    let maxConcurrentPushes = 0;
+    const deletedBatches: string[][] = [];
+
+    const mockProvider = {
+      id: 'apps_script' as const,
+      name: 'Mock Provider',
+      isConfigured: (cfg: { enabled: boolean }) => cfg.enabled,
+      testConnection: vi.fn().mockResolvedValue({ ok: true, message: 'ok' }),
+      push: vi.fn().mockImplementation(async (_cfg, payload) => {
+        activePushes++;
+        maxConcurrentPushes = Math.max(maxConcurrentPushes, activePushes);
+        deletedBatches.push(
+          (payload.deletedMeasurements ?? []).map((d: { id: string }) => d.id)
+        );
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        activePushes--;
+        return {
+          pushedMeasurements: payload.measurements.length,
+          pushedProfiles: payload.profiles.length,
+          deletedMeasurements: payload.deletedMeasurements?.length ?? 0
+        };
+      }),
+      pull: vi.fn().mockResolvedValue({ measurements: [], profiles: [] })
+    };
+
+    const service = new SheetsSyncService(mockProvider);
+    StorageService.saveUsers([SAMPLE_USER]);
+    StorageService.setActiveUserId(SAMPLE_USER.id);
+    service.saveConfig({
+      provider: 'apps_script',
+      enabled: true,
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbxTest123/exec',
+      autoSync: true
+    });
+
+    const r1 = makeRecord('rec-race-1', '2026-12-13T08:00:00.000Z', 78.1, true);
+    const r2 = makeRecord('rec-race-2', '2026-12-13T08:05:00.000Z', 78.0, true);
+
+    await Promise.all([
+      service.enqueueAndSyncMeasurementDeletion(r1),
+      service.enqueueAndSyncMeasurementDeletion(r2)
+    ]);
+
+    expect(maxConcurrentPushes).toBe(1);
+    expect(deletedBatches.flat().sort()).toEqual(['rec-race-1', 'rec-race-2']);
+    expect(service.getQueue()).toHaveLength(0);
+  });
+
+  it('não descarta exclusão enfileirada enquanto um upsert do mesmo id está em voo', async () => {
+    let releaseFirstPush!: () => void;
+    let notifyFirstStarted!: () => void;
+    const startedPromise = new Promise<void>((resolve) => {
+      notifyFirstStarted = resolve;
+    });
+
+    const pushMock = vi
+      .fn()
+      .mockImplementationOnce(async (_cfg, payload) => {
+        notifyFirstStarted();
+        await new Promise<void>((resolve) => {
+          releaseFirstPush = resolve;
+        });
+        return {
+          pushedMeasurements: payload.measurements.length,
+          pushedProfiles: payload.profiles.length,
+          deletedMeasurements: 0
+        };
+      })
+      .mockImplementationOnce(async (_cfg, payload) => ({
+        pushedMeasurements: payload.measurements.length,
+        pushedProfiles: payload.profiles.length,
+        deletedMeasurements: payload.deletedMeasurements?.length ?? 0
+      }));
+
+    const mockProvider = {
+      id: 'apps_script' as const,
+      name: 'Mock Provider',
+      isConfigured: (cfg: { enabled: boolean }) => cfg.enabled,
+      testConnection: vi.fn().mockResolvedValue({ ok: true, message: 'ok' }),
+      push: pushMock,
+      pull: vi.fn().mockResolvedValue({ measurements: [], profiles: [] })
+    };
+
+    const service = new SheetsSyncService(mockProvider);
+    StorageService.saveUsers([SAMPLE_USER]);
+    StorageService.setActiveUserId(SAMPLE_USER.id);
+    service.saveConfig({
+      provider: 'apps_script',
+      enabled: true,
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbxTest123/exec',
+      autoSync: true
+    });
+
+    const rec = makeRecord('rec-inflight-1', '2026-12-14T08:00:00.000Z', 77.5, true);
+    StorageService.saveMeasurement(rec);
+
+    // Inicia upsert em voo
+    const upsertPromise = service.enqueueAndSyncMeasurement(rec);
+    await startedPromise;
+
+    // Enquanto o upsert está em voo, usuário exclui o mesmo registro (com autoSync desligado para inspecionar a fila primeiro)
+    StorageService.deleteMeasurement(rec.id);
+    service.enqueueMeasurementDeletion(rec);
+
+    // Libera o upsert em voo
+    releaseFirstPush();
+    await upsertPromise;
+
+    // O item de delete NÃO pode ter sido descartado pela limpeza do upsert!
+    expect(service.getQueue()).toHaveLength(1);
+    expect(service.getQueue()[0].action).toBe('delete');
+    expect(service.getQueue()[0].payloadId).toBe('rec-inflight-1');
+
+    // No próximo flush, o delete é enviado normalmente
+    const res = await service.flushQueue({ force: true });
+    expect(res.deletedMeasurements).toBe(1);
+    expect(service.getQueue()).toHaveLength(0);
+  });
 });

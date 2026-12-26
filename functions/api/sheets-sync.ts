@@ -485,10 +485,10 @@ const deleteTabRows = async (
 ): Promise<number> => {
   if (!existingValues || existingValues.length < 2 || refs.length === 0) return 0;
 
-  const sheetHeaders =
-    existingValues[0] && existingValues[0].length > 0
-      ? existingValues[0].map((h) => String(h ?? '').trim()).filter(Boolean)
-      : [...headers];
+  const rawHeaders = Array.isArray(existingValues[0])
+    ? existingValues[0].map((h) => String(h ?? '').trim())
+    : [];
+  const sheetHeaders = rawHeaders.some(Boolean) ? rawHeaders : [...headers];
 
   const idColIndex = sheetHeaders.indexOf('id');
   const userIdColIndex = sheetHeaders.indexOf('user_id');

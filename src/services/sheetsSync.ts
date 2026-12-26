@@ -629,6 +629,7 @@ export class SheetsSyncService {
   private readonly oauthProvider = new OAuthSheetsProvider();
   private statusListeners = new Set<StatusListener>();
   private inFlightSync: Promise<SyncRunResult> | null = null;
+  private flushChain: Promise<unknown> = Promise.resolve();
   private isSyncingFlag = false;
 
   constructor(provider?: SyncProvider) {
@@ -956,6 +957,24 @@ export class SheetsSyncService {
     deletedMeasurementIds: string[];
     remainingQueue: number;
   }> {
+    // Serializa chamadas concorrentes de flushQueue para evitar dois provider.push()
+    // simultâneos lendo/mutando índices de linhas da mesma planilha.
+    const nextRun = this.flushChain
+      .catch(() => undefined)
+      .then(() => this.executeFlushQueue(options));
+    this.flushChain = nextRun.catch(() => undefined);
+    return nextRun;
+  }
+
+  private async executeFlushQueue(options: { force?: boolean; nowMs?: number } = {}): Promise<{
+    pushedMeasurements: number;
+    pushedProfiles: number;
+    deletedMeasurements: number;
+    pushedMeasurementIds: string[];
+    pushedProfileIds: string[];
+    deletedMeasurementIds: string[];
+    remainingQueue: number;
+  }> {
     const config = this.getConfig();
     const provider = this.getProvider(config);
     const queue = this.getQueue();
@@ -1008,7 +1027,10 @@ export class SheetsSyncService {
     const pushedMeasurementIds: string[] = [];
     const pushedProfileIds: string[] = [];
     const deletedMeasurementIds: string[] = [];
-    const sentItemIds = new Set<string>();
+    const sentItemSnapshots = new Map<
+      string,
+      { action: SyncQueueItem['action']; enqueuedAt: string }
+    >();
 
     for (const item of readyItems) {
       if (item.entityType === 'measurement' && item.action === 'delete') {
@@ -1018,21 +1040,21 @@ export class SheetsSyncService {
           ...(item.timestamp ? { timestamp: item.timestamp } : {})
         });
         deletedMeasurementIds.push(item.payloadId);
-        sentItemIds.add(item.id);
+        sentItemSnapshots.set(item.id, { action: item.action, enqueuedAt: item.enqueuedAt });
       } else if (item.entityType === 'measurement') {
         const record = measurementMap.get(item.payloadId);
         if (record && record.isStabilized) {
           measurementsToPush.push(measurementToSheetRow(record));
           pushedMeasurementIds.push(record.id);
         }
-        sentItemIds.add(item.id);
+        sentItemSnapshots.set(item.id, { action: item.action, enqueuedAt: item.enqueuedAt });
       } else if (item.entityType === 'profile') {
         const user = userMap.get(item.payloadId);
         if (user) {
           profilesToPush.push(profileToSheetRow(user));
           pushedProfileIds.push(user.id);
         }
-        sentItemIds.add(item.id);
+        sentItemSnapshots.set(item.id, { action: item.action, enqueuedAt: item.enqueuedAt });
       }
     }
 
@@ -1045,7 +1067,13 @@ export class SheetsSyncService {
           : {})
       });
 
-      const remaining = this.getQueue().filter((item) => !sentItemIds.has(item.id));
+      const remaining = this.getQueue().filter((item) => {
+        const snap = sentItemSnapshots.get(item.id);
+        if (!snap) return true;
+        // Só remove se o item ainda for exatamente o mesmo snapshot enviado
+        // (protege delete enfileirado enquanto um upsert do mesmo id estava em voo).
+        return item.action !== snap.action || item.enqueuedAt !== snap.enqueuedAt;
+      });
       this.saveQueue(remaining);
       this.saveConfig({
         ...this.getConfig(),
@@ -1072,9 +1100,14 @@ export class SheetsSyncService {
   }
 
   private markItemsFailed(failedItems: SyncQueueItem[], errorMessage: string, nowMs: number): void {
-    const failedIds = new Set(failedItems.map((i) => i.id));
+    const failedSnapshots = new Map(
+      failedItems.map((i) => [i.id, { action: i.action, enqueuedAt: i.enqueuedAt }])
+    );
     const updatedQueue = this.getQueue().map((item) => {
-      if (!failedIds.has(item.id)) return item;
+      const snap = failedSnapshots.get(item.id);
+      if (!snap || item.action !== snap.action || item.enqueuedAt !== snap.enqueuedAt) {
+        return item;
+      }
       const attempts = item.attempts + 1;
       return {
         ...item,
