@@ -18,12 +18,12 @@ export type WeightRulerCategoryId = 'low' | 'healthy' | 'high' | 'obese';
 export type MetricBadgeTone = 'sky' | 'emerald' | 'teal' | 'amber' | 'orange' | 'rose';
 
 export const METRIC_BADGE_CLASSES: Record<MetricBadgeTone, string> = {
-  sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  teal: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
-  amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  orange: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
-  rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+  sky: 'bg-brand-tint text-brand dark:text-text-primary border-brand/30',
+  emerald: 'bg-success/15 text-success border-success/30',
+  teal: 'bg-success/15 text-success border-success/30',
+  amber: 'bg-warning-tint text-warning border-warning/30',
+  orange: 'bg-warning-tint text-warning border-warning/30',
+  rose: 'bg-danger-tint text-danger border-danger/30'
 };
 
 export interface WeightRulerThresholds {

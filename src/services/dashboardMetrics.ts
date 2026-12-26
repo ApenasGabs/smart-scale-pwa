@@ -80,16 +80,16 @@ export const getMetricMeta = (
         label: 'Gordura Corporal',
         unit: '%',
         decimals: 1,
-        strokeClass: 'text-amber-400',
-        fillHex: '#fbbf24'
+        strokeClass: 'text-warning',
+        fillHex: 'var(--color-warning)'
       };
     case 'muscleMass':
       return {
         label: 'Massa Muscular',
         unit: weightUnit,
         decimals: 1,
-        strokeClass: 'text-emerald-400',
-        fillHex: '#34d399'
+        strokeClass: 'text-success',
+        fillHex: 'var(--color-success)'
       };
     case 'weight':
     default:
@@ -98,7 +98,7 @@ export const getMetricMeta = (
         unit: weightUnit,
         decimals: 1,
         strokeClass: 'text-brand',
-        fillHex: '#2dd4bf'
+        fillHex: 'var(--color-brand)'
       };
   }
 };

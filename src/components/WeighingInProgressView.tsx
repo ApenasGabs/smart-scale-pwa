@@ -1,7 +1,8 @@
 import React from 'react';
 import { BluetoothReading, BluetoothStatus, WeightUnit } from '../types';
 import { formatWeightValue } from '../services/units';
-import { AlertCircle, Check, ChevronLeft, Scale } from 'lucide-react';
+import { AlertCircle, Check, Scale } from 'lucide-react';
+import { BackButton } from './BackButton';
 
 export interface WeighingInProgressViewProps {
   status: BluetoothStatus;
@@ -63,15 +64,11 @@ export const WeighingInProgressView: React.FC<WeighingInProgressViewProps> = ({
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
-          <button
-            type="button"
+          <BackButton
             onClick={onCancel}
-            aria-label="Voltar para Início"
-            data-testid="weighing-back-button"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-          </button>
+            ariaLabel="Voltar para Início"
+            testId="weighing-back-button"
+          />
           <h1 className="text-2xl font-bold text-text-primary tracking-tight">
             Pesar agora
           </h1>
@@ -83,7 +80,7 @@ export const WeighingInProgressView: React.FC<WeighingInProgressViewProps> = ({
             aria-hidden="true"
             className="w-[200px] h-[200px] rounded-full bg-brand-tint flex items-center justify-center animate-pulse-slow motion-reduce:animate-none"
           >
-            <div className="w-[140px] h-[140px] rounded-full bg-surface border-[3px] border-brand flex items-center justify-center text-brand">
+            <div className="w-[140px] h-[140px] rounded-full bg-surface border-[3px] border-brand flex items-center justify-center text-brand dark:text-text-primary">
               <Scale className="w-9 h-9" strokeWidth={2} />
             </div>
           </div>
@@ -114,7 +111,7 @@ export const WeighingInProgressView: React.FC<WeighingInProgressViewProps> = ({
                   aria-hidden="true"
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                     isDone
-                      ? 'bg-success text-white'
+                      ? 'bg-success text-on-brand'
                       : isActive
                         ? 'bg-brand text-on-brand'
                         : 'bg-surface border border-border text-text-muted'
@@ -161,7 +158,7 @@ export const WeighingInProgressView: React.FC<WeighingInProgressViewProps> = ({
                 <button
                   type="button"
                   onClick={onManualFallback}
-                  className="min-h-[44px] inline-flex items-center text-sm font-semibold text-brand hover:underline"
+                  className="min-h-[44px] inline-flex items-center text-sm font-semibold text-brand dark:text-text-primary hover:underline"
                 >
                   Registrar peso manualmente
                 </button>
@@ -177,7 +174,7 @@ export const WeighingInProgressView: React.FC<WeighingInProgressViewProps> = ({
           type="button"
           onClick={onCancel}
           data-testid="weighing-cancel-button"
-          className="w-full min-h-[52px] rounded-xl border border-brand bg-transparent text-brand text-base font-semibold hover:bg-brand-tint/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="w-full min-h-[52px] rounded-xl border border-brand bg-transparent text-brand dark:text-text-primary text-base font-semibold hover:bg-brand-tint/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           Cancelar
         </button>

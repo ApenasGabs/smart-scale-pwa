@@ -5,7 +5,7 @@ import {
   classifyWeightByRuler,
   computeWeightRulerThresholds,
   getWeightRulerPositionPct,
-  MetricBadgeTone
+  METRIC_BADGE_CLASSES
 } from '../services/measurementAnalysis';
 
 interface WeightRulerProps {
@@ -14,15 +14,6 @@ interface WeightRulerProps {
   weightUnit?: WeightUnit;
   heightUnit?: HeightUnit;
 }
-
-const BADGE_CLASSES: Record<MetricBadgeTone, string> = {
-  sky: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-600/30 dark:border-sky-500/30',
-  emerald: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/30',
-  teal: 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-600/30 dark:border-teal-500/30',
-  amber: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-600/30 dark:border-amber-500/30',
-  orange: 'bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-600/30 dark:border-orange-500/30',
-  rose: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-600/30 dark:border-rose-500/30'
-};
 
 export const WeightRuler: React.FC<WeightRulerProps> = ({
   weightKg,
@@ -37,12 +28,12 @@ export const WeightRuler: React.FC<WeightRulerProps> = ({
 
   const pinBorderColor =
     classification.tone === 'sky'
-      ? 'border-sky-600/50 dark:border-sky-400 bg-sky-700 dark:bg-sky-500 text-white dark:text-on-brand'
+      ? 'border-brand bg-brand text-on-brand'
       : classification.tone === 'emerald'
-        ? 'border-emerald-600/50 dark:border-emerald-400 bg-emerald-700 dark:bg-emerald-500 text-white dark:text-on-brand'
+        ? 'border-success bg-success text-on-brand'
         : classification.tone === 'amber'
-          ? 'border-amber-600/50 dark:border-amber-400 bg-amber-700 dark:bg-amber-500 text-white dark:text-on-brand'
-          : 'border-rose-600/50 dark:border-rose-400 bg-rose-700 dark:bg-rose-600 text-white';
+          ? 'border-warning bg-warning text-on-brand'
+          : 'border-danger bg-danger text-on-brand';
 
   return (
     <section
@@ -60,7 +51,7 @@ export const WeightRuler: React.FC<WeightRulerProps> = ({
         </div>
 
         <span
-          className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${BADGE_CLASSES[classification.tone]}`}
+          className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${METRIC_BADGE_CLASSES[classification.tone]}`}
         >
           {classification.label}
         </span>
@@ -116,16 +107,16 @@ export const WeightRuler: React.FC<WeightRulerProps> = ({
 
         {/* Category labels */}
         <div className="grid grid-cols-4 text-center text-[11px] font-semibold mt-1">
-          <span className={classification.id === 'low' ? 'text-sky-700 dark:text-sky-300 font-bold' : 'text-text-muted'}>
+          <span className={classification.id === 'low' ? 'text-brand dark:text-text-primary font-bold' : 'text-text-muted'}>
             Baixo
           </span>
-          <span className={classification.id === 'healthy' ? 'text-emerald-700 dark:text-emerald-300 font-bold' : 'text-text-muted'}>
+          <span className={classification.id === 'healthy' ? 'text-success font-bold' : 'text-text-muted'}>
             Saudável
           </span>
-          <span className={classification.id === 'high' ? 'text-amber-800 dark:text-amber-300 font-bold' : 'text-text-muted'}>
+          <span className={classification.id === 'high' ? 'text-warning font-bold' : 'text-text-muted'}>
             Alto
           </span>
-          <span className={classification.id === 'obese' ? 'text-rose-700 dark:text-rose-300 font-bold' : 'text-text-muted'}>
+          <span className={classification.id === 'obese' ? 'text-danger font-bold' : 'text-text-muted'}>
             Obeso
           </span>
         </div>

@@ -113,6 +113,7 @@ describe('Pesagem (andamento, resultado, manual) e Pets (APE-2245)', () => {
     );
 
     expect(html).toContain('Pesar agora');
+    expect(html).toContain('data-testid="weighing-back-button"');
     expect(html).toContain('Suba na balança');
     expect(html).toContain('Balança encontrada');
     expect(html).toContain('Lendo o peso');
@@ -120,6 +121,7 @@ describe('Pesagem (andamento, resultado, manual) e Pets (APE-2245)', () => {
     expect(html).toContain('Peso provisório');
     expect(html).toContain('67,1');
     expect(html).toContain('Cancelar');
+    expect(html).toContain('text-on-brand');
   });
 
   it('renderiza WeighingResultView com peso, variação, 3 métricas, insight e ações', () => {
@@ -136,6 +138,8 @@ describe('Pesagem (andamento, resultado, manual) e Pets (APE-2245)', () => {
     );
 
     expect(html).toContain('Pesagem concluída');
+    expect(html).toContain('data-testid="weighing-result-back"');
+    expect(html).toContain('bg-surface glass-surface border border-border');
     expect(html).toContain('67,1');
     expect(html).toContain('-0,4 kg');
     expect(html).toContain('IMC');
@@ -183,6 +187,8 @@ describe('Pesagem (andamento, resultado, manual) e Pets (APE-2245)', () => {
     );
 
     expect(petsHtml).toContain('Pets');
+    expect(petsHtml).toContain('data-testid="pets-back-button"');
+    expect(petsHtml).toContain('bg-surface glass-surface border border-border');
     expect(petsHtml).toContain('Pesagem de cães e gatos no colo');
     expect(petsHtml).toContain('Thor');
     expect(petsHtml).toContain('Cão · 24,6 kg');
@@ -223,6 +229,8 @@ describe('Pesagem (andamento, resultado, manual) e Pets (APE-2245)', () => {
     );
 
     expect(html).toContain('Pesar Thor');
+    expect(html).toContain('data-testid="pet-weigh-back"');
+    expect(html).toContain('bg-surface glass-surface border border-border');
     expect(html).toContain('1. Peso com o pet no colo');
     expect(html).toContain('2. Seu peso sozinha');
     expect(html).toContain('Peso do Thor');

@@ -36,6 +36,8 @@ describe('ImportExportView', () => {
     expect(html).toContain('Pesagens antigas da balança');
     expect(html).toContain('Escolher arquivo');
     expect(html).toContain('Importar mescla com o que já existe e ignora pesagens duplicadas.');
+    expect(html).toContain('data-testid="import-export-back-button"');
+    expect(html).toContain('bg-surface glass-surface border border-border');
     expect(html).toContain('aria-label="Voltar"');
     expect(html).not.toContain('bottom-nav');
   });

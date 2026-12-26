@@ -109,7 +109,7 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-2 rounded-xl bg-brand-tint border border-brand/30 text-brand shrink-0">
+            <div className="p-2 rounded-xl bg-brand-tint border border-brand/30 text-brand dark:text-text-primary shrink-0">
               <TrendingUp className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -165,7 +165,7 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                     period === opt.key
-                      ? 'bg-brand-tint border-brand/40 text-brand'
+                      ? 'bg-brand-tint border-brand/40 text-brand dark:text-text-primary'
                       : 'bg-bg-app border-border text-text-secondary hover:text-text-primary'
                   }`}
                 >
@@ -275,7 +275,7 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
             </div>
             <div className="p-3 rounded-2xl bg-bg-app border border-border">
               <p className="text-[11px] text-text-muted">Variação</p>
-              <p className="text-sm font-bold text-brand font-mono mt-0.5">
+              <p className="text-sm font-bold text-brand dark:text-text-primary font-mono mt-0.5">
                 {formatMetricDelta(summary.deltaValue)}
               </p>
             </div>

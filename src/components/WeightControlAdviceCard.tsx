@@ -18,9 +18,9 @@ interface WeightControlAdviceCardProps {
 }
 
 const ITEM_ICON: Record<WeightControlBarItem['id'], React.ReactNode> = {
-  weight: <Scale className="w-4 h-4 text-brand" />,
-  muscle: <Dumbbell className="w-4 h-4 text-teal-400" />,
-  fat: <Flame className="w-4 h-4 text-amber-400" />
+  weight: <Scale className="w-4 h-4 text-brand dark:text-text-primary" />,
+  muscle: <Dumbbell className="w-4 h-4 text-success" />,
+  fat: <Flame className="w-4 h-4 text-warning" />
 };
 
 const formatSignedUnit = (delta: number, unit: WeightUnit): string => {
@@ -50,9 +50,9 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
         </div>
 
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-brand-tint border border-brand/30">
-          <Target className="w-4 h-4 text-brand shrink-0" />
+          <Target className="w-4 h-4 text-brand dark:text-text-primary shrink-0" />
           <div>
-            <span className="text-[10px] uppercase tracking-wider text-brand block leading-none">
+            <span className="text-[10px] uppercase tracking-wider text-brand dark:text-text-primary block leading-none">
               Peso Ideal
             </span>
             <strong className="text-sm font-extrabold font-mono text-text-primary">
@@ -71,7 +71,7 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
           </span>
           {targetWeightKg !== undefined && (
             <span>
-              Sua meta: <strong className="text-brand">{formatWeight(targetWeightKg, weightUnit)}</strong>
+              Sua meta: <strong className="text-brand dark:text-text-primary">{formatWeight(targetWeightKg, weightUnit)}</strong>
             </span>
           )}
         </div>
@@ -88,13 +88,13 @@ export const WeightControlAdviceCard: React.FC<WeightControlAdviceCardProps> = (
 
           const baseBarColor =
             item.id === 'muscle'
-              ? 'bg-teal-500'
+              ? 'bg-success'
               : item.id === 'fat'
-                ? 'bg-amber-500'
+                ? 'bg-warning'
                 : 'bg-brand';
 
           const deltaBarColor =
-            item.deltaKg > 0 ? 'bg-sky-400/45 border-sky-400' : 'bg-rose-500/40 border-rose-400';
+            item.deltaKg > 0 ? 'bg-brand-tint border-brand' : 'bg-danger-tint border-danger';
 
           return (
             <div

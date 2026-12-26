@@ -18,7 +18,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
   ChevronUp,
   Cloud,
   Copy,
@@ -33,6 +32,7 @@ import {
   RefreshCw,
   ShieldCheck
 } from 'lucide-react';
+import { BackButton } from './BackButton';
 
 interface SheetsSyncModalProps {
   isOpen: boolean;
@@ -510,15 +510,11 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
         {/* Cabeçalho com botão voltar */}
         <header className="space-y-2">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <BackButton
               onClick={onClose}
-              aria-label="Voltar"
-              data-testid="sheets-back-button"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand shrink-0"
-            >
-              <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-            </button>
+              ariaLabel="Voltar"
+              testId="sheets-back-button"
+            />
             <h1 id="sheets-sync-title" className="text-2xl font-bold text-text-primary tracking-tight">
               Google Sheets
             </h1>
@@ -529,9 +525,9 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
         </header>
 
         {/* Card de conexão */}
-        <section className="p-4 rounded-xl bg-surface border border-border space-y-3">
+        <section className="p-4 rounded-xl bg-surface glass-surface border border-border space-y-3">
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-lg bg-brand-tint text-brand flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
               <Cloud className="w-5 h-5" strokeWidth={2} />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
@@ -555,7 +551,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                 {formatLastSync(status.lastSyncAt)}
               </p>
             ) : status.kind === 'error' ? (
-              <p className="text-sm font-medium text-warning break-words">
+              <p className="text-sm font-medium text-danger break-words">
                 {status.lastError || 'Erro de conexão com o Google Sheets.'}
               </p>
             ) : (
@@ -569,7 +565,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                 href={activeSpreadsheetUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-bold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg"
+                className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-bold text-brand dark:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg"
               >
                 Abrir planilha
                 <ExternalLink className="w-4 h-4" />
@@ -609,7 +605,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
               feedback.kind === 'success'
                 ? 'bg-surface border-success text-success'
                 : feedback.kind === 'error'
-                  ? 'bg-warning-tint border-warning text-warning'
+                  ? 'bg-danger-tint border-danger text-danger'
                   : 'bg-surface border-border text-text-secondary'
             }`}
           >
@@ -765,7 +761,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
               {provider === 'google_oauth' ? (
                 <div className="p-4 bg-surface border border-border rounded-xl space-y-3">
                   <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-brand">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-brand dark:text-text-primary">
                       Conexão Nativa em 1 Clique (Escopo drive.file)
                     </h3>
                     <p className="text-xs text-text-muted mt-1">
@@ -781,7 +777,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                     <ShieldCheck className="w-4 h-4 text-success shrink-0 mt-0.5" />
                     <span>
                       <strong>Privacidade estrita:</strong> utiliza exclusivamente o escopo{' '}
-                      <code className="text-brand">drive.file</code>. O SmartScale acessa apenas a
+                      <code className="text-brand dark:text-text-primary">drive.file</code>. O SmartScale acessa apenas a
                       planilha criada pelo próprio app, sem leitura de outros arquivos do seu Google Drive.
                     </span>
                   </div>
@@ -816,7 +812,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
               ) : provider === 'service_account' ? (
                 <div className="p-4 bg-surface border border-border rounded-xl space-y-4">
                   <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-brand">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-brand dark:text-text-primary">
                       1. Crie sua cópia e compartilhe como Editor
                     </h3>
                     <p className="text-xs text-text-muted mt-1">
@@ -832,7 +828,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                       href={resolvedTemplateHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-brand-tint text-brand border border-brand/30 hover:opacity-90 transition-opacity"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-brand-tint text-brand dark:text-text-primary border border-brand/30 hover:opacity-90 transition-opacity"
                     >
                       <ExternalLink className="w-4 h-4" />
                       Abrir Planilha Padrão
@@ -910,7 +906,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                 <div className="p-4 bg-surface border border-border rounded-xl space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-brand">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-brand dark:text-text-primary">
                         1. Copie e publique o Apps Script na sua planilha
                       </h3>
                       <p className="text-xs text-text-muted mt-1">
@@ -931,7 +927,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                       <button
                         type="button"
                         onClick={handleCopyScript}
-                        className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-brand-tint text-brand"
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-brand-tint text-brand dark:text-text-primary"
                       >
                         {copiedScript ? (
                           <>
@@ -1025,7 +1021,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                   {isTesting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <ShieldCheck className="w-4 h-4 text-brand" />
+                    <ShieldCheck className="w-4 h-4 text-brand dark:text-text-primary" />
                   )}
                   {isTesting ? 'Testando...' : 'Testar Conexão'}
                 </button>
@@ -1033,7 +1029,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveConfig}
-                  className="min-h-[44px] px-4 py-2 bg-surface border border-brand text-brand text-sm font-semibold rounded-xl"
+                  className="min-h-[44px] px-4 py-2 bg-surface border border-brand text-brand dark:text-text-primary text-sm font-semibold rounded-xl"
                 >
                   Salvar
                 </button>

@@ -210,7 +210,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
             {error && (
-              <p className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-400">
+              <p className="p-2.5 rounded-xl bg-danger-tint border border-danger/30 text-xs text-danger">
                 {error}
               </p>
             )}
@@ -521,7 +521,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                     target="_blank"
                     rel="noreferrer"
                     data-testid="pet-google-calendar-link"
-                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-brand-tint hover:opacity-90 border border-brand/40 text-xs font-semibold text-brand transition-opacity"
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-brand-tint hover:opacity-90 border border-brand/40 text-xs font-semibold text-brand dark:text-text-primary transition-opacity"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     Google Calendar
@@ -545,7 +545,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                       onDelete(pet.id);
                       onClose();
                     }}
-                    className="min-h-[44px] px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors"
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-danger hover:opacity-90 text-on-brand text-xs font-bold transition-opacity"
                   >
                     Confirmar exclusão
                   </button>
@@ -561,7 +561,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="min-h-[44px] inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                  className="min-h-[44px] inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-danger hover:bg-danger-tint transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Excluir

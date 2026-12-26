@@ -205,7 +205,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                 <button
                   type="button"
                   onClick={handleStartCreateNew}
-                  className="inline-flex items-center gap-1 min-h-[44px] min-w-[44px] px-2.5 text-xs text-brand hover:opacity-80 font-semibold rounded-xl hover:bg-bg-app transition-colors"
+                  className="inline-flex items-center gap-1 min-h-[44px] min-w-[44px] px-2.5 text-xs text-brand dark:text-text-primary hover:opacity-80 font-semibold rounded-xl hover:bg-bg-app transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" /> Novo Familiar
                 </button>
@@ -218,7 +218,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                     onClick={() => handleSwitchUser(u)}
                     className={`cursor-pointer px-3 py-2 rounded-2xl border text-xs font-medium flex items-center gap-2 shrink-0 transition-all ${
                       u.id === user.id && !isCreatingNew
-                        ? 'bg-brand-tint border-brand text-brand shadow-sm'
+                        ? 'bg-brand-tint border-brand text-brand dark:text-text-primary shadow-sm'
                         : 'bg-bg-app border-border text-text-secondary hover:border-text-muted'
                     }`}
                   >
@@ -230,7 +230,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                         onClick={(e) => handleDeleteUser(u.id, e)}
                         title="Excluir perfil"
                         aria-label={`Excluir perfil ${u.name}`}
-                        className="min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center text-text-muted hover:text-rose-500 rounded-xl"
+                        className="min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center text-text-muted hover:text-danger rounded-xl"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -288,7 +288,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                         onClick={() => setAvatarEmoji(em)}
                         className={`min-w-[44px] min-h-[44px] px-2.5 py-2 flex items-center justify-center rounded-lg text-xs border transition-colors ${
                           avatarEmoji === em
-                            ? 'bg-brand-tint border-brand text-brand font-bold'
+                            ? 'bg-brand-tint border-brand text-brand dark:text-text-primary font-bold'
                             : 'bg-surface border-border text-text-secondary hover:border-text-muted'
                         }`}
                       >

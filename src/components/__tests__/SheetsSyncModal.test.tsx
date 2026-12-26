@@ -115,6 +115,8 @@ describe('SheetsSyncModal', () => {
     );
 
     expect(html).toContain('Google Sheets');
+    expect(html).toContain('data-testid="sheets-back-button"');
+    expect(html).toContain('bg-surface glass-surface border border-border');
     expect(html).toContain('Cópia automática das pesagens');
     expect(html).toContain('Conectado');
     expect(html).toContain('SmartScale — Marina');

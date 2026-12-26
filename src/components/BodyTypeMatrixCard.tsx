@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BodyTypeAssessment, BodyTypeId } from '../types';
 import { BodyTypeMatrixCell } from '../services/measurementAnalysis';
-import { CheckCircle2, Info, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Info, RotateCcw, X } from 'lucide-react';
 
 interface BodyTypeMatrixCardProps {
   detected: BodyTypeAssessment;
@@ -88,13 +88,14 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
         <div>
           <h3 className="text-sm font-extrabold text-text-primary">Matriz de Tipo de Corpo</h3>
           <p className="text-[11px] text-text-muted">
-            Cruzamento IMC (<strong className="text-text-primary">{bmiValue.toFixed(1)}</strong>) × %
+            Cruzamento IMC (<strong className="text-text-primary">{bmiValue.toFixed(1)}</strong>){' '}
+            <X className="w-2.5 h-2.5 inline align-middle mx-0.5" aria-hidden="true" /> %
             Gordura (<strong className="text-text-primary">{fatPercentage.toFixed(1)}%</strong>) •
             Toque em um biotipo para explorar
           </p>
         </div>
 
-        <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-brand-tint text-brand border border-brand/30">
+        <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-brand-tint text-brand dark:text-text-primary border border-brand/30">
           {detected.label}
         </span>
       </div>
@@ -175,7 +176,7 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Info className="w-4 h-4 text-brand shrink-0" />
+            <Info className="w-4 h-4 text-brand dark:text-text-primary shrink-0" />
             <span className="text-sm font-extrabold text-text-primary">{activeCell.assessment.label}</span>
           </div>
 
@@ -184,7 +185,7 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
               className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${
                 isInspectingOther
                   ? 'bg-surface text-text-secondary border-border'
-                  : 'bg-brand-tint text-brand border-brand/30'
+                  : 'bg-brand-tint text-brand dark:text-text-primary border-brand/30'
               }`}
             >
               {isInspectingOther ? 'Biotipo consultado' : 'Seu biotipo atual'}
@@ -194,7 +195,7 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedId(detected.id)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:opacity-80"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand dark:text-text-primary hover:opacity-80"
               >
                 <RotateCcw className="w-3 h-3" /> Voltar ao meu
               </button>
@@ -208,12 +209,12 @@ export const BodyTypeMatrixCard: React.FC<BodyTypeMatrixCardProps> = ({
 
         <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-text-muted">
           <span>
-            Seu IMC: <strong className="text-slate-200 font-mono">{bmiValue.toFixed(1)}</strong>{' '}
+            Seu IMC: <strong className="text-text-primary font-mono">{bmiValue.toFixed(1)}</strong>{' '}
             (normal: 18.5–24.9)
           </span>
           <span>
             Sua Gordura:{' '}
-            <strong className="text-slate-200 font-mono">{fatPercentage.toFixed(1)}%</strong>{' '}
+            <strong className="text-text-primary font-mono">{fatPercentage.toFixed(1)}%</strong>{' '}
             (saudável: {minHealthyFat}%–{maxHealthyFat}%)
           </span>
         </div>

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { MeasurementRecord, UserProfile, WeightUnit } from '../types';
 import { calculateAge, calculateMetrics } from '../services/bioimpedance';
 import { convertWeightFromKg, convertWeightToKg, formatWeight } from '../services/units';
-import { ChevronLeft } from 'lucide-react';
+import { BackButton } from './BackButton';
 
 interface ManualWeightModalProps {
   isOpen: boolean;
@@ -126,15 +126,11 @@ export const ManualWeightModal: React.FC<ManualWeightModalProps> = ({
           {/* Header */}
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <button
-                type="button"
+              <BackButton
                 onClick={onClose}
-                aria-label="Fechar registro manual"
-                data-testid="manual-weight-back"
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              >
-                <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-              </button>
+                ariaLabel="Fechar registro manual"
+                testId="manual-weight-back"
+              />
               <h1 className="text-2xl font-bold text-text-primary tracking-tight">
                 Registro manual
               </h1>
