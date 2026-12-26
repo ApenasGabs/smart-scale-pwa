@@ -14,6 +14,7 @@ const AppShell: React.FC = () => {
     activePetForWeigh,
     isFocusedFlow,
     isImportExportOpen,
+    isBioimpedanceGuideOpen,
     isSyncModalOpen
   } = useAppController();
 
@@ -23,6 +24,7 @@ const AppShell: React.FC = () => {
     weighingStage: weighingFlow.stage,
     hasActivePetWeigh: Boolean(activePetForWeigh),
     isImportExportOpen,
+    isBioimpedanceGuideOpen,
     isSyncModalOpen
   });
 

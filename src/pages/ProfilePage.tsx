@@ -26,6 +26,7 @@ export const ProfilePage: React.FC = () => {
     setEditingPet,
     setIsPetProfileModalOpen,
     setIsImportExportOpen,
+    setIsBioimpedanceGuideOpen,
     setIsSyncModalOpen,
     clearDiagnosticPackets,
     handleSelectUser,
@@ -85,6 +86,7 @@ export const ProfilePage: React.FC = () => {
       }}
       onWeighPet={(petId) => handleOpenWeighPet(petId)}
       onOpenImportExport={() => setIsImportExportOpen(true)}
+      onOpenBioimpedanceGuide={() => setIsBioimpedanceGuideOpen(true)}
       onOpenSheetsSync={() => setIsSyncModalOpen(true)}
     />
   );

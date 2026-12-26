@@ -1,7 +1,9 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Activity, ChevronRight, ShieldCheck } from 'lucide-react';
+import { useAppController } from '../context/AppControllerContext';
 
 export const AboutPage: React.FC = () => {
+  const { setIsBioimpedanceGuideOpen } = useAppController();
   return (
     <div className="p-6 bg-surface glass-surface border border-border rounded-2xl space-y-5 animate-fade-in text-sm text-text-secondary">
       <div className="flex items-center gap-3">
@@ -28,6 +30,21 @@ export const AboutPage: React.FC = () => {
           </ul>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setIsBioimpedanceGuideOpen(true)}
+        data-testid="about-open-bioimpedance-guide"
+        className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-bg-app border border-border flex items-center justify-between gap-3 text-left hover:border-brand transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      >
+        <span className="flex items-center gap-2.5 min-w-0">
+          <Activity className="w-4 h-4 text-brand dark:text-text-primary shrink-0" aria-hidden="true" />
+          <span className="text-xs font-bold text-text-primary">
+            Como funciona a bioimpedância (fórmulas e calculadora)
+          </span>
+        </span>
+        <ChevronRight className="w-4 h-4 text-text-muted shrink-0" aria-hidden="true" />
+      </button>
 
       <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-text-muted">
         <span>Licença GNU GPLv3</span>

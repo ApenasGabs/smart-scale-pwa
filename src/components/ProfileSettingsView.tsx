@@ -28,6 +28,7 @@ import { PetsView } from './PetsView';
 import { resolveEffectiveTheme } from '../services/theme';
 import { getDefaultGlassOpacity, resolveGlassOpacity } from '../styles/tokens';
 import {
+  Activity,
   Bell,
   Check,
   ChevronRight,
@@ -94,6 +95,7 @@ interface ProfileSettingsViewProps {
   onClearDiagnostics?: () => void;
   onOpenPets?: () => void;
   onOpenImportExport?: () => void;
+  onOpenBioimpedanceGuide?: () => void;
   onOpenSheetsSync?: () => void;
   initialSubView?: ProfileSubView;
 }
@@ -174,6 +176,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   petMeasurements = [],
   privacyMode = false,
   onOpenImportExport,
+  onOpenBioimpedanceGuide,
   onOpenSheetsSync,
   initialSubView = 'main'
 }) => {
@@ -862,6 +865,16 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
       Icon: Check,
       onClick: () => setSubView('appearance'),
       testId: 'profile-row-appearance'
+    },
+    {
+      id: 'bioimpedance-guide',
+      title: 'Como funciona a bioimpedância',
+      subtitle: 'Fórmulas e calculadora',
+      Icon: Activity,
+      onClick: () => {
+        if (onOpenBioimpedanceGuide) onOpenBioimpedanceGuide();
+      },
+      testId: 'profile-row-bioimpedance-guide'
     },
     {
       id: 'about',
