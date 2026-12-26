@@ -532,7 +532,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
 
             {/* Editable Notes */}
             <div className="p-3 rounded-2xl bg-bg-app/70 border border-border space-y-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-primary">
                   <StickyNote className="w-3.5 h-3.5 text-brand" />
                   Notas da medição
@@ -548,7 +548,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsEditingNotes(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface hover:bg-bg-app text-[11px] font-semibold text-text-primary border border-border transition-colors"
+                      className="inline-flex items-center gap-1 min-h-[44px] px-3 py-2 rounded-lg bg-surface hover:bg-bg-app text-[11px] font-semibold text-text-primary border border-border transition-colors"
                     >
                       <Edit3 className="w-3 h-3 text-brand" />
                       {record.notes ? 'Editar' : 'Adicionar nota'}
@@ -628,7 +628,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     type="button"
                     disabled={isPhotoLoading}
                     onClick={() => photoInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-tint hover:opacity-90 disabled:opacity-50 text-brand dark:text-text-primary text-[11px] font-semibold border border-brand/30 transition-colors"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg bg-brand-tint hover:opacity-90 disabled:opacity-50 text-brand dark:text-text-primary text-[11px] font-semibold border border-brand/30 transition-colors"
                   >
                     {isPhotoLoading ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -644,7 +644,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                       disabled={isPhotoLoading}
                       onClick={handleRemovePhoto}
                       aria-label="Remover foto local"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-danger-tint hover:opacity-90 disabled:opacity-50 text-danger text-[11px] font-semibold border border-danger/30 transition-opacity"
+                      className="inline-flex items-center gap-1 min-h-[44px] px-3 py-2 rounded-lg bg-danger-tint hover:opacity-90 disabled:opacity-50 text-danger text-[11px] font-semibold border border-danger/30 transition-opacity"
                     >
                       <Trash2 className="w-3 h-3" /> Remover
                     </button>
@@ -809,7 +809,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                   </div>
 
                   {comparisons.best30Days.isCurrentBest ? (
-                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-success/15 text-success border border-success/30 shrink-0">
+                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-range-healthy text-success border border-success/30 shrink-0">
                       Recorde 30d
                     </span>
                   ) : (

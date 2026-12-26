@@ -112,7 +112,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
           onClick={() => setShowConfig((prev) => !prev)}
           data-testid="toggle-habits-config"
           aria-expanded={showConfig}
-          className="min-h-[44px] px-2 inline-flex items-center text-sm font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-xl"
+          className="min-h-[44px] px-2 inline-flex items-center text-sm font-semibold text-brand dark:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-xl"
         >
           Escolher hábitos
         </button>
@@ -134,7 +134,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
                 aria-pressed={active}
                 className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                   active
-                    ? 'bg-brand-tint border-brand text-brand'
+                    ? 'bg-brand-tint border-brand text-brand dark:text-text-primary'
                     : 'bg-bg-app border-border text-text-secondary'
                 }`}
               >
