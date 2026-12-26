@@ -4,6 +4,7 @@ import {
   BleDiagnosticPacket,
   BluetoothReading,
   BluetoothStatus,
+  ChartPeriod,
   HeightUnit,
   MeasurementRecord,
   PetProfile,
@@ -108,6 +109,13 @@ const HEIGHT_UNIT_OPTIONS: Array<{ id: HeightUnit; label: string; desc: string }
   { id: 'ft', label: 'ft', desc: 'Pés / Pol' }
 ];
 
+const CHART_PERIOD_OPTIONS: Array<{ id: ChartPeriod; label: string; desc: string }> = [
+  { id: '30d', label: '30 dias', desc: 'Último mês' },
+  { id: '90d', label: '3 meses', desc: 'Padrão' },
+  { id: '1y', label: '1 ano', desc: 'Últimos 12 meses' },
+  { id: 'all', label: 'Tudo', desc: 'Todo histórico' }
+];
+
 const THEME_OPTIONS: Array<{
   id: ThemeMode;
   label: string;
@@ -170,7 +178,15 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   initialSubView = 'main'
 }) => {
   const [subView, setSubView] = useState<ProfileSubView>(initialSubView);
-  const { weightUnit, heightUnit, themeMode, glassEnabled, glassOpacity, reminders } = settings;
+  const {
+    weightUnit,
+    heightUnit,
+    themeMode,
+    glassEnabled,
+    glassOpacity,
+    defaultChartPeriod = '90d',
+    reminders
+  } = settings;
   const webVersion = otaVersionInfo?.webVersion ?? getBuiltInWebVersion();
   const nativeVersion = otaVersionInfo?.nativeVersion ?? null;
   const isNative = otaVersionInfo?.isNative ?? false;
@@ -621,6 +637,40 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                   type="button"
                   onClick={() => onUpdateSettings({ heightUnit: opt.id })}
                   aria-pressed={selected}
+                  className={`min-h-[48px] px-3 py-2 rounded-xl border text-center transition-colors ${
+                    selected
+                      ? 'bg-brand-tint border-brand text-brand dark:text-text-primary'
+                      : 'bg-bg-app border-border text-text-secondary'
+                  }`}
+                >
+                  <div className="text-sm font-bold">{opt.label}</div>
+                  <div className="text-xs font-medium">{opt.desc}</div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section
+          className="p-4 rounded-xl bg-surface glass-surface border border-border space-y-3"
+          data-testid="default-chart-period-selector"
+        >
+          <div>
+            <h3 className="text-base font-bold text-text-primary">Período padrão dos gráficos</h3>
+            <p className="text-xs font-medium text-text-muted mt-0.5">
+              Usado por padrão na tela inicial, no histórico e ao abrir o gráfico completo
+            </p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {CHART_PERIOD_OPTIONS.map((opt) => {
+              const selected = defaultChartPeriod === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onUpdateSettings({ defaultChartPeriod: opt.id })}
+                  aria-pressed={selected}
+                  data-testid={`chart-period-option-${opt.id}`}
                   className={`min-h-[48px] px-3 py-2 rounded-xl border text-center transition-colors ${
                     selected
                       ? 'bg-brand-tint border-brand text-brand dark:text-text-primary'

@@ -33,7 +33,9 @@ const AppShell: React.FC = () => {
   return (
     <div
       className={`min-h-screen overflow-x-clip bg-bg-app text-text-primary flex flex-col justify-between ${
-        isFocusedFlow ? 'pb-4' : 'pb-24'
+        isFocusedFlow
+          ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]'
+          : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'
       } selection:bg-brand selection:text-on-brand transition-colors duration-200`}
     >
       <AppRoutes route={activeRoute} />

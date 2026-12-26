@@ -115,6 +115,7 @@
   }
 
   html {
+    background-color: var(--color-bg-app);
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
   }
@@ -130,6 +131,10 @@
   .glass-surface {
     background-color: var(--color-surface);
   }
+}
+
+html[data-glass='on'] {
+  background-color: var(--glass-aurora-base);
 }
 
 html[data-glass='on'] #root > .bg-bg-app {

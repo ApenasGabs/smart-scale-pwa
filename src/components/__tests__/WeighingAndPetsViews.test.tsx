@@ -91,6 +91,7 @@ const settings: AppSettings = {
   themeMode: 'light',
   glassEnabled: false,
   glassOpacity: null,
+  defaultChartPeriod: '90d',
   reminders: {
     weighInEnabled: false,
     weighInTime: '08:00',

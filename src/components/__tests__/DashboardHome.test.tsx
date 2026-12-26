@@ -82,7 +82,7 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(html).toContain('Ver as 22 métricas da medição');
     expect(html).toContain('text-brand dark:text-text-primary');
     expect(html).toContain('-0,8 kg');
-    expect(html).toContain('Últimos 30 dias');
+    expect(html).toContain('Últimos 3 meses');
     expect(html).toContain('glass-surface');
     expect(html).not.toContain('text-[11px]');
     expect(html).toContain('data-testid="bottom-bar"');
@@ -131,13 +131,26 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     const chartHtml = renderToStaticMarkup(
       <TrendChartModal isOpen={true} records={records} privacyMode={false} onClose={noop} />
     );
-    expect(chartHtml).toContain('Tendência — 30 dias');
+    expect(chartHtml).toContain('Tendência — 3 meses');
     expect(chartHtml).toContain('Gordura %');
     expect(chartHtml).toContain('Massa Muscular');
     expect(chartHtml).toContain('7d');
     expect(chartHtml).toContain('30d');
-    expect(chartHtml).toContain('90d');
+    expect(chartHtml).toContain('3 meses');
+    expect(chartHtml).toContain('1 ano');
     expect(chartHtml).toContain('Tudo');
+    expect(chartHtml).toContain('Data');
+
+    const chart1yHtml = renderToStaticMarkup(
+      <TrendChartModal
+        isOpen={true}
+        records={records}
+        privacyMode={false}
+        defaultPeriod="1y"
+        onClose={noop}
+      />
+    );
+    expect(chart1yHtml).toContain('Tendência — 1 ano');
     expect(chartHtml).toContain('bg-surface glass-surface');
     expect(chartHtml).toContain('bg-scrim/50 dark:bg-scrim/65');
     expect(chartHtml).not.toContain('backdrop-blur-sm');

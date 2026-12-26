@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { MeasurementRecord, WeightUnit } from '../types';
+import { ChartPeriod, MeasurementRecord, WeightUnit } from '../types';
 import { formatWeight } from '../services/units';
 import {
   buildSparklineGeometry,
@@ -9,13 +9,14 @@ import {
   TrendMetricKey,
   TrendPeriodKey
 } from '../services/dashboardMetrics';
-import { X, TrendingUp } from 'lucide-react';
+import { Calendar, X, TrendingUp } from 'lucide-react';
 
 interface TrendChartModalProps {
   isOpen: boolean;
   records: MeasurementRecord[];
   privacyMode: boolean;
   weightUnit?: WeightUnit;
+  defaultPeriod?: ChartPeriod;
   onClose: () => void;
 }
 
@@ -28,8 +29,10 @@ const METRIC_OPTIONS: Array<{ key: TrendMetricKey; label: string }> = [
 const PERIOD_OPTIONS: Array<{ key: TrendPeriodKey; label: string; titleLabel: string }> = [
   { key: '7d', label: '7d', titleLabel: '7 dias' },
   { key: '30d', label: '30d', titleLabel: '30 dias' },
-  { key: '90d', label: '90d', titleLabel: '90 dias' },
-  { key: 'all', label: 'Tudo', titleLabel: 'Tudo' }
+  { key: '90d', label: '3 meses', titleLabel: '3 meses' },
+  { key: '1y', label: '1 ano', titleLabel: '1 ano' },
+  { key: 'all', label: 'Tudo', titleLabel: 'Tudo' },
+  { key: 'custom', label: 'Data', titleLabel: 'Período personalizado' }
 ];
 
 export const TrendChartModal: React.FC<TrendChartModalProps> = ({
@@ -37,16 +40,30 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
   records,
   privacyMode,
   weightUnit = 'kg',
+  defaultPeriod = '90d',
   onClose
 }) => {
   const [metric, setMetric] = useState<TrendMetricKey>('weight');
-  const [period, setPeriod] = useState<TrendPeriodKey>('30d');
+  const [period, setPeriod] = useState<TrendPeriodKey>(defaultPeriod);
+  const [customStartDate, setCustomStartDate] = useState<string>('');
+  const [customEndDate, setCustomEndDate] = useState<string>('');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setPeriod(defaultPeriod);
+      setSelectedIndex(null);
+    }
+  }, [isOpen, defaultPeriod]);
 
   const meta = getMetricMeta(metric, weightUnit);
   const points = useMemo(
-    () => buildTrendSeries(records, metric, period, new Date(), weightUnit),
-    [records, metric, period, weightUnit]
+    () =>
+      buildTrendSeries(records, metric, period, new Date(), weightUnit, {
+        startDate: customStartDate || undefined,
+        endDate: customEndDate || undefined
+      }),
+    [records, metric, period, weightUnit, customStartDate, customEndDate]
   );
   const summary = useMemo(() => computeTrendSummary(points), [points]);
   const chart = useMemo(
@@ -94,7 +111,7 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
   };
 
   const activePeriodTitle =
-    PERIOD_OPTIONS.find((opt) => opt.key === period)?.titleLabel ?? '30 dias';
+    PERIOD_OPTIONS.find((opt) => opt.key === period)?.titleLabel ?? '3 meses';
 
   return (
     <div
@@ -159,7 +176,7 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
 
           {/* Period Selector */}
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               {PERIOD_OPTIONS.map((opt) => (
                 <button
                   key={opt.key}
@@ -168,12 +185,13 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
                     setPeriod(opt.key);
                     setSelectedIndex(null);
                   }}
-                  className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center justify-center transition-colors ${
+                  className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-1 transition-colors ${
                     period === opt.key
                       ? 'bg-brand-tint border-brand/40 text-brand dark:text-text-primary'
                       : 'bg-bg-app border-border text-text-secondary hover:text-text-primary'
                   }`}
                 >
+                  {opt.key === 'custom' && <Calendar className="w-3.5 h-3.5" aria-hidden="true" />}
                   {opt.label}
                 </button>
               ))}
@@ -188,6 +206,40 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
               </div>
             )}
           </div>
+
+          {period === 'custom' && (
+            <div
+              data-testid="trend-custom-date-range"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 bg-bg-app border border-border rounded-2xl"
+            >
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-text-muted">Data inicial</span>
+                <input
+                  type="date"
+                  value={customStartDate}
+                  onChange={(e) => {
+                    setCustomStartDate(e.target.value);
+                    setSelectedIndex(null);
+                  }}
+                  aria-label="Data inicial do gráfico"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-surface border border-border text-sm text-text-primary"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-text-muted">Data final</span>
+                <input
+                  type="date"
+                  value={customEndDate}
+                  onChange={(e) => {
+                    setCustomEndDate(e.target.value);
+                    setSelectedIndex(null);
+                  }}
+                  aria-label="Data final do gráfico"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-surface border border-border text-sm text-text-primary"
+                />
+              </label>
+            </div>
+          )}
 
           {/* Interactive SVG Chart */}
           {points.length > 0 ? (

@@ -80,6 +80,7 @@ export const AppModals: React.FC = () => {
         records={records}
         privacyMode={privacyMode}
         weightUnit={settings.weightUnit}
+        defaultPeriod={settings.defaultChartPeriod}
         onClose={() => setIsTrendChartOpen(false)}
       />
 

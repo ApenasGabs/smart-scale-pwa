@@ -21,7 +21,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({
   return (
     <div
       data-testid="bottom-bar"
-      className="fixed bottom-16 inset-x-0 z-30 bg-bg-app glass-surface border-t border-border py-2.5 px-4 transition-colors"
+      className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] inset-x-0 z-30 bg-bg-app glass-surface border-t border-border py-2.5 px-4 transition-colors"
     >
       <div className="max-w-3xl mx-auto flex items-center gap-2">
         <button
