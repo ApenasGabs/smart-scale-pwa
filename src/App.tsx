@@ -360,8 +360,16 @@ export const App: React.FC = () => {
   };
 
   const handleDeleteRecord = (id: string) => {
+    const recordToDelete =
+      records.find((r) => r.id === id) ??
+      StorageService.getMeasurements().find((r) => r.id === id);
     StorageService.deleteMeasurement(id);
     void PhotoStorageService.deletePhoto(id).catch(() => {});
+    if (recordToDelete) {
+      void sheetsSyncService.enqueueAndSyncMeasurementDeletion(recordToDelete);
+    } else {
+      void sheetsSyncService.enqueueAndSyncMeasurementDeletion({ id, userId: user.id });
+    }
     if (selectedRecordId === id) {
       setSelectedRecordId(null);
     }

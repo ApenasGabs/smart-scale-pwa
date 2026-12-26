@@ -233,7 +233,110 @@ describe('OAuthSheetsProvider', () => {
       ],
       profiles: [{ id: 'u-1', name: 'Gabriel' }]
     });
-    expect(pushed).toEqual({ pushedMeasurements: 2, pushedProfiles: 1 });
+    expect(pushed).toEqual({
+      pushedMeasurements: 2,
+      pushedProfiles: 1,
+      deletedMeasurements: 0
+    });
+  });
+
+  it('remove linhas na aba Medicoes via batchUpdate deleteDimension em ordem decrescente', async () => {
+    const captured: {
+      deleteBatchPayload: {
+        requests?: Array<{
+          deleteDimension?: {
+            range?: { sheetId: number; dimension: string; startIndex: number; endIndex: number };
+          };
+        }>;
+      } | null;
+    } = { deleteBatchPayload: null };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/v4/spreadsheets/sheet-abc-123456789012?fields=')) {
+        return new Response(
+          JSON.stringify({
+            properties: { title: SMARTSCALE_SPREADSHEET_TITLE },
+            sheets: [
+              { properties: { sheetId: 42, title: 'Medicoes' } },
+              { properties: { sheetId: 43, title: 'Perfil' } },
+              { properties: { sheetId: 44, title: 'Habitos' } }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/values:batchGet?ranges=Medicoes!1%3A1')) {
+        return new Response(
+          JSON.stringify({
+            valueRanges: [
+              { values: [[...MEDICOES_SHEET_HEADERS]] },
+              { values: [[...PERFIL_SHEET_HEADERS]] },
+              { values: [[...HABITOS_SHEET_HEADERS]] }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/values:batchGet?ranges=Medicoes!A%3AAB')) {
+        return new Response(
+          JSON.stringify({
+            valueRanges: [
+              {
+                values: [
+                  ['id', 'user_id', 'timestamp', 'weight_kg'],
+                  ['m-1', 'u-1', '2026-12-01T10:00:00.000Z', '77.5'],
+                  ['m-2', 'u-1', '2026-12-02T10:00:00.000Z', '77.2'],
+                  ['', 'u-1', '2026-12-03T10:00:00.000Z', '77.0']
+                ]
+              },
+              { values: [['id', 'name']] }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith('/v4/spreadsheets/sheet-abc-123456789012:batchUpdate')) {
+        captured.deleteBatchPayload = JSON.parse(String(init?.body ?? '{}'));
+        return new Response(JSON.stringify({ replies: [] }), { status: 200 });
+      }
+      return new Response('{}', { status: 404 });
+    });
+    globalThis.fetch = fetchMock as typeof globalThis.fetch;
+
+    const provider = new OAuthSheetsProvider();
+    const configured: SyncConfig = {
+      ...baseConfig,
+      spreadsheetId: 'sheet-abc-123456789012',
+      spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/sheet-abc-123456789012/edit'
+    };
+
+    const res = await provider.push(configured, {
+      measurements: [],
+      profiles: [],
+      deletedMeasurements: [
+        { id: 'm-1', user_id: 'u-1', timestamp: '2026-12-01T10:00:00.000Z' },
+        { id: 'm-fallback', user_id: 'u-1', timestamp: '2026-12-03T10:00:00.000Z' }
+      ]
+    });
+
+    expect(res).toEqual({
+      pushedMeasurements: 0,
+      pushedProfiles: 0,
+      deletedMeasurements: 2
+    });
+    expect(captured.deleteBatchPayload?.requests).toEqual([
+      {
+        deleteDimension: {
+          range: { sheetId: 42, dimension: 'ROWS', startIndex: 3, endIndex: 4 }
+        }
+      },
+      {
+        deleteDimension: {
+          range: { sheetId: 42, dimension: 'ROWS', startIndex: 1, endIndex: 2 }
+        }
+      }
+    ]);
   });
 
   it('envia foto de progresso para pasta dedicada "SmartScale - Fotos" via drive.file', async () => {

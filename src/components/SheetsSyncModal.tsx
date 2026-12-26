@@ -448,6 +448,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
         kind: 'success',
         message:
           `Sincronizado! ${res.pushedMeasurements} medição(ões) enviada(s), ` +
+          (res.deletedMeasurements > 0 ? `${res.deletedMeasurements} removida(s), ` : '') +
           `${res.pulledMeasurements} importada(s), ${res.skippedDuplicates} duplicada(s) ignorada(s).`
       });
     } catch (err: unknown) {

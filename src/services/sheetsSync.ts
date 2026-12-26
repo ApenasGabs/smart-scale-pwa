@@ -2,6 +2,7 @@ import {
   ActivityLevel,
   Gender,
   MeasurementRecord,
+  RemoteSheetMeasurementDeleteRef,
   RemoteSheetMeasurementRow,
   RemoteSheetProfileRow,
   SyncConfig,
@@ -213,6 +214,7 @@ interface AppsScriptResponseEnvelope {
   templateVersion?: string;
   pushedMeasurements?: number;
   pushedProfiles?: number;
+  deletedMeasurements?: number;
   measurements?: RemoteSheetMeasurementRow[];
   profiles?: RemoteSheetProfileRow[];
 }
@@ -295,8 +297,13 @@ export class AppsScriptSyncProvider implements SyncProvider {
   }
 
   async push(config: SyncConfig, payload: SyncPushPayload): Promise<SyncPushResult> {
-    if (payload.measurements.length === 0 && payload.profiles.length === 0) {
-      return { pushedMeasurements: 0, pushedProfiles: 0 };
+    const deletedMeasurements = payload.deletedMeasurements ?? [];
+    if (
+      payload.measurements.length === 0 &&
+      payload.profiles.length === 0 &&
+      deletedMeasurements.length === 0
+    ) {
+      return { pushedMeasurements: 0, pushedProfiles: 0, deletedMeasurements: 0 };
     }
 
     const res = await postToAppsScript(
@@ -304,7 +311,8 @@ export class AppsScriptSyncProvider implements SyncProvider {
       {
         action: 'push',
         measurements: payload.measurements,
-        profiles: payload.profiles
+        profiles: payload.profiles,
+        ...(deletedMeasurements.length > 0 ? { deletedMeasurements } : {})
       },
       this.timeoutMs
     );
@@ -315,7 +323,11 @@ export class AppsScriptSyncProvider implements SyncProvider {
           ? res.pushedMeasurements
           : payload.measurements.length,
       pushedProfiles:
-        typeof res.pushedProfiles === 'number' ? res.pushedProfiles : payload.profiles.length
+        typeof res.pushedProfiles === 'number' ? res.pushedProfiles : payload.profiles.length,
+      deletedMeasurements:
+        typeof res.deletedMeasurements === 'number'
+          ? res.deletedMeasurements
+          : deletedMeasurements.length
     };
   }
 
@@ -445,8 +457,13 @@ export class ServiceAccountSyncProvider implements SyncProvider {
   }
 
   async push(config: SyncConfig, payload: SyncPushPayload): Promise<SyncPushResult> {
-    if (payload.measurements.length === 0 && payload.profiles.length === 0) {
-      return { pushedMeasurements: 0, pushedProfiles: 0 };
+    const deletedMeasurements = payload.deletedMeasurements ?? [];
+    if (
+      payload.measurements.length === 0 &&
+      payload.profiles.length === 0 &&
+      deletedMeasurements.length === 0
+    ) {
+      return { pushedMeasurements: 0, pushedProfiles: 0, deletedMeasurements: 0 };
     }
 
     const res = await postToSheetsWorker(
@@ -454,7 +471,8 @@ export class ServiceAccountSyncProvider implements SyncProvider {
       {
         action: 'push',
         measurements: payload.measurements,
-        profiles: payload.profiles
+        profiles: payload.profiles,
+        ...(deletedMeasurements.length > 0 ? { deletedMeasurements } : {})
       },
       this.timeoutMs
     );
@@ -465,7 +483,11 @@ export class ServiceAccountSyncProvider implements SyncProvider {
           ? res.pushedMeasurements
           : payload.measurements.length,
       pushedProfiles:
-        typeof res.pushedProfiles === 'number' ? res.pushedProfiles : payload.profiles.length
+        typeof res.pushedProfiles === 'number' ? res.pushedProfiles : payload.profiles.length,
+      deletedMeasurements:
+        typeof res.deletedMeasurements === 'number'
+          ? res.deletedMeasurements
+          : deletedMeasurements.length
     };
   }
 
@@ -607,6 +629,7 @@ export class SheetsSyncService {
   private readonly oauthProvider = new OAuthSheetsProvider();
   private statusListeners = new Set<StatusListener>();
   private inFlightSync: Promise<SyncRunResult> | null = null;
+  private flushChain: Promise<unknown> = Promise.resolve();
   private isSyncingFlag = false;
 
   constructor(provider?: SyncProvider) {
@@ -850,6 +873,44 @@ export class SheetsSyncService {
     return this.upsertQueueItem('profile', profile.id);
   }
 
+  /**
+   * Enfileira exclusão de medição para sincronizar com o Google Sheets (offline-first).
+   * Substitui qualquer item de upsert pendente do mesmo registro na fila local.
+   */
+  enqueueMeasurementDeletion(
+    record: Pick<MeasurementRecord, 'id'> & Partial<Pick<MeasurementRecord, 'userId' | 'timestamp'>>
+  ): boolean {
+    const id = record.id?.trim();
+    if (!id) return false;
+
+    const nowIso = new Date().toISOString();
+    const queue = this.getQueue();
+    const existingIdx = queue.findIndex(
+      (item) => item.entityType === 'measurement' && item.payloadId === id
+    );
+
+    const deleteItem: SyncQueueItem = {
+      id: `q-measurement-${id}`,
+      entityType: 'measurement',
+      action: 'delete',
+      payloadId: id,
+      ...(record.userId ? { userId: record.userId } : {}),
+      ...(record.timestamp ? { timestamp: record.timestamp } : {}),
+      enqueuedAt: nowIso,
+      attempts: 0,
+      nextRetryAt: nowIso
+    };
+
+    if (existingIdx >= 0) {
+      queue[existingIdx] = deleteItem;
+    } else {
+      queue.push(deleteItem);
+    }
+
+    this.saveQueue(queue);
+    return true;
+  }
+
   private upsertQueueItem(entityType: 'measurement' | 'profile', payloadId: string): boolean {
     const nowIso = new Date().toISOString();
     const queue = this.getQueue();
@@ -860,6 +921,9 @@ export class SheetsSyncService {
     if (existingIdx >= 0) {
       queue[existingIdx] = {
         ...queue[existingIdx],
+        action: 'upsert',
+        userId: undefined,
+        timestamp: undefined,
         enqueuedAt: nowIso,
         nextRetryAt: nowIso
       };
@@ -887,8 +951,28 @@ export class SheetsSyncService {
   async flushQueue(options: { force?: boolean; nowMs?: number } = {}): Promise<{
     pushedMeasurements: number;
     pushedProfiles: number;
+    deletedMeasurements: number;
     pushedMeasurementIds: string[];
     pushedProfileIds: string[];
+    deletedMeasurementIds: string[];
+    remainingQueue: number;
+  }> {
+    // Serializa chamadas concorrentes de flushQueue para evitar dois provider.push()
+    // simultâneos lendo/mutando índices de linhas da mesma planilha.
+    const nextRun = this.flushChain
+      .catch(() => undefined)
+      .then(() => this.executeFlushQueue(options));
+    this.flushChain = nextRun.catch(() => undefined);
+    return nextRun;
+  }
+
+  private async executeFlushQueue(options: { force?: boolean; nowMs?: number } = {}): Promise<{
+    pushedMeasurements: number;
+    pushedProfiles: number;
+    deletedMeasurements: number;
+    pushedMeasurementIds: string[];
+    pushedProfileIds: string[];
+    deletedMeasurementIds: string[];
     remainingQueue: number;
   }> {
     const config = this.getConfig();
@@ -898,8 +982,10 @@ export class SheetsSyncService {
       return {
         pushedMeasurements: 0,
         pushedProfiles: 0,
+        deletedMeasurements: 0,
         pushedMeasurementIds: [],
         pushedProfileIds: [],
+        deletedMeasurementIds: [],
         remainingQueue: queue.length
       };
     }
@@ -916,8 +1002,10 @@ export class SheetsSyncService {
       return {
         pushedMeasurements: 0,
         pushedProfiles: 0,
+        deletedMeasurements: 0,
         pushedMeasurementIds: [],
         pushedProfileIds: [],
+        deletedMeasurementIds: [],
         remainingQueue: queue.length
       };
     }
@@ -935,35 +1023,57 @@ export class SheetsSyncService {
 
     const measurementsToPush: RemoteSheetMeasurementRow[] = [];
     const profilesToPush: RemoteSheetProfileRow[] = [];
+    const deletedMeasurementsToPush: RemoteSheetMeasurementDeleteRef[] = [];
     const pushedMeasurementIds: string[] = [];
     const pushedProfileIds: string[] = [];
-    const sentItemIds = new Set<string>();
+    const deletedMeasurementIds: string[] = [];
+    const sentItemSnapshots = new Map<
+      string,
+      { action: SyncQueueItem['action']; enqueuedAt: string }
+    >();
 
     for (const item of readyItems) {
-      if (item.entityType === 'measurement') {
+      if (item.entityType === 'measurement' && item.action === 'delete') {
+        deletedMeasurementsToPush.push({
+          id: item.payloadId,
+          ...(item.userId ? { user_id: item.userId } : {}),
+          ...(item.timestamp ? { timestamp: item.timestamp } : {})
+        });
+        deletedMeasurementIds.push(item.payloadId);
+        sentItemSnapshots.set(item.id, { action: item.action, enqueuedAt: item.enqueuedAt });
+      } else if (item.entityType === 'measurement') {
         const record = measurementMap.get(item.payloadId);
         if (record && record.isStabilized) {
           measurementsToPush.push(measurementToSheetRow(record));
           pushedMeasurementIds.push(record.id);
         }
-        sentItemIds.add(item.id);
+        sentItemSnapshots.set(item.id, { action: item.action, enqueuedAt: item.enqueuedAt });
       } else if (item.entityType === 'profile') {
         const user = userMap.get(item.payloadId);
         if (user) {
           profilesToPush.push(profileToSheetRow(user));
           pushedProfileIds.push(user.id);
         }
-        sentItemIds.add(item.id);
+        sentItemSnapshots.set(item.id, { action: item.action, enqueuedAt: item.enqueuedAt });
       }
     }
 
     try {
       const result = await provider.push(config, {
         measurements: measurementsToPush,
-        profiles: profilesToPush
+        profiles: profilesToPush,
+        ...(deletedMeasurementsToPush.length > 0
+          ? { deletedMeasurements: deletedMeasurementsToPush }
+          : {})
       });
 
-      const remaining = this.getQueue().filter((item) => !sentItemIds.has(item.id));
+      const remaining = this.getQueue().filter((item) => {
+        const snap = sentItemSnapshots.get(item.id);
+        if (!snap) return true;
+        // Só remove se o item ainda for exatamente o mesmo snapshot enviado
+        // (protege delete enfileirado enquanto um upsert do mesmo id estava em voo).
+        return item.action !== snap.action || item.enqueuedAt !== snap.enqueuedAt;
+      });
       this.saveQueue(remaining);
       this.saveConfig({
         ...this.getConfig(),
@@ -973,8 +1083,13 @@ export class SheetsSyncService {
       return {
         pushedMeasurements: result.pushedMeasurements,
         pushedProfiles: result.pushedProfiles,
+        deletedMeasurements:
+          typeof result.deletedMeasurements === 'number'
+            ? result.deletedMeasurements
+            : deletedMeasurementsToPush.length,
         pushedMeasurementIds,
         pushedProfileIds,
+        deletedMeasurementIds,
         remainingQueue: remaining.length
       };
     } catch (err: unknown) {
@@ -985,9 +1100,14 @@ export class SheetsSyncService {
   }
 
   private markItemsFailed(failedItems: SyncQueueItem[], errorMessage: string, nowMs: number): void {
-    const failedIds = new Set(failedItems.map((i) => i.id));
+    const failedSnapshots = new Map(
+      failedItems.map((i) => [i.id, { action: i.action, enqueuedAt: i.enqueuedAt }])
+    );
     const updatedQueue = this.getQueue().map((item) => {
-      if (!failedIds.has(item.id)) return item;
+      const snap = failedSnapshots.get(item.id);
+      if (!snap || item.action !== snap.action || item.enqueuedAt !== snap.enqueuedAt) {
+        return item;
+      }
       const attempts = item.attempts + 1;
       return {
         ...item,
@@ -1041,6 +1161,7 @@ export class SheetsSyncService {
       const queuedResult = await this.flushQueue({ force });
       let pushedMeasurements = queuedResult.pushedMeasurements;
       let pushedProfiles = queuedResult.pushedProfiles;
+      const deletedMeasurements = queuedResult.deletedMeasurements;
 
       const pulled = await provider.pull(this.getConfig());
 
@@ -1079,6 +1200,17 @@ export class SheetsSyncService {
         localMeasurements.map((m) => buildMeasurementUserTimestampKey(m.userId, m.timestamp))
       );
 
+      // Evita ressuscitar medições cuja exclusão ainda esteja pendente na fila
+      const pendingDeleteItems = this.getQueue().filter(
+        (q) => q.entityType === 'measurement' && q.action === 'delete'
+      );
+      const pendingDeleteIds = new Set(pendingDeleteItems.map((q) => q.payloadId));
+      const pendingDeleteUserTsKeys = new Set(
+        pendingDeleteItems
+          .filter((q) => q.userId && q.timestamp)
+          .map((q) => buildMeasurementUserTimestampKey(q.userId as string, q.timestamp as string))
+      );
+
       const remoteIdSet = new Set<string>();
       const remoteUserTsSet = new Set<string>();
       const newMeasurements: MeasurementRecord[] = [];
@@ -1091,6 +1223,14 @@ export class SheetsSyncService {
         const userTsKey = buildMeasurementUserTimestampKey(parsed.userId, parsed.timestamp);
         remoteIdSet.add(parsed.id);
         remoteUserTsSet.add(userTsKey);
+
+        if (
+          pendingDeleteIds.has(parsed.id) ||
+          pendingDeleteUserTsKeys.has(userTsKey)
+        ) {
+          skippedDuplicates++;
+          continue;
+        }
 
         if (localIdSet.has(parsed.id) || localUserTsSet.has(userTsKey)) {
           skippedDuplicates++;
@@ -1142,6 +1282,7 @@ export class SheetsSyncService {
       return {
         pushedMeasurements,
         pushedProfiles,
+        deletedMeasurements,
         pulledMeasurements: newMeasurements.length,
         pulledProfiles: newProfiles.length,
         skippedDuplicates,
@@ -1181,6 +1322,13 @@ export class SheetsSyncService {
    */
   async enqueueAndSyncMeasurement(record: MeasurementRecord): Promise<void> {
     if (!this.enqueueMeasurement(record)) return;
+    await this.flushIfAutoSyncEnabled();
+  }
+
+  async enqueueAndSyncMeasurementDeletion(
+    record: Pick<MeasurementRecord, 'id'> & Partial<Pick<MeasurementRecord, 'userId' | 'timestamp'>>
+  ): Promise<void> {
+    if (!this.enqueueMeasurementDeletion(record)) return;
     await this.flushIfAutoSyncEnabled();
   }
 

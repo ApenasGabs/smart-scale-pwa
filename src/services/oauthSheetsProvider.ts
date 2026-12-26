@@ -3,6 +3,7 @@ import {
   SheetTabName
 } from '../shared/sheetsSchema';
 import {
+  RemoteSheetMeasurementDeleteRef,
   RemoteSheetMeasurementRow,
   RemoteSheetProfileRow,
   SyncConfig,
@@ -29,7 +30,7 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 interface SpreadsheetMetaResponse {
   spreadsheetId?: string;
   properties?: { title?: string };
-  sheets?: Array<{ properties?: { title?: string } }>;
+  sheets?: Array<{ properties?: { sheetId?: number; title?: string } }>;
 }
 
 interface ValuesBatchGetResponse {
@@ -52,6 +53,7 @@ export interface ProvisionedSpreadsheet {
   spreadsheetUrl: string;
   spreadsheetTitle: string;
   sheetNames: string[];
+  sheetIds?: Record<string, number>;
   created: boolean;
 }
 
@@ -291,6 +293,130 @@ const upsertTabRows = async (
   return items.length;
 };
 
+const normalizeDeleteTimestampKey = (raw: unknown): string => {
+  const str = String(raw ?? '').trim();
+  if (!str) return '';
+  const parsed = Date.parse(str);
+  return Number.isFinite(parsed) ? String(Math.floor(parsed / 1000)) : str;
+};
+
+const findRowIndicesToDelete = (
+  existingValues: unknown[][] | undefined,
+  headers: readonly string[],
+  refs: RemoteSheetMeasurementDeleteRef[]
+): number[] => {
+  if (!existingValues || existingValues.length < 2 || refs.length === 0) return [];
+
+  const rawHeaders = Array.isArray(existingValues[0])
+    ? existingValues[0].map((h) => String(h ?? '').trim())
+    : [];
+  const sheetHeaders = rawHeaders.some(Boolean) ? rawHeaders : [...headers];
+
+  const idColIndex = sheetHeaders.indexOf('id');
+  const userIdColIndex = sheetHeaders.indexOf('user_id');
+  const timestampColIndex = sheetHeaders.indexOf('timestamp');
+
+  const targetIds = new Set(
+    refs.map((r) => String(r.id ?? '').trim()).filter(Boolean)
+  );
+  const targetUserTsKeys = new Set(
+    refs
+      .map((r) => {
+        const uid = String(r.user_id ?? '').trim();
+        const tsKey = normalizeDeleteTimestampKey(r.timestamp);
+        return uid && tsKey ? `${uid}|${tsKey}` : '';
+      })
+      .filter(Boolean)
+  );
+
+  const matchedIndices: number[] = [];
+  for (let r = 1; r < existingValues.length; r++) {
+    const row = existingValues[r] ?? [];
+    const rowId = idColIndex >= 0 ? String(row[idColIndex] ?? '').trim() : '';
+    const matchedById = Boolean(rowId && targetIds.has(rowId));
+
+    let matchedByUserTs = false;
+    if (!matchedById && userIdColIndex >= 0 && timestampColIndex >= 0 && targetUserTsKeys.size > 0) {
+      const uid = String(row[userIdColIndex] ?? '').trim();
+      const tsKey = normalizeDeleteTimestampKey(row[timestampColIndex]);
+      if (uid && tsKey && targetUserTsKeys.has(`${uid}|${tsKey}`)) {
+        matchedByUserTs = true;
+      }
+    }
+
+    if (matchedById || matchedByUserTs) {
+      matchedIndices.push(r);
+    }
+  }
+
+  // Ordena do maior índice para o menor para não deslocar linhas ao deletar
+  return matchedIndices.sort((a, b) => b - a);
+};
+
+const extractSheetIdsMap = (meta: SpreadsheetMetaResponse): Record<string, number> => {
+  const out: Record<string, number> = {};
+  for (const sheet of meta.sheets ?? []) {
+    const title = sheet.properties?.title;
+    const sheetId = sheet.properties?.sheetId;
+    if (typeof title === 'string' && title.length > 0 && typeof sheetId === 'number') {
+      out[title] = sheetId;
+    }
+  }
+  return out;
+};
+
+const deleteTabRows = async (
+  spreadsheetId: string,
+  accessToken: string,
+  tabName: 'Medicoes',
+  headers: readonly string[],
+  refs: RemoteSheetMeasurementDeleteRef[],
+  existingValues: unknown[][] | undefined,
+  knownSheetId: number | undefined,
+  timeoutMs = DEFAULT_TIMEOUT_MS
+): Promise<number> => {
+  const rowIndices = findRowIndicesToDelete(existingValues, headers, refs);
+  if (rowIndices.length === 0) return 0;
+
+  let sheetId = knownSheetId;
+  if (typeof sheetId !== 'number') {
+    const meta = await googleApiFetch<SpreadsheetMetaResponse>(
+      `${SHEETS_API_BASE}/${spreadsheetId}?fields=sheets.properties(sheetId,title)`,
+      accessToken,
+      {},
+      timeoutMs
+    );
+    sheetId = extractSheetIdsMap(meta)[tabName];
+  }
+
+  if (typeof sheetId !== 'number') {
+    throw new Error(`Não foi possível identificar o sheetId da aba "${tabName}" para exclusão.`);
+  }
+
+  await googleApiFetch(
+    `${SHEETS_API_BASE}/${spreadsheetId}:batchUpdate`,
+    accessToken,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        requests: rowIndices.map((rowIndex) => ({
+          deleteDimension: {
+            range: {
+              sheetId,
+              dimension: 'ROWS',
+              startIndex: rowIndex,
+              endIndex: rowIndex + 1
+            }
+          }
+        }))
+      })
+    },
+    timeoutMs
+  );
+
+  return rowIndices.length;
+};
+
 export class OAuthSheetsProvider implements SyncProvider {
   readonly id = 'google_oauth' as const;
   readonly name = 'Google Sheets (OAuth 2.0)';
@@ -316,7 +442,7 @@ export class OAuthSheetsProvider implements SyncProvider {
     if (existingId) {
       try {
         const meta = await googleApiFetch<SpreadsheetMetaResponse>(
-          `${SHEETS_API_BASE}/${existingId}?fields=properties.title,sheets.properties.title`,
+          `${SHEETS_API_BASE}/${existingId}?fields=properties.title,sheets.properties(sheetId,title)`,
           token,
           {},
           this.timeoutMs
@@ -332,6 +458,7 @@ export class OAuthSheetsProvider implements SyncProvider {
           spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${existingId}/edit`,
           spreadsheetTitle: meta.properties?.title || SMARTSCALE_SPREADSHEET_TITLE,
           sheetNames,
+          sheetIds: extractSheetIdsMap(meta),
           created: false
         };
       } catch (err: unknown) {
@@ -354,7 +481,7 @@ export class OAuthSheetsProvider implements SyncProvider {
     const foundFile = listRes.files?.find((f) => typeof f.id === 'string' && f.id.trim());
     if (foundFile?.id) {
       const meta = await googleApiFetch<SpreadsheetMetaResponse>(
-        `${SHEETS_API_BASE}/${foundFile.id}?fields=properties.title,sheets.properties.title`,
+        `${SHEETS_API_BASE}/${foundFile.id}?fields=properties.title,sheets.properties(sheetId,title)`,
         token,
         {},
         this.timeoutMs
@@ -371,6 +498,7 @@ export class OAuthSheetsProvider implements SyncProvider {
           foundFile.webViewLink || `https://docs.google.com/spreadsheets/d/${foundFile.id}/edit`,
         spreadsheetTitle: meta.properties?.title || SMARTSCALE_SPREADSHEET_TITLE,
         sheetNames,
+        sheetIds: extractSheetIdsMap(meta),
         created: false
       };
     }
@@ -437,8 +565,13 @@ export class OAuthSheetsProvider implements SyncProvider {
   }
 
   async push(config: SyncConfig, payload: SyncPushPayload): Promise<SyncPushResult> {
-    if (payload.measurements.length === 0 && payload.profiles.length === 0) {
-      return { pushedMeasurements: 0, pushedProfiles: 0 };
+    const deletedMeasurementsRefs = payload.deletedMeasurements ?? [];
+    if (
+      payload.measurements.length === 0 &&
+      payload.profiles.length === 0 &&
+      deletedMeasurementsRefs.length === 0
+    ) {
+      return { pushedMeasurements: 0, pushedProfiles: 0, deletedMeasurements: 0 };
     }
 
     const token = await getValidOAuthAccessToken();
@@ -465,6 +598,17 @@ export class OAuthSheetsProvider implements SyncProvider {
       this.timeoutMs
     );
 
+    const deletedMeasurements = await deleteTabRows(
+      spreadsheetId,
+      token,
+      'Medicoes',
+      SHEET_SCHEMA_MAP.Medicoes,
+      deletedMeasurementsRefs,
+      medicoesValues,
+      provisioned.sheetIds?.Medicoes,
+      this.timeoutMs
+    );
+
     const pushedProfiles = await upsertTabRows(
       spreadsheetId,
       token,
@@ -477,7 +621,8 @@ export class OAuthSheetsProvider implements SyncProvider {
 
     return {
       pushedMeasurements,
-      pushedProfiles
+      pushedProfiles,
+      deletedMeasurements
     };
   }
 
