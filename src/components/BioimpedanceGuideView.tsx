@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Bluetooth,
@@ -58,7 +58,7 @@ export const computeBioimpedanceSimulation = (
     name: 'Simulador',
     gender: input.gender,
     heightCm: input.heightCm,
-    birthDate: `${birthYear}-01-01`,
+    birthDate: `${birthYear}-01-01T00:00:00`,
     activityLevel: 'moderate',
     createdAt: referenceDate.toISOString()
   };
@@ -102,21 +102,21 @@ const BIOIMPEDANCE_FORMULAS: FormulaItem[] = [
     id: 'kushner',
     title: 'Massa Magra e Gordura % (Kushner)',
     badge: 'Com impedância (Ω)',
-    equation: 'Massa Magra = 0,734 × (altura_cm² / Ω) + 0,116 × peso_kg + C',
-    note: 'C = 5,2 (masculino) ou 0 (feminino). Gordura % = ((peso - Massa Magra) / peso) × 100.'
+    equation: 'Massa Magra = 0,734 * (altura_cm² / Ω) + 0,116 * peso_kg + C',
+    note: 'C = 5,2 (masculino) ou 0 (feminino). Gordura % = ((peso - Massa Magra) / peso) * 100.'
   },
   {
     id: 'deurenberg',
     title: 'Gordura % — Fallback (Deurenberg)',
     badge: 'Sem impedância',
-    equation: 'Gordura % = 1,20 × IMC + 0,23 × idade - 10,8 × sexo - 5,4',
+    equation: 'Gordura % = 1,20 * IMC + 0,23 * idade - 10,8 * sexo - 5,4',
     note: 'Usada quando a balança não envia impedância válida (101–1499 Ω). sexo = 1 (masc.) ou 0 (fem.).'
   },
   {
     id: 'bone',
     title: 'Massa Óssea Estimada',
     badge: 'Proporcional ao peso',
-    equation: 'Ossos (kg) = peso_kg × 0,045 (masc.) ou 0,040 (fem.)',
+    equation: 'Ossos (kg) = peso_kg * 0,045 (masc.) ou 0,040 (fem.)',
     note: 'Estimativa de massa mineral óssea usada para separar osso de músculo.'
   },
   {
@@ -130,21 +130,21 @@ const BIOIMPEDANCE_FORMULAS: FormulaItem[] = [
     id: 'skeletal',
     title: 'Massa Muscular Esquelética (Janssen, 2000)',
     badge: 'Com impedância (Ω)',
-    equation: 'MME (kg) = 0,401 × (altura_cm² / Ω) + 3,825 × sexo - 0,071 × idade + 5,102',
+    equation: 'MME (kg) = 0,401 * (altura_cm² / Ω) + 3,825 * sexo - 0,071 * idade + 5,102',
     note: 'Sem impedância, usa estimativa proporcional de 56% (masc.) ou 54% (fem.) da Massa Muscular Total.'
   },
   {
     id: 'water',
     title: 'Água Corporal',
     badge: 'Derivada',
-    equation: 'Água (L) = Massa Magra (kg) × 0,732',
+    equation: 'Água (L) = Massa Magra (kg) * 0,732',
     note: 'Considera a hidratação fisiológica média de ~73,2% da massa livre de gordura.'
   },
   {
     id: 'bmr',
     title: 'Taxa Metabólica Basal (Mifflin-St Jeor)',
     badge: 'Peso + Altura + Idade',
-    equation: 'TMB (kcal) = 10 × peso_kg + 6,25 × altura_cm - 5 × idade + C',
+    equation: 'TMB (kcal) = 10 * peso_kg + 6,25 * altura_cm - 5 * idade + C',
     note: 'C = +5 (masculino) ou -161 (feminino).'
   }
 ];
@@ -161,6 +161,7 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
   const defaultHeight = latestRecord?.profileSnapshot?.heightCm ?? user.heightCm;
   const defaultWeight = latestRecord?.metrics.weightKg ?? 75;
   const defaultImpedance = latestRecord?.metrics.impedanceOhms;
+  const defaultGender: Gender = latestRecord?.profileSnapshot?.gender ?? user.gender;
 
   const [weightInput, setWeightInput] = useState<string>(String(defaultWeight));
   const [impedanceInput, setImpedanceInput] = useState<string>(
@@ -168,8 +169,25 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
   );
   const [heightInput, setHeightInput] = useState<string>(String(defaultHeight));
   const [ageInput, setAgeInput] = useState<string>(String(defaultAge));
-  const [genderInput, setGenderInput] = useState<Gender>(user.gender);
+  const [genderInput, setGenderInput] = useState<Gender>(defaultGender);
   const [copiedField, setCopiedField] = useState<'impedance' | 'summary' | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setWeightInput(String(defaultWeight));
+    setImpedanceInput(defaultImpedance !== undefined ? String(defaultImpedance) : '');
+    setHeightInput(String(defaultHeight));
+    setAgeInput(String(defaultAge));
+    setGenderInput(defaultGender);
+  }, [user.id, latestRecord?.id, defaultWeight, defaultImpedance, defaultHeight, defaultAge, defaultGender]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const simulation = useMemo(() => {
     const w = parseDecimalInput(weightInput);
@@ -191,17 +209,22 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
     setImpedanceInput(defaultImpedance !== undefined ? String(defaultImpedance) : '');
     setHeightInput(String(defaultHeight));
     setAgeInput(String(defaultAge));
-    setGenderInput(user.gender);
+    setGenderInput(defaultGender);
   };
 
   const handleCopyText = async (text: string, field: 'impedance' | 'summary') => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      return;
+    }
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-      }
+      await navigator.clipboard.writeText(text);
       setCopiedField(field);
-      window.setTimeout(() => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
         setCopiedField((prev) => (prev === field ? null : prev));
+        copyTimerRef.current = null;
       }, 2000);
     } catch {
       // Clipboard indisponível em contexto restrito
@@ -214,7 +237,7 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
 
   return (
     <div
-      className="min-h-screen bg-bg-app text-text-primary py-4 pb-10 animate-fade-in"
+      className="min-h-screen overflow-x-clip bg-bg-app text-text-primary py-4 pb-12 animate-fade-in"
       data-testid="bioimpedance-guide-view"
     >
       <PageContainer maxWidth="xl" className="space-y-6">
@@ -314,7 +337,7 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
                 type="button"
                 onClick={handleRestoreLatest}
                 data-testid="bio-restore-latest"
-                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-bg-app border border-border text-xs font-semibold text-text-secondary hover:text-text-primary inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-bg-app border border-border text-xs font-semibold text-text-secondary hover:text-text-primary inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Última pesagem
@@ -342,7 +365,7 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
                   type="button"
                   onClick={() => handleCopyText(String(defaultImpedance), 'impedance')}
                   data-testid="bio-copy-impedance"
-                  className="min-h-[40px] px-3 py-2 rounded-xl bg-brand text-on-brand text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity"
+                  className="min-h-[40px] px-3 py-2 rounded-xl bg-brand text-on-brand text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                 >
                   {copiedField === 'impedance' ? (
                     <>
@@ -366,7 +389,7 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
                   )
                 }
                 data-testid="bio-copy-summary"
-                className="min-h-[40px] px-3 py-2 rounded-xl bg-surface border border-border text-text-primary text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-bg-app transition-colors"
+                className="min-h-[40px] px-3 py-2 rounded-xl bg-surface border border-border text-text-primary text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
                 {copiedField === 'summary' ? (
                   <>
@@ -440,7 +463,7 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
               type="button"
               onClick={() => setGenderInput('male')}
               aria-pressed={genderInput === 'male'}
-              className={`flex-1 min-h-[42px] rounded-xl text-xs font-semibold border transition-colors ${
+              className={`flex-1 min-h-[42px] rounded-xl text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                 genderInput === 'male'
                   ? 'bg-brand text-on-brand border-brand'
                   : 'bg-bg-app text-text-secondary border-border hover:text-text-primary'
@@ -452,7 +475,7 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
               type="button"
               onClick={() => setGenderInput('female')}
               aria-pressed={genderInput === 'female'}
-              className={`flex-1 min-h-[42px] rounded-xl text-xs font-semibold border transition-colors ${
+              className={`flex-1 min-h-[42px] rounded-xl text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                 genderInput === 'female'
                   ? 'bg-brand text-on-brand border-brand'
                   : 'bg-bg-app text-text-secondary border-border hover:text-text-primary'
@@ -463,7 +486,7 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
           </div>
 
           {impedanceOutOfRange && (
-            <p className="text-xs text-warning font-medium">
+            <p role="status" className="text-xs text-warning font-medium">
               Impedância fora da faixa válida (101 a 1499 Ω) — o cálculo abaixo usa o fallback de Deurenberg.
             </p>
           )}
@@ -489,49 +512,49 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="p-3 rounded-xl bg-bg-app border border-border">
-                  <p className="text-[11px] font-medium text-text-muted">IMC</p>
+                  <p className="text-xs font-medium text-text-muted">IMC</p>
                   <p className="text-base font-bold text-text-primary tabular-nums">
                     {formatBr(simulation.metrics.bmi.value)} kg/m²
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-bg-app border border-border">
-                  <p className="text-[11px] font-medium text-text-muted">Gordura Corporal</p>
+                  <p className="text-xs font-medium text-text-muted">Gordura Corporal</p>
                   <p className="text-base font-bold text-text-primary tabular-nums">
                     {formatBr(simulation.metrics.bodyFatPercentage.value)}% ({formatBr(simulation.metrics.fatMassKg.value)} kg)
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-bg-app border border-border">
-                  <p className="text-[11px] font-medium text-text-muted">Massa Magra (LBM)</p>
+                  <p className="text-xs font-medium text-text-muted">Massa Magra (LBM)</p>
                   <p className="text-base font-bold text-text-primary tabular-nums">
                     {formatBr(simulation.metrics.leanBodyMassKg.value)} kg
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-bg-app border border-border">
-                  <p className="text-[11px] font-medium text-text-muted">Massa Óssea</p>
+                  <p className="text-xs font-medium text-text-muted">Massa Óssea</p>
                   <p className="text-base font-bold text-text-primary tabular-nums">
                     {formatBr(simulation.metrics.boneMassKg.value)} kg
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-bg-app border border-border">
-                  <p className="text-[11px] font-medium text-text-muted">Massa Muscular Total</p>
+                  <p className="text-xs font-medium text-text-muted">Massa Muscular Total</p>
                   <p className="text-base font-bold text-text-primary tabular-nums">
                     {formatBr(simulation.metrics.muscleMassKg.value)} kg ({formatBr(simulation.metrics.musclePercentage.value)}%)
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-bg-app border border-border">
-                  <p className="text-[11px] font-medium text-text-muted">Músculo Esquelético</p>
+                  <p className="text-xs font-medium text-text-muted">Músculo Esquelético</p>
                   <p className="text-base font-bold text-text-primary tabular-nums">
                     {formatBr(simulation.metrics.skeletalMuscleMassKg.value)} kg ({formatBr(simulation.metrics.skeletalMusclePercentage.value)}%)
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-bg-app border border-border">
-                  <p className="text-[11px] font-medium text-text-muted">Água Corporal</p>
+                  <p className="text-xs font-medium text-text-muted">Água Corporal</p>
                   <p className="text-base font-bold text-text-primary tabular-nums">
                     {formatBr(simulation.metrics.waterPercentage.value)}% ({formatBr(simulation.metrics.waterLiters.value)} L)
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-bg-app border border-border">
-                  <p className="text-[11px] font-medium text-text-muted">Metabolismo Basal</p>
+                  <p className="text-xs font-medium text-text-muted">Metabolismo Basal</p>
                   <p className="text-base font-bold text-text-primary tabular-nums">
                     {simulation.metrics.bmrKcal.value} kcal
                   </p>
@@ -572,14 +595,14 @@ export const BioimpedanceGuideView: React.FC<BioimpedanceGuideViewProps> = ({
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <h3 className="text-xs font-bold text-text-primary">{item.title}</h3>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface border border-border text-text-muted">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-surface border border-border text-text-muted">
                     {item.badge}
                   </span>
                 </div>
-                <code className="block text-[11px] font-mono text-brand dark:text-text-primary bg-surface border border-border rounded-lg px-2.5 py-1.5 overflow-x-auto">
+                <code className="block text-xs font-mono text-brand dark:text-text-primary bg-surface border border-border rounded-lg px-2.5 py-1.5 overflow-x-auto">
                   {item.equation}
                 </code>
-                <p className="text-[11px] text-text-secondary leading-relaxed">{item.note}</p>
+                <p className="text-xs text-text-secondary leading-relaxed">{item.note}</p>
               </article>
             ))}
           </div>

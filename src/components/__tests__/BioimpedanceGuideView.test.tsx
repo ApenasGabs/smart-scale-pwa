@@ -98,6 +98,17 @@ describe('BioimpedanceGuideView', () => {
     expect(
       computeBioimpedanceSimulation({ weightKg: 0, heightCm: 180, age: 32, gender: 'male' })
     ).toBeNull();
+
+    // Garante ausência de off-by-one de idade no dia 31/12 em fusos UTC negativos
+    const dec31 = computeBioimpedanceSimulation(
+      { weightKg: 80, heightCm: 180, age: 30, gender: 'male' },
+      new Date(2026, 11, 31, 22, 0, 0)
+    );
+    const midYear = computeBioimpedanceSimulation(
+      { weightKg: 80, heightCm: 180, age: 30, gender: 'male' },
+      new Date(2026, 5, 15, 12, 0, 0)
+    );
+    expect(dec31?.metrics.bmrKcal.value).toBe(midYear?.metrics.bmrKcal.value);
   });
 
   it('rota bioimpedance-guide tem precedência fullscreen em routes.ts', () => {
