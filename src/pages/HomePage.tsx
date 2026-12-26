@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { DashboardHome } from '../components/DashboardHome';
 import { NativeUpdateBanner } from '../components/NativeUpdateBanner';
+import { PageContainer } from '../components/PageContainer';
 import { UserAvatar } from '../components/UserAvatar';
 import { useAppController } from '../context/AppControllerContext';
 
@@ -63,8 +64,8 @@ export const HomePage: React.FC = () => {
   return (
     <>
       {!isFocusedFlow && (
-      <header className="px-4 pt-3 pb-1">
-        <div className="max-w-3xl mx-auto flex items-center justify-between gap-2 min-w-0">
+      <header className="pt-3 pb-1">
+        <PageContainer className="flex items-center justify-between gap-2 min-w-0">
           <button
             type="button"
             onClick={() => {
@@ -130,11 +131,11 @@ export const HomePage: React.FC = () => {
               )}
             </button>
           </div>
-        </div>
+        </PageContainer>
       </header>
       )}
 
-      <main className="max-w-3xl w-full mx-auto p-4 flex-1">
+      <PageContainer as="main" className="py-4 flex-1">
         {!isFocusedFlow && <NativeUpdateBanner otaResult={otaResult} />}
         <DashboardHome
           user={user}
@@ -183,7 +184,7 @@ export const HomePage: React.FC = () => {
           onWeighPet={handleOpenWeighPet}
           onDeletePetMeasurement={handleDeletePetMeasurement}
         />
-      </main>
+      </PageContainer>
     </>
   );
 };

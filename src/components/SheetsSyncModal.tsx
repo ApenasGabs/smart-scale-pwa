@@ -33,6 +33,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { BackButton } from './BackButton';
+import { PageContainer } from './PageContainer';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface SheetsSyncModalProps {
@@ -508,9 +509,9 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
       aria-modal="true"
       aria-labelledby="sheets-sync-title"
       data-testid="google-sheets-view"
-      className="min-h-screen bg-bg-app text-text-primary px-4 py-4 pb-10 animate-fade-in"
+      className="min-h-screen bg-bg-app text-text-primary py-4 pb-10 animate-fade-in"
     >
-      <div className="max-w-xl mx-auto space-y-6">
+      <PageContainer maxWidth="xl" className="space-y-6">
         {/* Cabeçalho com botão voltar */}
         <header className="space-y-2">
           <div className="flex items-center gap-3">
@@ -1041,7 +1042,7 @@ export const SheetsSyncModal: React.FC<SheetsSyncModalProps> = ({
             </div>
           )}
         </section>
-      </div>
+      </PageContainer>
     </div>
   );
 };
