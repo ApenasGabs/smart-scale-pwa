@@ -175,9 +175,9 @@ describe('habits service', () => {
 
     expect(StorageService.getEnabledHabitModules(user.id)).toEqual([
       'water',
-      'measurements',
+      'calories',
       'fasting',
-      'calories'
+      'measurements'
     ]);
     StorageService.setEnabledHabitModules(user.id, ['water', 'fasting']);
     expect(StorageService.getEnabledHabitModules(user.id)).toEqual(['water', 'fasting']);

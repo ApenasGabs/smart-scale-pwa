@@ -79,6 +79,15 @@ describe('HabitsSection & QuickActionSheet (APE-973)', () => {
     expect(html).toContain('Calorias');
     expect(html).toContain('Registrar');
     expect(html).toContain('divide-y divide-border');
+
+    // Ordem exata do FigCraft v2: Água -> Calorias -> Jejum -> Medidas
+    const waterIdx = html.indexOf('habit-card-water');
+    const caloriesIdx = html.indexOf('habit-card-calories');
+    const fastingIdx = html.indexOf('habit-card-fasting');
+    const measurementsIdx = html.indexOf('habit-card-measurements');
+    expect(waterIdx).toBeLessThan(caloriesIdx);
+    expect(caloriesIdx).toBeLessThan(fastingIdx);
+    expect(fastingIdx).toBeLessThan(measurementsIdx);
   });
 
   it('oculta módulos desabilitados na Home', () => {

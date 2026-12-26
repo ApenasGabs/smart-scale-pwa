@@ -59,7 +59,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     <nav
       aria-label="Navegação principal"
       data-testid="bottom-nav"
-      className="fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-border pb-[env(safe-area-inset-bottom)] transition-colors"
+      className="fixed bottom-0 inset-x-0 z-40 bg-surface glass-surface border-t border-border pb-[env(safe-area-inset-bottom)] transition-colors"
     >
       <div className="max-w-3xl mx-auto px-2 h-16 grid grid-cols-4 gap-2 items-center">
         {items.map((item) => {
@@ -75,10 +75,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] py-1.5 px-2 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                 isActive
                   ? 'bg-brand-tint text-brand font-bold'
-                  : 'text-text-secondary hover:text-text-primary font-medium'
+                  : 'text-text-muted hover:text-text-primary font-medium'
               }`}
             >
-              <Icon className="w-6 h-6" strokeWidth={2} />
+              <Icon className="w-6 h-6" strokeWidth={2} aria-hidden="true" />
               <span className="text-xs leading-none">{item.label}</span>
             </button>
           );

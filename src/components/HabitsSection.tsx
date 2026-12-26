@@ -121,7 +121,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
       {showConfig && (
         <div
           data-testid="habits-module-toggles"
-          className="p-3 rounded-xl bg-surface border border-border flex flex-wrap items-center gap-2"
+          className="p-3 rounded-[14px] bg-surface glass-surface border border-border flex flex-wrap items-center gap-2"
         >
           {ALL_HABIT_MODULES.map((mod) => {
             const active = isEnabled(mod);
@@ -147,7 +147,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
       )}
 
       {enabledModules.length === 0 ? (
-        <div className="p-4 rounded-xl bg-surface border border-border text-sm text-text-secondary text-center">
+        <div className="p-4 rounded-[14px] bg-surface glass-surface border border-border text-sm text-text-secondary text-center">
           Nenhum hábito ativo. Toque em <strong>Escolher hábitos</strong> para habilitar.
         </div>
       ) : (
@@ -167,7 +167,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
                     {waterSummary.totalMl.toLocaleString('pt-BR')} de{' '}
                     {waterSummary.goalMl.toLocaleString('pt-BR')} ml
                   </p>
-                  <div className="h-1.5 w-full max-w-[180px] rounded-full bg-brand-tint overflow-hidden">
+                  <div className="h-1.5 w-full max-w-[220px] rounded-full bg-border overflow-hidden">
                     <div
                       className="h-full rounded-full bg-brand transition-all duration-300"
                       style={{ width: `${Math.min(100, waterSummary.progressPct)}%` }}
@@ -181,7 +181,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
                 onClick={() => onQuickAddWater(250)}
                 data-testid="water-add-250"
                 aria-label="Adicionar 250 ml de água"
-                className="min-w-[84px] min-h-[44px] px-3 rounded-xl bg-brand-tint text-text-primary text-sm font-semibold shrink-0 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="min-w-[84px] min-h-[44px] px-3 rounded-[14px] bg-brand-tint text-text-primary text-sm font-semibold shrink-0 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
                 +250 ml
               </button>
@@ -203,7 +203,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
                     {caloriesSummary.totalKcal.toLocaleString('pt-BR')} de{' '}
                     {caloriesSummary.goalKcal.toLocaleString('pt-BR')} kcal{mealSummaryText}
                   </p>
-                  <div className="h-1.5 w-full max-w-[180px] rounded-full bg-brand-tint overflow-hidden">
+                  <div className="h-1.5 w-full max-w-[220px] rounded-full bg-border overflow-hidden">
                     <div
                       className="h-full rounded-full bg-warning transition-all duration-300"
                       style={{ width: `${caloriePct}%` }}
@@ -217,7 +217,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
                 onClick={() => onOpenHabitModal('calories_kcal', 'lunch')}
                 data-testid="calories-log-btn"
                 aria-label="Registrar calorias"
-                className="min-w-[84px] min-h-[44px] px-3 rounded-xl bg-surface border border-border text-text-primary text-sm font-semibold shrink-0 hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="min-w-[84px] min-h-[44px] px-3 rounded-[14px] bg-surface border border-border text-text-primary text-sm font-semibold shrink-0 hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
                 Registrar
               </button>
@@ -249,7 +249,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
                   onClick={onStopFasting}
                   data-testid="fasting-stop-btn"
                   aria-label="Finalizar jejum"
-                  className="min-w-[84px] min-h-[44px] px-3 rounded-xl bg-brand-tint text-text-primary text-sm font-semibold shrink-0 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  className="min-w-[84px] min-h-[44px] px-3 rounded-[14px] bg-brand-tint text-text-primary text-sm font-semibold shrink-0 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
                   Finalizar
                 </button>
@@ -259,7 +259,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
                   onClick={handleStartDefaultFast}
                   data-testid="fasting-start-btn"
                   aria-label="Iniciar jejum"
-                  className="min-w-[84px] min-h-[44px] px-3 rounded-xl bg-surface border border-border text-text-primary text-sm font-semibold shrink-0 hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  className="min-w-[84px] min-h-[44px] px-3 rounded-[14px] bg-surface border border-border text-text-primary text-sm font-semibold shrink-0 hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
                   Iniciar
                 </button>
@@ -291,7 +291,7 @@ export const HabitsSection: React.FC<HabitsSectionProps> = ({
                 onClick={() => onOpenHabitModal('waist_cm')}
                 data-testid="measurements-log-btn"
                 aria-label="Registrar medidas corporais"
-                className="min-w-[84px] min-h-[44px] px-3 rounded-xl bg-surface border border-border text-text-primary text-sm font-semibold shrink-0 hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="min-w-[84px] min-h-[44px] px-3 rounded-[14px] bg-surface border border-border text-text-primary text-sm font-semibold shrink-0 hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
                 Registrar
               </button>
