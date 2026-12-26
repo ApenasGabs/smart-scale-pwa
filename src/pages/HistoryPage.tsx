@@ -9,6 +9,7 @@ export const HistoryPage: React.FC = () => {
     <HistoryView
       records={records}
       weightUnit={settings.weightUnit}
+      defaultPeriod={settings.defaultChartPeriod}
       onSelectRecord={(rec) => setSelectedRecordId(rec.id)}
       onStartWeighing={() => setActiveTab('measure')}
     />

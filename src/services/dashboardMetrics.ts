@@ -1,8 +1,13 @@
-import { MeasurementRecord, WeightUnit } from '../types';
+import { ChartPeriod, MeasurementRecord, WeightUnit } from '../types';
 import { convertWeightFromKg, formatWeight } from './units';
 
 export type TrendMetricKey = 'weight' | 'bodyFat' | 'muscleMass';
-export type TrendPeriodKey = '7d' | '30d' | '90d' | 'all';
+export type TrendPeriodKey = '7d' | '30d' | '90d' | '1y' | 'all' | 'custom';
+
+export interface CustomDateRange {
+  startDate?: string; // YYYY-MM-DD
+  endDate?: string;   // YYYY-MM-DD
+}
 
 export interface TrendPoint {
   id: string;
@@ -31,10 +36,40 @@ export interface SparklineGeometry {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const PERIOD_DAYS: Record<Exclude<TrendPeriodKey, 'all'>, number> = {
+const PERIOD_DAYS: Record<Exclude<TrendPeriodKey, 'all' | 'custom'>, number> = {
   '7d': 7,
   '30d': 30,
-  '90d': 90
+  '90d': 90,
+  '1y': 365
+};
+
+export const getChartPeriodHeading = (period: ChartPeriod): string => {
+  switch (period) {
+    case '30d':
+      return 'Últimos 30 dias';
+    case '1y':
+      return 'Último 1 ano';
+    case 'all':
+      return 'Todo o período';
+    case '90d':
+    default:
+      return 'Últimos 3 meses';
+  }
+};
+
+export const parseDateBoundaryMs = (
+  dateStr: string | undefined,
+  endOfDay: boolean
+): number | null => {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return null;
+  }
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const date = endOfDay
+    ? new Date(year, month - 1, day, 23, 59, 59, 999)
+    : new Date(year, month - 1, day, 0, 0, 0, 0);
+  const ms = date.getTime();
+  return Number.isFinite(ms) ? ms : null;
 };
 
 export const formatPrivacyWeight = (
@@ -108,17 +143,33 @@ export const buildTrendSeries = (
   metric: TrendMetricKey,
   period: TrendPeriodKey,
   referenceDate: Date = new Date(),
-  weightUnit: WeightUnit = 'kg'
+  weightUnit: WeightUnit = 'kg',
+  customRange?: CustomDateRange
 ): TrendPoint[] => {
   const refMs = referenceDate.getTime();
-  const cutoffMs = period === 'all' ? -Infinity : refMs - PERIOD_DAYS[period] * DAY_MS;
+  let minMs = -Infinity;
+  let maxMs = refMs + DAY_MS;
+
+  if (period === 'custom') {
+    const startMs = parseDateBoundaryMs(customRange?.startDate, false);
+    const endMs = parseDateBoundaryMs(customRange?.endDate, true);
+    if (startMs !== null && endMs !== null && startMs > endMs) {
+      minMs = parseDateBoundaryMs(customRange?.endDate, false) ?? endMs;
+      maxMs = parseDateBoundaryMs(customRange?.startDate, true) ?? startMs;
+    } else {
+      if (startMs !== null) minMs = startMs;
+      if (endMs !== null) maxMs = endMs;
+    }
+  } else if (period !== 'all') {
+    minMs = refMs - PERIOD_DAYS[period] * DAY_MS;
+  }
 
   return records
     .map((record) => {
       const ms = Date.parse(record.timestamp);
       return { record, ms };
     })
-    .filter(({ ms }) => Number.isFinite(ms) && ms >= cutoffMs && ms <= refMs + DAY_MS)
+    .filter(({ ms }) => Number.isFinite(ms) && ms >= minMs && ms <= maxMs)
     .sort((a, b) => a.ms - b.ms)
     .map(({ record, ms }) => {
       const dateObj = new Date(ms);

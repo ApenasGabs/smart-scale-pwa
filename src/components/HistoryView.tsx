@@ -1,22 +1,25 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
-import { MeasurementRecord, WeightUnit } from '../types';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Calendar, ChevronRight } from 'lucide-react';
+import { ChartPeriod, MeasurementRecord, WeightUnit } from '../types';
 import { formatPtBrNumber, formatWeightPtBr } from '../services/units';
+import { parseDateBoundaryMs } from '../services/dashboardMetrics';
 
-export type HistoryPeriod = '30d' | '90d' | '1y' | 'all';
+export type HistoryPeriod = ChartPeriod | 'custom';
 
 interface HistoryViewProps {
   records: MeasurementRecord[];
   weightUnit?: WeightUnit;
+  defaultPeriod?: ChartPeriod;
   onSelectRecord: (record: MeasurementRecord) => void;
   onStartWeighing?: () => void;
 }
 
 const PERIOD_OPTIONS: Array<{ id: HistoryPeriod; label: string; summaryLabel: string; days?: number }> = [
   { id: '30d', label: '30 dias', summaryLabel: 'em 30 dias', days: 30 },
-  { id: '90d', label: '90 dias', summaryLabel: 'em 90 dias', days: 90 },
+  { id: '90d', label: '3 meses', summaryLabel: 'em 3 meses', days: 90 },
   { id: '1y', label: '1 ano', summaryLabel: 'em 1 ano', days: 365 },
-  { id: 'all', label: 'Tudo', summaryLabel: 'no total' }
+  { id: 'all', label: 'Tudo', summaryLabel: 'no total' },
+  { id: 'custom', label: 'Data', summaryLabel: 'no período' }
 ];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,23 +49,44 @@ function formatMeasurementDateTime(iso: string, now: Date = new Date()): string 
 export const HistoryView: React.FC<HistoryViewProps> = ({
   records,
   weightUnit = 'kg',
+  defaultPeriod = '90d',
   onSelectRecord,
   onStartWeighing
 }) => {
-  const [period, setPeriod] = useState<HistoryPeriod>('30d');
+  const [period, setPeriod] = useState<HistoryPeriod>(defaultPeriod);
+  const [customStartDate, setCustomStartDate] = useState<string>('');
+  const [customEndDate, setCustomEndDate] = useState<string>('');
+
+  useEffect(() => {
+    setPeriod(defaultPeriod);
+  }, [defaultPeriod]);
 
   const sortedRecords = useMemo(
     () => [...records].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
     [records]
   );
 
-  const activePeriodMeta = PERIOD_OPTIONS.find((opt) => opt.id === period) ?? PERIOD_OPTIONS[0];
+  const activePeriodMeta = PERIOD_OPTIONS.find((opt) => opt.id === period) ?? PERIOD_OPTIONS[1];
 
   const filteredRecords = useMemo(() => {
+    if (period === 'custom') {
+      const startMs = parseDateBoundaryMs(customStartDate, false);
+      const endMs = parseDateBoundaryMs(customEndDate, true);
+      let minMs = startMs ?? -Infinity;
+      let maxMs = endMs ?? Infinity;
+      if (startMs !== null && endMs !== null && startMs > endMs) {
+        minMs = parseDateBoundaryMs(customEndDate, false) ?? endMs;
+        maxMs = parseDateBoundaryMs(customStartDate, true) ?? startMs;
+      }
+      return sortedRecords.filter((rec) => {
+        const ms = new Date(rec.timestamp).getTime();
+        return Number.isFinite(ms) && ms >= minMs && ms <= maxMs;
+      });
+    }
     if (!activePeriodMeta.days) return sortedRecords;
     const cutoff = Date.now() - activePeriodMeta.days * DAY_MS;
     return sortedRecords.filter((rec) => new Date(rec.timestamp).getTime() >= cutoff);
-  }, [sortedRecords, activePeriodMeta.days]);
+  }, [sortedRecords, period, activePeriodMeta.days, customStartDate, customEndDate]);
 
   const summary = useMemo(() => {
     if (filteredRecords.length === 0) {
@@ -124,17 +148,46 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               type="button"
               onClick={() => setPeriod(opt.id)}
               aria-pressed={isActive}
-              className={`min-h-[44px] px-4 rounded-full text-sm font-semibold border transition-colors ${
+              className={`min-h-[44px] px-4 rounded-full text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
                 isActive
                   ? 'bg-brand text-on-brand border-brand'
                   : 'bg-surface text-text-secondary border-border hover:bg-brand-tint/40'
               }`}
             >
+              {opt.id === 'custom' && <Calendar className="w-4 h-4" aria-hidden="true" />}
               {opt.label}
             </button>
           );
         })}
       </div>
+
+      {period === 'custom' && (
+        <div
+          data-testid="history-custom-date-range"
+          className="bg-surface glass-surface border border-border rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3"
+        >
+          <label className="space-y-1">
+            <span className="text-xs font-semibold text-text-muted">Data inicial</span>
+            <input
+              type="date"
+              value={customStartDate}
+              onChange={(e) => setCustomStartDate(e.target.value)}
+              aria-label="Data inicial do histórico"
+              className="w-full min-h-[44px] px-3 rounded-xl bg-bg-app border border-border text-sm text-text-primary"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-xs font-semibold text-text-muted">Data final</span>
+            <input
+              type="date"
+              value={customEndDate}
+              onChange={(e) => setCustomEndDate(e.target.value)}
+              aria-label="Data final do histórico"
+              className="w-full min-h-[44px] px-3 rounded-xl bg-bg-app border border-border text-sm text-text-primary"
+            />
+          </label>
+        </div>
+      )}
 
       {/* Card de resumo */}
       <section

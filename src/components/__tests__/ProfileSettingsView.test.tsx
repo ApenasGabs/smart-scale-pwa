@@ -50,6 +50,7 @@ const settingsLbFt: AppSettings = {
   themeMode: 'light',
   glassEnabled: false,
   glassOpacity: null,
+  defaultChartPeriod: '90d',
   reminders: {
     weighInEnabled: true,
     weighInTime: '07:30',
@@ -231,6 +232,27 @@ describe('ProfileSettingsView e Perfil › Balança (APE-2244 / APE-972)', () =>
     );
     expect(aboutHtml).toContain('Versão e atualizações');
     expect(aboutHtml).toContain('Verificar atualizações');
+
+    const appearanceChartHtml = renderToStaticMarkup(
+      <ProfileSettingsView
+        user={userA}
+        users={[userA]}
+        records={records}
+        settings={{ ...settingsLbFt, defaultChartPeriod: '1y' }}
+        initialSubView="appearance"
+        onEditActiveProfile={noop}
+        onAddFamilyMember={noop}
+        onSelectUser={noop}
+        onDeleteUser={noop}
+        onUpdateSettings={noop}
+      />
+    );
+    expect(appearanceChartHtml).toContain('Período padrão dos gráficos');
+    expect(appearanceChartHtml).toContain('data-testid="default-chart-period-selector"');
+    expect(appearanceChartHtml).toContain('data-testid="chart-period-option-90d"');
+    expect(appearanceChartHtml).toContain('data-testid="chart-period-option-1y"');
+    expect(appearanceChartHtml).toContain('3 meses');
+    expect(appearanceChartHtml).toContain('1 ano');
   });
 
   it('reflete unidades lb e ft em DashboardHome, HistoryList e ReportAnalysisTab sem alterar kg no storage', () => {

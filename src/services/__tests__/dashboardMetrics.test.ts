@@ -5,7 +5,8 @@ import {
   buildTrendSeries,
   computeTrendSummary,
   formatPrivacyDelta,
-  formatPrivacyWeight
+  formatPrivacyWeight,
+  getChartPeriodHeading
 } from '../dashboardMetrics';
 import { StorageService } from '../storage';
 import { MeasurementRecord, UserProfile } from '../../types';
@@ -47,13 +48,14 @@ describe('dashboardMetrics', () => {
     expect(formatPrivacyDelta(-1.2, true)).toBe('***.** kg');
   });
 
-  it('filtra série temporal por período (7d, 30d, 90d, all) e ordena cronologicamente', () => {
+  it('filtra série temporal por período (7d, 30d, 90d, 1y, all, custom) e ordena cronologicamente', () => {
     const refDate = new Date('2026-12-05T12:00:00.000Z');
     const records = [
       makeRecord('r-now', 76.0, 1, refDate),
       makeRecord('r-20d', 77.5, 20, refDate),
       makeRecord('r-60d', 79.0, 60, refDate),
-      makeRecord('r-120d', 81.0, 120, refDate)
+      makeRecord('r-120d', 81.0, 120, refDate),
+      makeRecord('r-400d', 84.0, 400, refDate)
     ];
 
     const series7d = buildTrendSeries(records, 'weight', '7d', refDate);
@@ -65,8 +67,22 @@ describe('dashboardMetrics', () => {
     const series90d = buildTrendSeries(records, 'weight', '90d', refDate);
     expect(series90d.map((p) => p.id)).toEqual(['r-60d', 'r-20d', 'r-now']);
 
+    const series1y = buildTrendSeries(records, 'weight', '1y', refDate);
+    expect(series1y.map((p) => p.id)).toEqual(['r-120d', 'r-60d', 'r-20d', 'r-now']);
+
     const seriesAll = buildTrendSeries(records, 'weight', 'all', refDate);
-    expect(seriesAll.map((p) => p.id)).toEqual(['r-120d', 'r-60d', 'r-20d', 'r-now']);
+    expect(seriesAll.map((p) => p.id)).toEqual(['r-400d', 'r-120d', 'r-60d', 'r-20d', 'r-now']);
+
+    const seriesCustom = buildTrendSeries(records, 'weight', 'custom', refDate, 'kg', {
+      startDate: '2026-08-01',
+      endDate: '2026-11-20'
+    });
+    expect(seriesCustom.map((p) => p.id)).toEqual(['r-120d', 'r-60d', 'r-20d']);
+
+    expect(getChartPeriodHeading('30d')).toBe('Últimos 30 dias');
+    expect(getChartPeriodHeading('90d')).toBe('Últimos 3 meses');
+    expect(getChartPeriodHeading('1y')).toBe('Último 1 ano');
+    expect(getChartPeriodHeading('all')).toBe('Todo o período');
 
     const summary = computeTrendSummary(series30d);
     expect(summary.latestValue).toBe(76.0);
@@ -103,10 +119,12 @@ describe('StorageService settings e habitLogs', () => {
     });
   });
 
-  it('persiste privacyMode e registros de hábitos por usuário', () => {
+  it('persiste privacyMode, defaultChartPeriod (padrão 90d) e registros de hábitos por usuário', () => {
     expect(StorageService.getSettings().privacyMode).toBe(false);
-    StorageService.saveSettings({ privacyMode: true });
+    expect(StorageService.getSettings().defaultChartPeriod).toBe('90d');
+    StorageService.saveSettings({ privacyMode: true, defaultChartPeriod: '1y' });
     expect(StorageService.getSettings().privacyMode).toBe(true);
+    expect(StorageService.getSettings().defaultChartPeriod).toBe('1y');
 
     StorageService.saveHabitLog({
       id: 'h-1',

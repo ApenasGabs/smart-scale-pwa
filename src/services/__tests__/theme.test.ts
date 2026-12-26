@@ -8,6 +8,7 @@ describe('theme service', () => {
   let classSet: Set<string>;
   let styleMap: Map<string, string>;
   let colorSchemeValue: string;
+  let backgroundColorValue: string;
   let dataset: Record<string, string>;
   let metaContent: string;
 
@@ -15,6 +16,7 @@ describe('theme service', () => {
     classSet = new Set<string>();
     styleMap = new Map<string, string>();
     colorSchemeValue = '';
+    backgroundColorValue = '';
     dataset = {};
     metaContent = '';
 
@@ -30,6 +32,12 @@ describe('theme service', () => {
         },
         get colorScheme(): string {
           return colorSchemeValue;
+        },
+        set backgroundColor(v: string) {
+          backgroundColorValue = v;
+        },
+        get backgroundColor(): string {
+          return backgroundColorValue;
         },
         setProperty: (k: string, v: string) => styleMap.set(k, v)
       }
@@ -71,6 +79,7 @@ describe('theme service', () => {
     expect(styleMap.get('--glass-opacity')).toBe('65%');
     expect(styleMap.get('--glass-frost')).toBe('16px');
     expect(colorSchemeValue).toBe('light');
+    expect(backgroundColorValue).toBe('#F8F9FA');
     expect(metaContent).toBe('#F8F9FA');
   });
 
@@ -85,12 +94,15 @@ describe('theme service', () => {
     expect(dataset.glass).toBe('on');
     expect(styleMap.get('--glass-opacity')).toBe('12%');
     expect(colorSchemeValue).toBe('dark');
+    expect(backgroundColorValue).toBe('#0A0E1B');
     expect(metaContent).toBe('#0A0E1B');
 
     applyThemeToDocument('dark', { glassEnabled: false });
+    expect(backgroundColorValue).toBe('#0F172A');
     expect(metaContent).toBe('#0F172A');
 
     applyThemeToDocument('light', { glassEnabled: true });
+    expect(backgroundColorValue).toBe('#EEF3FC');
     expect(metaContent).toBe('#EEF3FC');
 
     applyThemeToDocument('dark', { glassEnabled: true, glassOpacity: 48 });

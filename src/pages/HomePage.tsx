@@ -153,6 +153,7 @@ export const HomePage: React.FC = () => {
           diagnosticPackets={diagnosticPackets}
           weightUnit={settings.weightUnit}
           heightUnit={settings.heightUnit}
+          defaultChartPeriod={settings.defaultChartPeriod}
           onTogglePrivacy={handleTogglePrivacy}
           onOpenHistory={() => setActiveTab('history')}
           onSelectRecord={(rec) => setSelectedRecordId(rec.id)}
