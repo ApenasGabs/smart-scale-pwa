@@ -267,11 +267,11 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
       aria-modal="true"
       aria-label="Pesar Pet em 2 etapas"
       data-testid="pet-weigh-wizard-modal"
-      className="fixed inset-0 z-50 bg-scrim/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-scrim/50 dark:bg-scrim/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden bg-surface border border-border rounded-t-3xl sm:rounded-3xl shadow-2xl"
+        className="w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden bg-surface glass-surface border border-border rounded-t-3xl sm:rounded-3xl shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

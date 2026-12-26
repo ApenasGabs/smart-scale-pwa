@@ -175,11 +175,11 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
       aria-modal="true"
       aria-label={pet ? `Editar pet ${pet.name}` : 'Cadastrar novo pet'}
       data-testid="pet-profile-modal"
-      className="fixed inset-0 z-50 bg-scrim/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 bg-scrim/50 dark:bg-scrim/65 flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden bg-surface border border-border rounded-3xl shadow-2xl"
+        className="relative w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden bg-surface glass-surface border border-border rounded-3xl shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -365,7 +365,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                     onChange={(e) => setReminderEnabled(e.target.checked)}
                     className="sr-only peer"
                   />
-                  <div className="w-10 h-5 bg-border rounded-full peer peer-checked:bg-brand relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-surface after:transition-transform peer-checked:after:translate-x-5" />
+                  <div className="w-10 h-5 bg-border rounded-full peer peer-checked:bg-brand relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-on-brand after:transition-transform peer-checked:after:translate-x-5" />
                 </label>
               </div>
 
@@ -534,7 +534,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
           {/* Ações finais */}
           <div
             data-testid="pet-profile-modal-footer"
-            className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-border bg-surface"
+            className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-border"
           >
             {pet && onDelete && (
               confirmDelete ? (

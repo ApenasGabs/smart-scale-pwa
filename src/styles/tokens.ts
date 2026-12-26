@@ -158,9 +158,9 @@ export const applyTokensToRoot = (
 
   (Object.keys(palette) as Array<keyof ClinicalColorPalette>).forEach((key) => {
     root.style.setProperty(`--color-${key}`, palette[key]);
+    root.style.setProperty(`--color-${key}-rgb`, hexToRgbChannels(palette[key]));
   });
 
-  root.style.setProperty('--color-surface-rgb', hexToRgbChannels(palette.surface));
   root.style.setProperty('--color-glass-border-rgb', hexToRgbChannels(palette['glass-border']));
   root.style.setProperty('--glass-frost', `${CLINICAL_PRECISION_TOKENS.glass.frost}px`);
   root.style.setProperty('--glass-opacity', `${opacity}%`);

@@ -75,6 +75,9 @@ describe('HistoryList e HistoryComparisonModal', () => {
     );
 
     expect(html).toContain('data-testid="history-comparison-modal"');
+    expect(html).toContain('bg-scrim/50 dark:bg-scrim/65');
+    expect(html).not.toContain('backdrop-blur-sm');
+    expect(html).toContain('bg-surface glass-surface');
     expect(html).toContain('Comparação Lado a Lado');
     expect(html).toContain('Anterior');
     expect(html).toContain('Mais recente');

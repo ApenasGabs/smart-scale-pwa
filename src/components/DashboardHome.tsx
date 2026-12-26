@@ -562,7 +562,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   href={ANDROID_APK_RELEASES_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-brand font-semibold underline"
+                  className="text-brand dark:text-text-primary font-semibold underline"
                 >
                   App Android (.apk) nas GitHub Releases
                 </a>

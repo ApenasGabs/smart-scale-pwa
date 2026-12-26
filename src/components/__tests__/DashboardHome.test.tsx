@@ -130,14 +130,16 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     const chartHtml = renderToStaticMarkup(
       <TrendChartModal isOpen={true} records={records} privacyMode={false} onClose={noop} />
     );
-    expect(chartHtml).toContain('Evolução Temporal');
+    expect(chartHtml).toContain('Tendência — 30 dias');
     expect(chartHtml).toContain('Gordura %');
     expect(chartHtml).toContain('Massa Muscular');
     expect(chartHtml).toContain('7d');
     expect(chartHtml).toContain('30d');
     expect(chartHtml).toContain('90d');
     expect(chartHtml).toContain('Tudo');
-    expect(chartHtml).toContain('bg-surface');
+    expect(chartHtml).toContain('bg-surface glass-surface');
+    expect(chartHtml).toContain('bg-scrim/50 dark:bg-scrim/65');
+    expect(chartHtml).not.toContain('backdrop-blur-sm');
     expect(chartHtml).toContain('max-h-[90dvh]');
     expect(chartHtml).not.toContain('bg-slate-900');
 
@@ -171,6 +173,9 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(sheetHtml).toContain('Pesar um pet');
     expect(sheetHtml).toContain('Importar planilha OKOK');
     expect(sheetHtml).toContain('Fechar');
+    expect(sheetHtml).toContain('bg-scrim/55');
+    expect(sheetHtml).not.toContain('glass-surface');
+    expect(sheetHtml).not.toContain('backdrop-blur');
 
     const manualHtml = renderToStaticMarkup(
       <ManualWeightModal
