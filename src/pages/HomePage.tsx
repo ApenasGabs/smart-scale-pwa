@@ -31,6 +31,7 @@ export const HomePage: React.FC = () => {
     settings,
     syncStatus,
     otaResult,
+    isFocusedFlow,
     pets,
     petMeasurements,
     setUserModalCreateNew,
@@ -61,6 +62,7 @@ export const HomePage: React.FC = () => {
 
   return (
     <>
+      {!isFocusedFlow && (
       <header className="px-4 pt-3 pb-1">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-2 min-w-0">
           <button
@@ -130,9 +132,10 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </header>
+      )}
 
       <main className="max-w-3xl w-full mx-auto p-4 flex-1">
-        <NativeUpdateBanner otaResult={otaResult} />
+        {!isFocusedFlow && <NativeUpdateBanner otaResult={otaResult} />}
         <DashboardHome
           user={user}
           records={records}

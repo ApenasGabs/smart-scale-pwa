@@ -448,7 +448,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       records.find((r) => r.id === id) ??
       StorageService.getMeasurements().find((r) => r.id === id);
     StorageService.deleteMeasurement(id);
-    void PhotoStorageService.deletePhoto(id).catch(() => {});
+    void PhotoStorageService.deletePhoto(id).catch((err: unknown) => {
+      console.warn('Falha ao remover foto local da medição:', err);
+    });
     if (recordToDelete) {
       void sheetsSyncService.enqueueAndSyncMeasurementDeletion(recordToDelete);
     } else {

@@ -9,6 +9,7 @@ export const WeighingPage: React.FC = () => {
     status,
     reading,
     deviceName,
+    errorMessage,
     settings,
     latestRecord,
     records,
@@ -23,6 +24,7 @@ export const WeighingPage: React.FC = () => {
         status={status}
         reading={reading}
         deviceName={deviceName}
+        errorMessage={errorMessage}
         weightUnit={settings.weightUnit}
         onCancel={handleCancelWeighingFlow}
         onManualFallback={() => {

@@ -7,12 +7,14 @@ describe('theme service', () => {
 
   let classSet: Set<string>;
   let styleMap: Map<string, string>;
+  let colorSchemeValue: string;
   let dataset: Record<string, string>;
   let metaContent: string;
 
   beforeEach(() => {
     classSet = new Set<string>();
     styleMap = new Map<string, string>();
+    colorSchemeValue = '';
     dataset = {};
     metaContent = '';
 
@@ -23,6 +25,12 @@ describe('theme service', () => {
         remove: (c: string) => classSet.delete(c)
       },
       style: {
+        set colorScheme(v: string) {
+          colorSchemeValue = v;
+        },
+        get colorScheme(): string {
+          return colorSchemeValue;
+        },
         setProperty: (k: string, v: string) => styleMap.set(k, v)
       }
     };
@@ -62,6 +70,7 @@ describe('theme service', () => {
     expect(dataset.glass).toBe('off');
     expect(styleMap.get('--glass-opacity')).toBe('65%');
     expect(styleMap.get('--glass-frost')).toBe('16px');
+    expect(colorSchemeValue).toBe('light');
     expect(metaContent).toBe('#F8F9FA');
   });
 
@@ -75,6 +84,7 @@ describe('theme service', () => {
     expect(dataset.theme).toBe('dark');
     expect(dataset.glass).toBe('on');
     expect(styleMap.get('--glass-opacity')).toBe('12%');
+    expect(colorSchemeValue).toBe('dark');
     expect(metaContent).toBe('#0A0E1B');
 
     applyThemeToDocument('dark', { glassEnabled: false });
