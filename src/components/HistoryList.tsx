@@ -5,7 +5,11 @@ import {
   formatWeight,
   formatWeightValue
 } from '../services/units';
-import { OkokImportResult, StorageService } from '../services/storage';
+import {
+  buildOkokImportBanner,
+  OkokImportResult,
+  StorageService
+} from '../services/storage';
 import {
   filterMeasurements,
   formatSignedDelta,
@@ -192,25 +196,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
     setIsImporting(true);
     try {
       const result = await StorageService.importFromOKOKFile(file, user);
-      if (result.totalParsed === 0) {
-        setImportBanner({
-          kind: 'error',
-          message:
-            'Nenhum registro válido encontrado. Verifique se o arquivo é uma planilha OKOK (.xls ou .csv).'
-        });
-      } else if (result.importedCount === 0 && result.skippedCount > 0) {
-        setImportBanner({
-          kind: 'warning',
-          message: `Nenhuma medição nova importada: ${result.skippedCount} registro(s) ignorado(s) por já existirem no histórico.`
-        });
-      } else {
-        const extraInvalid =
-          result.invalidCount > 0 ? ` • ${result.invalidCount} linha(s) inválida(s)` : '';
-        setImportBanner({
-          kind: 'success',
-          message: `Importação concluída: ${result.importedCount} importada(s) • ${result.skippedCount} duplicada(s) ignorada(s)${extraInvalid}.`
-        });
-      }
+      setImportBanner(buildOkokImportBanner(result, 'okok'));
       onImportComplete?.(result);
     } catch {
       setImportBanner({

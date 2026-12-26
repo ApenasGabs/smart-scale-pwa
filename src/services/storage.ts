@@ -168,7 +168,9 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // Body fat %
   'percentagem de gordura (%)': 'bodyFatPercentage',
   'percentagem de gordura(%)': 'bodyFatPercentage',
+  'percentagem de gordura': 'bodyFatPercentage',
   'percentual de gordura (%)': 'bodyFatPercentage',
+  'percentual de gordura': 'bodyFatPercentage',
   'gordura corporal (%)': 'bodyFatPercentage',
   'gordura (%)': 'bodyFatPercentage',
   'body fat (%)': 'bodyFatPercentage',
@@ -180,6 +182,7 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // Fat mass kg
   'peso da gordura (kg)': 'fatMassKg',
   'peso da gordura(kg)': 'fatMassKg',
+  'peso da gordura': 'fatMassKg',
   'massa gorda (kg)': 'fatMassKg',
   'fat mass (kg)': 'fatMassKg',
   'fat mass(kg)': 'fatMassKg',
@@ -188,13 +191,16 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // Obesity %
   'obesidade (%)': 'obesityPercentage',
   'obesidade(%)': 'obesityPercentage',
+  obesidade: 'obesityPercentage',
   'obesity (%)': 'obesityPercentage',
   'obesity(%)': 'obesityPercentage',
+  obesity: 'obesityPercentage',
   obesity_percentage: 'obesityPercentage',
 
   // Muscle %
   'registro de massa muscular (%)': 'musclePercentage',
   'registro de massa muscular(%)': 'musclePercentage',
+  'registro de massa muscular': 'musclePercentage',
   'taxa de massa muscular (%)': 'musclePercentage',
   'massa muscular (%)': 'musclePercentage',
   'muscle (%)': 'musclePercentage',
@@ -206,6 +212,7 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // Muscle mass kg
   'peso da massa muscular (kg)': 'muscleMassKg',
   'peso da massa muscular(kg)': 'muscleMassKg',
+  'peso da massa muscular': 'muscleMassKg',
   'massa muscular (kg)': 'muscleMassKg',
   'muscle mass (kg)': 'muscleMassKg',
   'muscle mass(kg)': 'muscleMassKg',
@@ -214,6 +221,7 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // Skeletal muscle %
   'percentual da massa muscular esqueletica (%)': 'skeletalMusclePercentage',
   'percentual da massa muscular esqueletica(%)': 'skeletalMusclePercentage',
+  'percentual da massa muscular esqueletica': 'skeletalMusclePercentage',
   'massa muscular esqueletica (%)': 'skeletalMusclePercentage',
   'skeletal muscle (%)': 'skeletalMusclePercentage',
   'skeletal muscle(%)': 'skeletalMusclePercentage',
@@ -222,6 +230,7 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // Skeletal muscle kg
   'peso da massa muscular esqueletica (kg)': 'skeletalMuscleMassKg',
   'peso da massa muscular esqueletica(kg)': 'skeletalMuscleMassKg',
+  'peso da massa muscular esqueletica': 'skeletalMuscleMassKg',
   'massa muscular esqueletica (kg)': 'skeletalMuscleMassKg',
   'skeletal muscle mass (kg)': 'skeletalMuscleMassKg',
   'skeletal muscle mass(kg)': 'skeletalMuscleMassKg',
@@ -230,6 +239,7 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // Protein %
   'proteina (%)': 'proteinPercentage',
   'proteina(%)': 'proteinPercentage',
+  proteina: 'proteinPercentage',
   'protein (%)': 'proteinPercentage',
   'protein(%)': 'proteinPercentage',
   protein_percentage: 'proteinPercentage',
@@ -237,6 +247,7 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // Water %
   'agua (%)': 'waterPercentage',
   'agua(%)': 'waterPercentage',
+  agua: 'waterPercentage',
   'agua corporal (%)': 'waterPercentage',
   'water (%)': 'waterPercentage',
   'water(%)': 'waterPercentage',
@@ -247,6 +258,7 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // Water liters / mass
   'peso da agua (kg)': 'waterLiters',
   'peso da agua(kg)': 'waterLiters',
+  'peso da agua': 'waterLiters',
   'peso da agua (l)': 'waterLiters',
   'peso da agua (kg/l)': 'waterLiters',
   'volume de agua (l)': 'waterLiters',
@@ -260,6 +272,7 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   'metabolismo (kcal)': 'bmrKcal',
   'metabolismo(kcal)': 'bmrKcal',
   'metabolismo basal': 'bmrKcal',
+  metabolismo: 'bmrKcal',
   tmb: 'bmrKcal',
   'bmr (kcal)': 'bmrKcal',
   'bmr(kcal)': 'bmrKcal',
@@ -269,6 +282,7 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // Bone mass
   'ossos (kg)': 'boneMassKg',
   'ossos(kg)': 'boneMassKg',
+  ossos: 'boneMassKg',
   'massa ossea (kg)': 'boneMassKg',
   'bone mass (kg)': 'boneMassKg',
   'bone mass(kg)': 'boneMassKg',
@@ -283,6 +297,7 @@ const HEADER_ALIASES: Record<string, OkokFieldKey> = {
   // LBM
   'lbm (kg)': 'leanBodyMassKg',
   'lbm(kg)': 'leanBodyMassKg',
+  lbm: 'leanBodyMassKg',
   'massa livre de gordura (kg)': 'leanBodyMassKg',
   'massa magra (kg)': 'leanBodyMassKg',
   'lean body mass (kg)': 'leanBodyMassKg',
@@ -523,6 +538,118 @@ export const parseRowTimestamp = (
   }
 
   return null;
+};
+
+export interface OkokDateRange {
+  start: { year: number; month: number; day: number };
+  end: { year: number; month: number; day: number };
+}
+
+export const extractOkokDateRange = (metadataRows: SpreadsheetCell[][]): OkokDateRange | null => {
+  const pattern = /(\d{4})[/-](\d{1,2})[/-](\d{1,2})\s*[~–—]\s*(\d{4})[/-](\d{1,2})[/-](\d{1,2})/;
+  for (const row of metadataRows) {
+    for (const cell of row) {
+      if (cell === null || cell === undefined) continue;
+      const match = String(cell).match(pattern);
+      if (!match) continue;
+      const start = {
+        year: Number(match[1]),
+        month: Number(match[2]),
+        day: Number(match[3])
+      };
+      const end = {
+        year: Number(match[4]),
+        month: Number(match[5]),
+        day: Number(match[6])
+      };
+      const startDate = new Date(start.year, start.month - 1, start.day);
+      const endDate = new Date(end.year, end.month - 1, end.day);
+      const validStart =
+        startDate.getFullYear() === start.year &&
+        startDate.getMonth() === start.month - 1 &&
+        startDate.getDate() === start.day;
+      const validEnd =
+        endDate.getFullYear() === end.year &&
+        endDate.getMonth() === end.month - 1 &&
+        endDate.getDate() === end.day;
+      if (validStart && validEnd && startDate.getTime() <= endDate.getTime()) {
+        return { start, end };
+      }
+    }
+  }
+  return null;
+};
+
+interface ParsedMonthDay {
+  month: number;
+  day: number;
+  inlineTime: { hour: number; minute: number; second: number } | null;
+}
+
+const parseMonthDayCell = (dateCell: SpreadsheetCell | undefined): ParsedMonthDay | null => {
+  if (dateCell === undefined || dateCell === null || typeof dateCell !== 'string') {
+    return null;
+  }
+  const str = dateCell.trim();
+  const match = str.match(
+    /^(\d{1,2})[/-](\d{1,2})(?:[\sT]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:am|pm))?))?$/i
+  );
+  if (!match) return null;
+
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+  const inlineTime = match[3] ? parseTimeParts(match[3]) : null;
+  return { month, day, inlineTime };
+};
+
+export interface ImportFeedbackBanner {
+  kind: 'success' | 'warning' | 'error';
+  message: string;
+}
+
+export const buildOkokImportBanner = (
+  result: Pick<OkokImportResult, 'totalParsed' | 'importedCount' | 'skippedCount' | 'invalidCount'>,
+  source: 'csv' | 'okok' = 'okok'
+): ImportFeedbackBanner => {
+  if (result.totalParsed === 0) {
+    return {
+      kind: 'error',
+      message:
+        source === 'csv'
+          ? 'Nenhum registro válido encontrado. Verifique se o arquivo CSV foi exportado por este app.'
+          : 'Nenhum registro válido encontrado. Verifique se o arquivo é uma planilha OKOK (.xls ou .csv).'
+    };
+  }
+
+  if (result.importedCount === 0 && result.skippedCount === 0 && result.invalidCount > 0) {
+    return {
+      kind: 'error',
+      message: `Nenhuma pesagem importada: ${result.invalidCount} linha(s) inválida(s). Verifique o formato do arquivo.`
+    };
+  }
+
+  if (result.importedCount === 0 && result.skippedCount > 0) {
+    const extraInvalid =
+      result.invalidCount > 0 ? ` · ${result.invalidCount} linha(s) inválida(s)` : '';
+    return {
+      kind: 'warning',
+      message: `Nenhuma pesagem nova importada: ${result.skippedCount} registro(s) ignorado(s) por já existirem${extraInvalid}.`
+    };
+  }
+
+  if (result.invalidCount > 0) {
+    return {
+      kind: 'warning',
+      message: `Importação parcial: ${result.importedCount} importada(s) · ${result.skippedCount} duplicada(s) ignorada(s) · ${result.invalidCount} linha(s) inválida(s).`
+    };
+  }
+
+  return {
+    kind: 'success',
+    message: `Importação concluída: ${result.importedCount} importada(s) · ${result.skippedCount} duplicada(s) ignorada(s).`
+  };
 };
 
 export const getTimestampDedupKey = (isoTimestamp: string): string => {
@@ -982,6 +1109,7 @@ export const StorageService = {
     }
 
     const { headerRowIdx, colMap } = headerInfo;
+    const dateRange = extractOkokDateRange(rows.slice(0, headerRowIdx));
     const allExisting = this.getMeasurements();
     const existingKeys = new Set<string>(
       allExisting
@@ -989,28 +1117,126 @@ export const StorageService = {
         .map(r => getTimestampDedupKey(r.timestamp))
     );
 
-    const importedRecords: MeasurementRecord[] = [];
-    let skippedCount = 0;
-    let invalidCount = 0;
-    let totalParsed = 0;
-
+    const dataRows: SpreadsheetCell[][] = [];
     for (let i = headerRowIdx + 1; i < rows.length; i++) {
       const row = rows[i];
       if (!row || row.every(cell => cell === null || String(cell).trim() === '')) {
         continue;
       }
-      totalParsed++;
+      dataRows.push(row);
+    }
 
-      const dateIdx = colMap.get('date');
-      const timeIdx = colMap.get('time');
-      const datetimeIdx = colMap.get('datetime');
+    const dateIdx = colMap.get('date');
+    const timeIdx = colMap.get('time');
+    const datetimeIdx = colMap.get('datetime');
+    const ageIdx = colMap.get('age');
 
-      const measurementDate = parseRowTimestamp(
-        dateIdx !== undefined ? row[dateIdx] : undefined,
-        timeIdx !== undefined ? row[timeIdx] : undefined,
-        datetimeIdx !== undefined ? row[datetimeIdx] : undefined,
+    // Detecta se datas MM-DD estão em ordem crescente (padrão OKOK é decrescente)
+    let isAscendingMonthDay = false;
+    if (dateRange && dateIdx !== undefined && dataRows.length > 0) {
+      const firstMd = parseMonthDayCell(dataRows[0][dateIdx]);
+      const lastMd = parseMonthDayCell(dataRows[dataRows.length - 1][dateIdx]);
+      const startDiffersFromEnd =
+        dateRange.start.month !== dateRange.end.month ||
+        dateRange.start.day !== dateRange.end.day;
+      if (
+        firstMd &&
+        lastMd &&
+        startDiffersFromEnd &&
+        firstMd.month === dateRange.start.month &&
+        firstMd.day === dateRange.start.day &&
+        lastMd.month === dateRange.end.month &&
+        lastMd.day === dateRange.end.day
+      ) {
+        isAscendingMonthDay = true;
+      }
+    }
+
+    let inferredYear = dateRange
+      ? isAscendingMonthDay
+        ? dateRange.start.year
+        : dateRange.end.year
+      : new Date().getFullYear();
+    let prevMonthDayKey: number | null = null;
+    let prevAge: number | undefined;
+
+    const importedRecords: MeasurementRecord[] = [];
+    let skippedCount = 0;
+    let invalidCount = 0;
+    const totalParsed = dataRows.length;
+
+    for (const row of dataRows) {
+      const dateCell = dateIdx !== undefined ? row[dateIdx] : undefined;
+      const timeCell = timeIdx !== undefined ? row[timeIdx] : undefined;
+      const datetimeCell = datetimeIdx !== undefined ? row[datetimeIdx] : undefined;
+      const curAge = ageIdx !== undefined ? parseOptionalNumber(row[ageIdx]) : undefined;
+
+      let measurementDate = parseRowTimestamp(
+        dateCell,
+        timeCell,
+        datetimeCell,
         is1904DateMode
       );
+
+      if (!measurementDate) {
+        const md = parseMonthDayCell(dateCell);
+        if (md) {
+          const curMonthDayKey = md.month * 100 + md.day;
+          if (prevMonthDayKey !== null) {
+            if (isAscendingMonthDay) {
+              if (curMonthDayKey < prevMonthDayKey) {
+                inferredYear += 1;
+              } else if (
+                curAge !== undefined &&
+                prevAge !== undefined &&
+                curAge - prevAge >= 2
+              ) {
+                inferredYear += Math.round(curAge - prevAge) - 1;
+              }
+              if (dateRange && inferredYear > dateRange.end.year) {
+                inferredYear = dateRange.end.year;
+              }
+            } else {
+              if (curMonthDayKey > prevMonthDayKey) {
+                inferredYear -= 1;
+              } else if (
+                curAge !== undefined &&
+                prevAge !== undefined &&
+                prevAge - curAge >= 2
+              ) {
+                inferredYear -= Math.round(prevAge - curAge) - 1;
+              }
+              if (dateRange && inferredYear < dateRange.start.year) {
+                inferredYear = dateRange.start.year;
+              }
+            }
+          }
+
+          const parsedTime = parseTimeParts(timeCell);
+          const t = parsedTime ?? md.inlineTime ?? { hour: 0, minute: 0, second: 0 };
+          const candidate = new Date(
+            inferredYear,
+            md.month - 1,
+            md.day,
+            t.hour,
+            t.minute,
+            t.second
+          );
+          if (
+            candidate.getFullYear() === inferredYear &&
+            candidate.getMonth() === md.month - 1 &&
+            candidate.getDate() === md.day
+          ) {
+            measurementDate = candidate;
+            prevMonthDayKey = curMonthDayKey;
+            if (curAge !== undefined) prevAge = curAge;
+          }
+        }
+      } else {
+        inferredYear = measurementDate.getFullYear();
+        prevMonthDayKey = (measurementDate.getMonth() + 1) * 100 + measurementDate.getDate();
+        if (curAge !== undefined) prevAge = curAge;
+      }
 
       if (!measurementDate) {
         invalidCount++;
