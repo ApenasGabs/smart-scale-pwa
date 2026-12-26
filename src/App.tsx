@@ -575,7 +575,7 @@ export const App: React.FC = () => {
               {syncStatus.kind === 'syncing' ? (
                 <RefreshCw className="w-5 h-5 animate-spin text-brand" strokeWidth={2} />
               ) : syncStatus.kind === 'error' ? (
-                <AlertCircle className="w-5 h-5 text-rose-500" strokeWidth={2} />
+                <AlertCircle className="w-5 h-5 text-danger" strokeWidth={2} />
               ) : syncStatus.kind === 'unconfigured' ? (
                 <CloudOff className="w-5 h-5" strokeWidth={2} />
               ) : (
@@ -586,7 +586,7 @@ export const App: React.FC = () => {
                   aria-hidden="true"
                   className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full ${
                     syncStatus.kind === 'error'
-                      ? 'bg-rose-500'
+                      ? 'bg-danger'
                       : syncStatus.kind === 'pending'
                         ? 'bg-warning'
                         : 'bg-success'
@@ -791,14 +791,14 @@ export const App: React.FC = () => {
             )}
 
             {activeTab === 'about' && (
-              <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-5 animate-fade-in text-sm text-slate-700 dark:text-slate-300">
+              <div className="p-6 bg-surface glass-surface border border-border rounded-2xl space-y-5 animate-fade-in text-sm text-text-secondary">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 bg-brand-tint text-brand rounded-2xl">
-                    <ShieldCheck className="w-6 h-6" />
+                    <ShieldCheck className="w-6 h-6" aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">Privacidade & Código Aberto</h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Alternativa livre e sem rastreamento ao app OKOK</p>
+                    <h3 className="text-lg font-bold text-text-primary">Privacidade & Código Aberto</h3>
+                    <p className="text-xs text-text-muted">Alternativa livre e sem rastreamento ao app OKOK</p>
                   </div>
                 </div>
 
@@ -806,9 +806,9 @@ export const App: React.FC = () => {
                   <p>
                     O <strong>SmartScale PWA</strong> foi desenvolvido para conectar diretamente a balanças corporais inteligentes baseadas no protocolo <strong>Chipsea / OKOK</strong> através da <strong>Web Bluetooth API</strong>.
                   </p>
-                  <div className="p-3.5 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-xl space-y-1.5">
-                    <h4 className="font-semibold text-slate-900 dark:text-white text-xs">Diferenciais e Garantias:</h4>
-                    <ul className="list-disc list-inside space-y-1 text-slate-700 dark:text-slate-300">
+                  <div className="p-3.5 bg-bg-app border border-border rounded-xl space-y-1.5">
+                    <h4 className="font-semibold text-text-primary text-xs">Diferenciais e Garantias:</h4>
+                    <ul className="list-disc list-inside space-y-1 text-text-secondary">
                       <li><strong>Zero Anúncios:</strong> Sem telas de publicidade ou cadastros forçados.</li>
                       <li><strong>100% Offline:</strong> Todos os seus dados corporais permanecem salvos apenas no seu navegador.</li>
                       <li><strong>Algoritmos do openScale:</strong> Modelos matemáticos de Deurenberg, Kushner e Mifflin-St Jeor para cálculo preciso de gordura, água e massa magra.</li>
@@ -817,7 +817,7 @@ export const App: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-text-muted">
                   <span>Licença GNU GPLv3</span>
                   <a
                     href="https://github.com/ApenasGabs/smart-scale-pwa"

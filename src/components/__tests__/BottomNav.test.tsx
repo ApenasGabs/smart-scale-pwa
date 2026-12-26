@@ -34,6 +34,8 @@ describe('BottomNav (4 itens + acessibilidade) e tema', () => {
     expect(html).toContain('min-w-[44px]');
     expect(html).toContain('text-xs');
     expect(html).not.toContain('text-[11px]');
+    expect(html).toContain('bg-surface glass-surface border-t border-border');
+    expect(html).toContain('text-text-muted');
   });
 
   it('marca o item ativo com aria-current="page", cor brand e peso 700', () => {

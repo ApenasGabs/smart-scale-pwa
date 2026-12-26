@@ -39,13 +39,12 @@ import {
 import { ScaleGauge } from './ScaleGauge';
 import { HabitsSection } from './HabitsSection';
 import { PetsSection } from './PetsSection';
+import { BottomBar } from './BottomBar';
 import {
   Bluetooth,
   Check,
   Copy,
   Minus,
-  MoreHorizontal,
-  Scale,
   TrendingDown,
   TrendingUp
 } from 'lucide-react';
@@ -232,48 +231,54 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
 
         {/* Peso grande */}
         <div className="space-y-1">
-          <div className="flex items-baseline gap-2" data-testid="dashboard-weight-value">
-            <span
-              className={
-                displayWeight === null
-                  ? 'font-sans font-light text-6xl sm:text-7xl leading-none tracking-wider text-text-muted'
-                  : 'font-display font-extrabold text-[88px] sm:text-[107px] leading-none tracking-tight text-text-primary'
-              }
-            >
-              {formattedWeightNumber}
-            </span>
-            <span
-              className={`font-display font-bold text-4xl ${
-                displayWeight === null ? 'text-text-muted' : 'text-text-secondary'
-              }`}
-            >
-              {weightUnit}
-            </span>
-          </div>
-
-          {comparisons?.previous ? (
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
+          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+            <div className="flex items-baseline gap-2" data-testid="dashboard-weight-value">
               <span
-                className={`inline-flex items-center gap-1 ${
-                  comparisons.previous.trend === 'down'
-                    ? 'text-success'
-                    : comparisons.previous.trend === 'up'
-                      ? 'text-warning'
-                      : 'text-text-muted'
+                className={
+                  displayWeight === null
+                    ? 'font-sans font-light text-6xl sm:text-7xl leading-none tracking-wider text-text-muted'
+                    : 'font-display font-extrabold text-[88px] sm:text-[107px] leading-none tracking-tight text-text-primary'
+                }
+              >
+                {formattedWeightNumber}
+              </span>
+              <span
+                className={`font-display font-bold text-4xl ${
+                  displayWeight === null ? 'text-text-muted' : 'text-text-secondary'
                 }`}
               >
-                {comparisons.previous.trend === 'down' ? (
-                  <TrendingDown className="w-4 h-4" strokeWidth={2} />
-                ) : comparisons.previous.trend === 'up' ? (
-                  <TrendingUp className="w-4 h-4" strokeWidth={2} />
-                ) : (
-                  <Minus className="w-4 h-4" strokeWidth={2} />
-                )}
-                {formatPrivacyDelta(comparisons.previous.weightDeltaKg, privacyMode, weightUnit).replace('.', ',')}
+                {weightUnit}
               </span>
-              <span className="text-xs font-medium text-text-muted">desde a última vez</span>
-            </p>
-          ) : (
+            </div>
+
+            {comparisons?.previous ? (
+              <div className="pb-1">
+                <p className="flex items-center gap-1 text-sm font-semibold">
+                  <span
+                    className={`inline-flex items-center gap-1 ${
+                      comparisons.previous.trend === 'down'
+                        ? 'text-success'
+                        : comparisons.previous.trend === 'up'
+                          ? 'text-warning'
+                          : 'text-text-muted'
+                    }`}
+                  >
+                    {comparisons.previous.trend === 'down' ? (
+                      <TrendingDown className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                    ) : comparisons.previous.trend === 'up' ? (
+                      <TrendingUp className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <Minus className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                    )}
+                    {formatPrivacyDelta(comparisons.previous.weightDeltaKg, privacyMode, weightUnit).replace('.', ',')}
+                  </span>
+                </p>
+                <p className="text-xs font-medium text-text-muted">desde a última vez</p>
+              </div>
+            ) : null}
+          </div>
+
+          {!comparisons?.previous && (
             <p className="text-xs font-medium text-text-muted">
               {latestRecord ? 'Primeira medição registrada' : 'Suba na balança para começar'}
             </p>
@@ -316,12 +321,12 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   <span
                     className={
                       isMajor
-                        ? 'w-[1.5px] h-3 bg-text-muted'
-                        : 'w-[1px] h-1.5 bg-border'
+                        ? 'w-[1.5px] h-3 bg-text-secondary'
+                        : 'w-[1px] h-1.5 bg-text-muted'
                     }
                   />
                   {showLabel && (
-                    <span className="mt-1 text-[11px] font-medium text-text-muted leading-none">
+                    <span className="mt-1 text-xs font-medium text-text-muted leading-none">
                       {kg}
                     </span>
                   )}
@@ -330,7 +335,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 text-[11px] sm:text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 text-xs">
             {[
               { id: 'low', label: 'Baixo', swatch: 'bg-range-low' },
               { id: 'healthy', label: 'Saudável', swatch: 'bg-range-healthy' },
@@ -356,7 +361,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
 
         {/* 3 métricas-chave sem caixa */}
         {latestRecord && (
-          <div className="space-y-2">
+          <div className="space-y-2 pt-3 border-t border-border">
             <div className="grid grid-cols-3 gap-3 pt-1">
               {[
                 {
@@ -406,7 +411,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               type="button"
               onClick={() => onSelectRecord(latestRecord)}
               data-testid="home-all-metrics-link"
-              className="min-h-[44px] inline-flex items-center text-sm font-semibold text-brand underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
+              className="min-h-[44px] inline-flex items-center text-sm font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
             >
               Ver as 22 métricas da medição
             </button>
@@ -419,7 +424,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         type="button"
         onClick={onOpenTrendChart}
         data-testid="weight-trend-card"
-        className="w-full p-4 bg-surface hover:bg-bg-app border border-border rounded-xl text-left transition-colors space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className="w-full p-4 bg-surface glass-surface hover:border-brand/50 border border-border rounded-[14px] text-left transition-colors space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -517,7 +522,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       {showPassiveScanNotice && (
         <div
           data-testid="passive-scan-notice"
-          className="p-4 bg-warning-tint border border-warning rounded-xl space-y-3"
+          className="p-4 bg-warning-tint border border-warning/30 rounded-[14px] space-y-3"
         >
           <div className="flex items-start gap-2.5">
             <Bluetooth className="w-5 h-5 text-warning shrink-0 mt-0.5" strokeWidth={2} />
@@ -570,7 +575,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             <button
               type="button"
               onClick={() => setShowActivationGuide((prev) => !prev)}
-              className="min-h-[44px] px-4 rounded-xl bg-surface border border-border text-text-primary text-sm font-semibold hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="min-h-[44px] px-4 rounded-[14px] bg-surface border border-border text-text-primary text-sm font-semibold hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               Ver como ativar
             </button>
@@ -578,7 +583,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               type="button"
               onClick={() => setScannerNoticeDismissed(true)}
               data-testid="dismiss-passive-scan-notice"
-              className="min-h-[44px] px-4 rounded-xl bg-brand-tint text-text-primary text-sm font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="min-h-[44px] px-4 rounded-[14px] bg-brand-tint text-text-primary text-sm font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               Agora não
             </button>
@@ -615,29 +620,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       />
 
       {/* Rodapé fixo com CTA único 'Pesar agora' + botão '⋯' */}
-      <div className="fixed bottom-16 inset-x-0 z-30 bg-bg-app border-t border-border py-2.5 px-4">
-        <div className="max-w-3xl mx-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleStartWeighing}
-            data-testid="cta-start-weighing"
-            className="flex-1 min-h-[52px] px-4 rounded-xl bg-brand text-on-brand text-base font-bold flex items-center justify-center gap-2 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            <Scale className="w-5 h-5" strokeWidth={2} />
-            Pesar agora
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenMoreActions}
-            data-testid="cta-more-actions"
-            aria-label="Outras formas de registrar"
-            className="min-w-[52px] min-h-[52px] rounded-xl bg-surface border border-border text-text-primary flex items-center justify-center hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            <MoreHorizontal className="w-6 h-6" strokeWidth={2} />
-          </button>
-        </div>
-      </div>
+      <BottomBar
+        onStartWeighing={handleStartWeighing}
+        onOpenMoreActions={onOpenMoreActions}
+      />
     </div>
   );
 };

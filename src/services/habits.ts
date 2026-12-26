@@ -15,9 +15,9 @@ import { CM_TO_INCH } from './units';
 
 export const ALL_HABIT_MODULES: HabitModuleId[] = [
   'water',
-  'measurements',
+  'calories',
   'fasting',
-  'calories'
+  'measurements'
 ];
 
 export const HABIT_MODULE_LABELS: Record<HabitModuleId, string> = {

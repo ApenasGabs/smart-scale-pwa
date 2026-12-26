@@ -48,7 +48,7 @@ export const PetsSection: React.FC<PetsSectionProps> = ({
       {pets.length === 0 ? (
         <div
           data-testid="pets-empty-state"
-          className="p-5 rounded-xl bg-surface border border-border text-center space-y-3"
+          className="p-5 rounded-[14px] bg-surface glass-surface border border-border text-center space-y-3"
         >
           <p className="text-sm text-text-secondary max-w-md mx-auto">
             Acompanhe o peso do seu cão ou gato usando a sua própria balança por pesagem com tara.
@@ -142,7 +142,7 @@ export const PetsSection: React.FC<PetsSectionProps> = ({
                   type="button"
                   onClick={() => onWeighPet(pet.id)}
                   aria-label={`Pesar ${pet.name}`}
-                  className="min-w-[84px] min-h-[44px] px-3 rounded-xl bg-brand-tint text-text-primary text-sm font-semibold shrink-0 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  className="min-w-[84px] min-h-[44px] px-3 rounded-[14px] bg-brand-tint text-text-primary text-sm font-semibold shrink-0 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
                   Pesar
                 </button>

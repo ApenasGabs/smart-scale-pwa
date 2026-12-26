@@ -82,6 +82,9 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(html).toContain('Ver as 22 métricas da medição');
     expect(html).toContain('-0,8 kg');
     expect(html).toContain('Últimos 30 dias');
+    expect(html).toContain('glass-surface');
+    expect(html).not.toContain('text-[11px]');
+    expect(html).toContain('data-testid="bottom-bar"');
     expect(html).toContain('data-testid="passive-scan-notice"');
     expect(html).toContain('O navegador não encontrou sua balança');
     expect(html).toContain('Agora não');
@@ -90,6 +93,8 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(html).not.toContain('Parear GATT');
     expect(html).not.toContain('Simular pesagem');
     expect(html).not.toContain('Inspetor de Pacotes BLE ao vivo');
+    expect(html).not.toContain('➔');
+    expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
   it('oculta valores de peso com ***.** kg quando privacyMode está ativo', () => {
