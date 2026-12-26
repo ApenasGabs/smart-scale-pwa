@@ -18,10 +18,12 @@ public class MainActivity extends BridgeActivity {
         View rootView = findViewById(android.R.id.content);
         if (rootView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(rootView, (view, windowInsets) -> {
-                Insets insets = windowInsets.getInsets(
+                Insets systemInsets = windowInsets.getInsets(
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                 );
-                view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+                Insets imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+                int bottomPadding = Math.max(systemInsets.bottom, imeInsets.bottom);
+                view.setPadding(systemInsets.left, systemInsets.top, systemInsets.right, bottomPadding);
                 return WindowInsetsCompat.CONSUMED;
             });
         }

@@ -643,6 +643,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const backNavStateRef = useRef<BackNavigationState>(backNavState);
   backNavStateRef.current = backNavState;
   const hasHistoryGuardRef = useRef<boolean>(false);
+  const ignoringProgrammaticBackRef = useRef<boolean>(false);
   const [popTick, setPopTick] = useState<number>(0);
   const canGoBackInternally = resolveBackNavigationAction(backNavState) !== null;
 
@@ -651,12 +652,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (canGoBackInternally && !hasHistoryGuardRef.current) {
       window.history.pushState({ smartScaleNavGuard: true }, '');
       hasHistoryGuardRef.current = true;
+    } else if (!canGoBackInternally && hasHistoryGuardRef.current) {
+      hasHistoryGuardRef.current = false;
+      ignoringProgrammaticBackRef.current = true;
+      window.history.back();
     }
   }, [canGoBackInternally, popTick]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
+      if (ignoringProgrammaticBackRef.current) {
+        ignoringProgrammaticBackRef.current = false;
+        return;
+      }
       hasHistoryGuardRef.current = false;
       const action = resolveBackNavigationAction(backNavStateRef.current);
       if (!action) return;
@@ -666,10 +675,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setActiveHabitType(null);
           break;
         case 'close-pet-wizard':
+          scaleService.stopSimulation();
           setIsPetWizardOpen(false);
           break;
         case 'close-pet-profile-modal':
           setIsPetProfileModalOpen(false);
+          setEditingPet(null);
           break;
         case 'close-manual-weight':
           setIsManualWeightOpen(false);
@@ -682,6 +693,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           break;
         case 'close-user-modal':
           setIsUserModalOpen(false);
+          setUserModalCreateNew(false);
           break;
         case 'close-import-export':
           setIsImportExportOpen(false);
@@ -693,6 +705,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsSyncModalOpen(false);
           break;
         case 'close-weighing-flow':
+          scaleService.stopSimulation();
+          scaleService.disconnect();
           weighingFlowStageRef.current = 'closed';
           setWeighingFlow({ stage: 'closed' });
           break;
