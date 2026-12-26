@@ -4,6 +4,7 @@ import { calculateMetrics } from '../../services/bioimpedance';
 import { MeasurementRecord, UserProfile } from '../../types';
 import { HistoryList } from '../HistoryList';
 import { HistoryComparisonModal } from '../HistoryComparisonModal';
+import { WeightRuler } from '../WeightRuler';
 
 const user: UserProfile = {
   id: 'u-list',
@@ -84,5 +85,13 @@ describe('HistoryList e HistoryComparisonModal', () => {
     expect(html).toContain('-3.5 kg');
     expect(html).toContain('Gordura Corporal');
     expect(html).toContain('Massa Muscular');
+  });
+
+  it('WeightRuler aplica contraste escuro adequado sobre badge de peso saudável', () => {
+    const rulerHtml = renderToStaticMarkup(
+      <WeightRuler weightKg={67.1} heightCm={175} weightUnit="kg" heightUnit="cm" />
+    );
+    expect(rulerHtml).toContain('67.1 kg');
+    expect(rulerHtml).toContain('bg-success text-on-brand dark:text-bg-app');
   });
 });

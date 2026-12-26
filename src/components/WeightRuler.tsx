@@ -30,10 +30,10 @@ export const WeightRuler: React.FC<WeightRulerProps> = ({
     classification.tone === 'sky'
       ? 'border-brand bg-brand text-on-brand'
       : classification.tone === 'emerald'
-        ? 'border-success bg-success text-on-brand'
+        ? 'border-success bg-success text-on-brand dark:text-bg-app'
         : classification.tone === 'amber'
-          ? 'border-warning bg-warning text-on-brand'
-          : 'border-danger bg-danger text-on-brand';
+          ? 'border-warning bg-warning text-on-brand dark:text-bg-app'
+          : 'border-danger bg-danger text-on-brand dark:text-bg-app';
 
   return (
     <section

@@ -269,7 +269,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                           className={`w-6 h-6 rounded-full block ${opt.bgClass} transition-transform ${
                             avatarColor === opt.id
                               ? 'ring-2 ring-offset-2 ring-brand ring-offset-surface scale-110'
-                              : 'opacity-75 hover:opacity-100'
+                              : 'hover:scale-105'
                           }`}
                         />
                       </button>

@@ -141,6 +141,8 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(chartHtml).toContain('bg-scrim/50 dark:bg-scrim/65');
     expect(chartHtml).not.toContain('backdrop-blur-sm');
     expect(chartHtml).toContain('max-h-[90dvh]');
+    expect(chartHtml).toContain('min-h-[44px] min-w-[44px]');
+    expect(chartHtml).toContain('min-h-[44px] py-2 px-3');
     expect(chartHtml).not.toContain('bg-slate-900');
 
     const navHtml = renderToStaticMarkup(

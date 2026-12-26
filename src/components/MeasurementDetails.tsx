@@ -16,6 +16,7 @@ import {
 import { BackButton } from './BackButton';
 import { WeightRuler } from './WeightRuler';
 import { ReportAnalysisTab } from './ReportAnalysisTab';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
   Activity,
   Award,
@@ -160,6 +161,8 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
   useEffect(() => {
     setNotesDraft(record.notes ?? '');
   }, [record.id, record.notes]);
+
+  useEscapeKey(Boolean(isLightboxOpen && photoUrl), () => setIsLightboxOpen(false));
 
   useEffect(() => {
     return () => {
@@ -933,7 +936,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
             <img
               src={photoUrl}
               alt="Foto de progresso ampliada"
-              className="w-full max-h-[75vh] object-contain rounded-2xl bg-bg-app"
+              className="w-full max-h-[75dvh] object-contain rounded-2xl bg-bg-app"
             />
           </div>
         </div>

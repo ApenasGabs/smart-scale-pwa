@@ -33,6 +33,7 @@ import {
   User,
   X
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface PetWeighWizardModalProps {
   isOpen: boolean;
@@ -156,6 +157,8 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
       lastCapturedRef.current = { step: 2, weightKg: reading.weightKg };
     }
   }, [isOpen, reading.isStabilized, reading.weightKg, step, weightUnit, combinedWeightInput]);
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 

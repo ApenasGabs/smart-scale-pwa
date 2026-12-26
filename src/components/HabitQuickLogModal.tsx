@@ -18,6 +18,7 @@ import {
   getCircumferenceUnitLabel
 } from '../services/habits';
 import { Clock, Droplets, Flame, Play, Ruler, Square, X } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export type HabitModalMode = HabitLogType | 'fasting' | null;
 
@@ -85,6 +86,8 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
       setValueInput(String(converted));
     }
   }, [activeMode, initialMealType, heightUnit]);
+
+  useEscapeKey(Boolean(habitType && activeMode), onClose);
 
   if (!habitType || !activeMode) return null;
 
@@ -218,9 +221,9 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
               {isFasting && <Clock className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-text-primary truncate">{title}</h2>
+              <h2 className="text-base font-bold text-text-primary leading-snug">{title}</h2>
               {isFasting && (
-                <p className="text-xs text-text-muted truncate">Jejum Intermitente</p>
+                <p className="text-xs text-text-muted">Jejum Intermitente</p>
               )}
             </div>
           </div>
@@ -429,7 +432,7 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
             type="submit"
             className={`flex-1 min-h-[44px] rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
               isFasting && activeFast
-                ? 'bg-danger hover:opacity-90 text-on-brand'
+                ? 'bg-danger hover:opacity-90 text-on-brand dark:text-bg-app'
                 : 'bg-brand hover:opacity-90 text-on-brand'
             }`}
           >

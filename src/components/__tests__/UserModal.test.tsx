@@ -62,5 +62,9 @@ describe('UserModal (Nova UI + Mobile 360x680)', () => {
     expect(html).toContain('min-h-[44px]');
     expect(html).toContain('min-w-[44px]');
     expect(html).not.toContain('text-xs text-text-muted truncate');
+    expect(html).not.toContain('opacity-75');
+    expect(html).toContain('border-2 border-brand');
+    expect(html).toContain('border-2 border-text-muted');
+    expect(html).toContain('dark:text-bg-app');
   });
 });

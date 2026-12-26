@@ -111,7 +111,7 @@ export const WeighingInProgressView: React.FC<WeighingInProgressViewProps> = ({
                   aria-hidden="true"
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                     isDone
-                      ? 'bg-success text-on-brand'
+                      ? 'bg-success text-on-brand dark:text-bg-app'
                       : isActive
                         ? 'bg-brand text-on-brand'
                         : 'bg-surface border border-border text-text-muted'

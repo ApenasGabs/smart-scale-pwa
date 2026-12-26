@@ -27,6 +27,7 @@ import {
   Trash2,
   X
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface PetProfileModalProps {
   isOpen: boolean;
@@ -106,6 +107,8 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
       setReminderNote('');
     }
   }, [isOpen, pet, weightUnit]);
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -545,7 +548,7 @@ export const PetProfileModal: React.FC<PetProfileModalProps> = ({
                       onDelete(pet.id);
                       onClose();
                     }}
-                    className="min-h-[44px] px-3 py-2 rounded-xl bg-danger hover:opacity-90 text-on-brand text-xs font-bold transition-opacity"
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-danger hover:opacity-90 text-on-brand dark:text-bg-app text-xs font-bold transition-opacity"
                   >
                     Confirmar exclusão
                   </button>

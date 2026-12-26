@@ -164,6 +164,8 @@ describe('HabitsSection & QuickActionSheet (APE-973)', () => {
       expect(html).toContain('text-text-primary');
       expect(html).toContain('max-h-[90dvh]');
       expect(html).toContain('min-h-[44px]');
+      expect(html).toContain('leading-snug');
+      expect(html).not.toContain('text-base font-bold text-text-primary truncate');
       expect(html).toContain('Água');
       expect(html).toContain('Calorias');
       expect(html).toContain('Jejum');

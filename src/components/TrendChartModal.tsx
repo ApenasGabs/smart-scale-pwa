@@ -146,7 +146,7 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
                   setMetric(opt.key);
                   setSelectedIndex(null);
                 }}
-                className={`py-2 px-3 rounded-xl text-xs font-bold transition-colors ${
+                className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center transition-colors ${
                   metric === opt.key
                     ? 'bg-brand text-on-brand'
                     : 'text-text-muted hover:text-text-primary'
@@ -168,7 +168,7 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
                     setPeriod(opt.key);
                     setSelectedIndex(null);
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                  className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center justify-center transition-colors ${
                     period === opt.key
                       ? 'bg-brand-tint border-brand/40 text-brand dark:text-text-primary'
                       : 'bg-bg-app border-border text-text-secondary hover:text-text-primary'
