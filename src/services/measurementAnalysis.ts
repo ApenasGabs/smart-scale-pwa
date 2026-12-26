@@ -19,8 +19,8 @@ export type MetricBadgeTone = 'sky' | 'emerald' | 'teal' | 'amber' | 'orange' | 
 
 export const METRIC_BADGE_CLASSES: Record<MetricBadgeTone, string> = {
   sky: 'bg-brand-tint text-brand dark:text-text-primary border-brand/30',
-  emerald: 'bg-success/15 text-success border-success/30',
-  teal: 'bg-success/15 text-success border-success/30',
+  emerald: 'bg-range-healthy text-success border-success/30',
+  teal: 'bg-range-healthy text-success border-success/30',
   amber: 'bg-warning-tint text-warning border-warning/30',
   orange: 'bg-warning-tint text-warning border-warning/30',
   rose: 'bg-danger-tint text-danger border-danger/30'

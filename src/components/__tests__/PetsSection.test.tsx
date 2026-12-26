@@ -73,6 +73,7 @@ describe('Pets UI (PetsSection, PetWeighWizardModal, PetProfileModal & QuickActi
     );
 
     expect(html).toContain('data-testid="pets-empty-state"');
+    expect(html).toContain('text-brand dark:text-text-primary');
     expect(html).toContain('Cadastrar Pet');
     expect(html).toContain('Pesar um pet');
   });
@@ -201,7 +202,7 @@ describe('Pets UI (PetsSection, PetWeighWizardModal, PetProfileModal & QuickActi
     );
     expect(sheetHtml).toContain('data-testid="action-weigh-pet"');
     expect(sheetHtml).toContain('Pesar um pet');
-    expect(sheetHtml).toContain('bg-scrim/55');
+    expect(sheetHtml).toContain('bg-scrim/55 dark:bg-scrim/65');
     expect(sheetHtml).not.toContain('glass-surface');
   });
 });

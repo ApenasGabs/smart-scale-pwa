@@ -64,6 +64,7 @@ describe('HabitsSection & QuickActionSheet (APE-973)', () => {
     );
 
     expect(html).toContain('data-testid="habit-card-water"');
+    expect(html).toContain('text-brand dark:text-text-primary');
     expect(html).toContain('Água');
     expect(html).toContain('+250 ml');
 

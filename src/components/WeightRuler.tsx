@@ -77,22 +77,24 @@ export const WeightRuler: React.FC<WeightRulerProps> = ({
             className="absolute -top-2.5 -translate-x-1/2 w-0.5 h-2.5 bg-text-primary rounded-full pointer-events-none z-10"
           />
 
-          {/* 4 segments */}
-          <div className="grid grid-cols-4 gap-0.5 h-3.5 rounded-full overflow-hidden bg-bg-app border border-border">
-            <div className="bg-range-low" title="Baixo" />
-            <div className="bg-range-healthy" title="Saudável" />
-            <div className="bg-range-over" title="Alto" />
-            <div className="bg-range-obese" title="Obeso" />
+          {/* 4 segments + Exact marker dot centered on bar only */}
+          <div className="relative">
+            <div className="grid grid-cols-4 gap-0.5 h-3.5 rounded-full overflow-hidden bg-bg-app border border-border">
+              <div className="bg-range-low" title="Baixo" />
+              <div className="bg-range-healthy" title="Saudável" />
+              <div className="bg-range-over" title="Alto" />
+              <div className="bg-range-obese" title="Obeso" />
+            </div>
+
+            <div
+              data-testid="weight-ruler-dot"
+              style={{ left: `${positionPct}%` }}
+              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-surface border-2 border-text-primary shadow-md pointer-events-none z-10"
+            />
           </div>
 
-          {/* Exact marker dot on bar */}
-          <div
-            style={{ left: `${positionPct}%` }}
-            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-surface border-2 border-text-primary shadow-md pointer-events-none z-10"
-          />
-
           {/* Threshold ticks at 25%, 50%, 75% */}
-          <div className="relative h-5 mt-1.5 text-[10px] font-mono text-text-secondary">
+          <div className="relative h-5 mt-2 text-[10px] font-mono text-text-secondary">
             <span className="absolute left-[25%] -translate-x-1/2 whitespace-nowrap">
               {formatWeightValue(thresholds.lowMaxKg, weightUnit, 1)}
             </span>

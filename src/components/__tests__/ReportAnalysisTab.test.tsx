@@ -107,5 +107,11 @@ describe('ReportAnalysisTab e aba Análise do relatório', () => {
     );
     expect(detailsHtml).toContain('id="tab-analysis"');
     expect(detailsHtml).toContain('Análise do relatório');
+    expect(detailsHtml).toContain('min-h-[44px]');
+    expect(detailsHtml).toContain('Adicionar nota');
+    expect(detailsHtml).toContain('Anexar foto');
+    expect(detailsHtml).toContain('bg-range-healthy text-success');
+    expect(detailsHtml).toContain('Recorde 30d');
+    expect(detailsHtml).toContain('data-testid="weight-ruler-dot"');
   });
 });

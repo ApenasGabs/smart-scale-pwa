@@ -80,6 +80,7 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(html).toContain('data-testid="home-metric-status-muscle"');
     expect(html).toContain('w-2 h-2 rounded-full shrink-0');
     expect(html).toContain('Ver as 22 métricas da medição');
+    expect(html).toContain('text-brand dark:text-text-primary');
     expect(html).toContain('-0,8 kg');
     expect(html).toContain('Últimos 30 dias');
     expect(html).toContain('glass-surface');
@@ -175,7 +176,7 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(sheetHtml).toContain('Pesar um pet');
     expect(sheetHtml).toContain('Importar planilha OKOK');
     expect(sheetHtml).toContain('Fechar');
-    expect(sheetHtml).toContain('bg-scrim/55');
+    expect(sheetHtml).toContain('bg-scrim/55 dark:bg-scrim/65');
     expect(sheetHtml).not.toContain('glass-surface');
     expect(sheetHtml).not.toContain('backdrop-blur');
 

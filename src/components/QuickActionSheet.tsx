@@ -33,7 +33,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
       aria-modal="true"
       aria-labelledby="quick-action-sheet-title"
       data-testid="quick-action-sheet"
-      className="fixed inset-0 z-50 bg-scrim/55 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-scrim/55 dark:bg-scrim/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div

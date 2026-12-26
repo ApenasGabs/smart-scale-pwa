@@ -39,7 +39,7 @@ export const PetsSection: React.FC<PetsSectionProps> = ({
           type="button"
           data-testid="pets-add-btn"
           onClick={onAddPet}
-          className="min-h-[44px] px-2 inline-flex items-center text-sm font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-xl"
+          className="min-h-[44px] px-2 inline-flex items-center text-sm font-semibold text-brand dark:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-xl"
         >
           Adicionar pet
         </button>
@@ -129,7 +129,7 @@ export const PetsSection: React.FC<PetsSectionProps> = ({
                           type="button"
                           onClick={() => onEditPet(pet)}
                           aria-label={`Criar lembrete de ${pet.name}`}
-                          className="min-h-[44px] inline-flex items-center text-sm font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
+                          className="min-h-[44px] inline-flex items-center text-sm font-semibold text-brand dark:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
                         >
                           Criar lembrete
                         </button>

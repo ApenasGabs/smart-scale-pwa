@@ -94,7 +94,7 @@ const noopFn = () => {};
 
 function getStatusTextClass(rating: string): string {
   if (rating === 'healthy') return 'text-success';
-  if (rating === 'low') return 'text-brand';
+  if (rating === 'low') return 'text-brand dark:text-text-primary';
   return 'text-warning';
 }
 
@@ -411,7 +411,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               type="button"
               onClick={() => onSelectRecord(latestRecord)}
               data-testid="home-all-metrics-link"
-              className="min-h-[44px] inline-flex items-center text-sm font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
+              className="min-h-[44px] inline-flex items-center text-sm font-semibold text-brand dark:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
             >
               Ver as 22 métricas da medição
             </button>
@@ -494,7 +494,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               <button
                 type="button"
                 onClick={() => setShowLiveGauge(false)}
-                className="min-h-[44px] px-3 text-sm font-semibold text-brand hover:underline rounded-xl"
+                className="min-h-[44px] px-3 text-sm font-semibold text-brand dark:text-text-primary hover:underline rounded-xl"
               >
                 Ocultar painel
               </button>
