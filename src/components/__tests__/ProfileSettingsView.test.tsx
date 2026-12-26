@@ -48,6 +48,8 @@ const settingsLbFt: AppSettings = {
   weightUnit: 'lb',
   heightUnit: 'ft',
   themeMode: 'light',
+  glassEnabled: false,
+  glassOpacity: null,
   reminders: {
     weighInEnabled: true,
     weighInTime: '07:30',
@@ -154,6 +156,46 @@ describe('ProfileSettingsView e Perfil › Balança (APE-2244 / APE-972)', () =>
     expect(appearanceHtml).toContain('Claro');
     expect(appearanceHtml).toContain('Escuro');
     expect(appearanceHtml).toContain('Sistema');
+    expect(appearanceHtml).toContain('Efeito vidro em cartões e barras');
+    expect(appearanceHtml).toContain('aria-checked="false"');
+    expect(appearanceHtml).not.toContain('glass-opacity-slider');
+
+    const appearanceGlassOnHtml = renderToStaticMarkup(
+      <ProfileSettingsView
+        user={userA}
+        users={[userA, userB]}
+        records={records}
+        settings={{ ...settingsLbFt, glassEnabled: true, glassOpacity: null }}
+        initialSubView="appearance"
+        onEditActiveProfile={noop}
+        onAddFamilyMember={noop}
+        onSelectUser={noop}
+        onDeleteUser={noop}
+        onUpdateSettings={noop}
+      />
+    );
+    expect(appearanceGlassOnHtml).toContain('aria-checked="true"');
+    expect(appearanceGlassOnHtml).toContain('Translucidez');
+    expect(appearanceGlassOnHtml).toContain('65%');
+    expect(appearanceGlassOnHtml).toContain('Padrão do tema');
+    expect(appearanceGlassOnHtml).toContain('glass-opacity-slider');
+
+    const appearanceDarkCustomHtml = renderToStaticMarkup(
+      <ProfileSettingsView
+        user={userA}
+        users={[userA, userB]}
+        records={records}
+        settings={{ ...settingsLbFt, themeMode: 'dark', glassEnabled: true, glassOpacity: 35 }}
+        initialSubView="appearance"
+        onEditActiveProfile={noop}
+        onAddFamilyMember={noop}
+        onSelectUser={noop}
+        onDeleteUser={noop}
+        onUpdateSettings={noop}
+      />
+    );
+    expect(appearanceDarkCustomHtml).toContain('35%');
+    expect(appearanceDarkCustomHtml).toContain('Padrão do tema atual: 12%');
 
     const remindersHtml = renderToStaticMarkup(
       <ProfileSettingsView

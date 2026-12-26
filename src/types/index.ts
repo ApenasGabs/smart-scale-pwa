@@ -166,6 +166,8 @@ export interface AppSettings {
   weightUnit: WeightUnit;
   heightUnit: HeightUnit;
   themeMode: ThemeMode;
+  glassEnabled: boolean;
+  glassOpacity: number | null;
   reminders: ReminderPreferences;
 }
 

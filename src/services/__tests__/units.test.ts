@@ -117,12 +117,16 @@ describe('units & theme & profile services', () => {
     expect(migrated.weightUnit).toBe('kg');
     expect(migrated.heightUnit).toBe('cm');
     expect(migrated.themeMode).toBe('system');
+    expect(migrated.glassEnabled).toBe(false);
+    expect(migrated.glassOpacity).toBeNull();
     expect(migrated.reminders.weighInTime).toBe('07:30');
 
     const saved = StorageService.saveSettings({
       weightUnit: 'lb',
       heightUnit: 'ft',
       themeMode: 'light',
+      glassEnabled: true,
+      glassOpacity: 45,
       reminders: {
         weighInEnabled: true,
         weighInTime: '08:00',
@@ -136,8 +140,16 @@ describe('units & theme & profile services', () => {
     expect(saved.weightUnit).toBe('lb');
     expect(saved.heightUnit).toBe('ft');
     expect(saved.themeMode).toBe('light');
+    expect(saved.glassEnabled).toBe(true);
+    expect(saved.glassOpacity).toBe(45);
     expect(saved.reminders.weighInEnabled).toBe(true);
     expect(StorageService.getSettings()).toEqual(saved);
+
+    const clamped = StorageService.saveSettings({ glassOpacity: 180 });
+    expect(clamped.glassOpacity).toBe(100);
+
+    const reset = StorageService.saveSettings({ glassOpacity: null });
+    expect(reset.glassOpacity).toBeNull();
   });
 
   it('alterna e remove membros da família preservando ao menos 1 perfil', () => {

@@ -4,18 +4,35 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#0F766E" />
+    <meta name="theme-color" content="__THEME_COLOR_LIGHT__" />
     <script>
       (function () {
         try {
           var raw = localStorage.getItem('smart_scale_settings');
-          var mode = raw ? JSON.parse(raw).themeMode : 'system';
+          var parsed = raw ? JSON.parse(raw) : {};
+          var mode = parsed && parsed.themeMode ? parsed.themeMode : 'system';
           var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
           var isDark = mode === 'dark' || (mode !== 'light' && prefersDark);
-          document.documentElement.classList.toggle('dark', isDark);
-          document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.classList.toggle('dark', isDark);
+          root.dataset.theme = isDark ? 'dark' : 'light';
+
+          var glassEnabled = Boolean(parsed && parsed.glassEnabled);
+          root.dataset.glass = glassEnabled ? 'on' : 'off';
+
+          var rawOpacity = parsed ? parsed.glassOpacity : null;
+          var hasCustomOpacity = typeof rawOpacity === 'number' && isFinite(rawOpacity);
+          var defaultOpacity = isDark ? __GLASS_OPACITY_DARK__ : __GLASS_OPACITY_LIGHT__;
+          var opacity = hasCustomOpacity
+            ? Math.round(Math.min(100, Math.max(0, rawOpacity)))
+            : defaultOpacity;
+
+          root.style.setProperty('--color-surface-rgb', isDark ? '__DARK_SURFACE_RGB__' : '__LIGHT_SURFACE_RGB__');
+          root.style.setProperty('--glass-frost', '__GLASS_FROST__px');
+          root.style.setProperty('--glass-opacity', opacity + '%');
+
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', isDark ? '#0C1513' : '#0F766E');
+          if (meta) meta.setAttribute('content', isDark ? '__THEME_COLOR_DARK__' : '__THEME_COLOR_LIGHT__');
         } catch (e) {}
       })();
     </script>

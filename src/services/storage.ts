@@ -17,6 +17,7 @@ import {
 import { calculateAge, calculateMetrics, classifyBodyType } from './bioimpedance';
 import { ALL_HABIT_MODULES } from './habits';
 import { parseSpreadsheetInput, SpreadsheetCell } from './okokSpreadsheet';
+import { normalizeGlassOpacity } from '../styles/tokens';
 
 const STORAGE_KEYS = {
   USERS: 'smart_scale_users',
@@ -42,6 +43,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   weightUnit: 'kg',
   heightUnit: 'cm',
   themeMode: 'system',
+  glassEnabled: false,
+  glassOpacity: null,
   reminders: { ...DEFAULT_REMINDERS }
 };
 
@@ -1096,6 +1099,8 @@ export const StorageService = {
         weightUnit: isWeightUnit(parsed?.weightUnit) ? parsed.weightUnit : DEFAULT_SETTINGS.weightUnit,
         heightUnit: isHeightUnit(parsed?.heightUnit) ? parsed.heightUnit : DEFAULT_SETTINGS.heightUnit,
         themeMode: isThemeMode(parsed?.themeMode) ? parsed.themeMode : DEFAULT_SETTINGS.themeMode,
+        glassEnabled: Boolean(parsed?.glassEnabled),
+        glassOpacity: normalizeGlassOpacity(parsed?.glassOpacity),
         reminders: {
           weighInEnabled: Boolean(rawRem?.weighInEnabled),
           weighInTime:
@@ -1130,6 +1135,10 @@ export const StorageService = {
     const next: AppSettings = {
       ...current,
       ...patch,
+      glassOpacity:
+        patch.glassOpacity !== undefined
+          ? normalizeGlassOpacity(patch.glassOpacity)
+          : current.glassOpacity,
       reminders: patch.reminders
         ? { ...current.reminders, ...patch.reminders }
         : current.reminders
