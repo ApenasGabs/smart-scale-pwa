@@ -1,5 +1,6 @@
 import React from 'react';
 import { MoreHorizontal, Scale } from 'lucide-react';
+import { PageContainer } from './PageContainer';
 
 export interface BottomBarProps {
   onStartWeighing: () => void;
@@ -21,9 +22,9 @@ export const BottomBar: React.FC<BottomBarProps> = ({
   return (
     <div
       data-testid="bottom-bar"
-      className="fixed bottom-16 inset-x-0 z-30 bg-bg-app glass-surface border-t border-border py-2.5 px-4 transition-colors"
+      className="fixed bottom-16 inset-x-0 z-30 bg-bg-app glass-surface border-t border-border py-2.5 transition-colors"
     >
-      <div className="max-w-3xl mx-auto flex items-center gap-2">
+      <PageContainer className="flex items-center gap-2">
         <button
           type="button"
           onClick={onStartWeighing}
@@ -43,7 +44,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({
         >
           <MoreHorizontal className="w-6 h-6" strokeWidth={2} aria-hidden="true" />
         </button>
-      </div>
+      </PageContainer>
     </div>
   );
 };

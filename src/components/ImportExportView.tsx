@@ -7,6 +7,7 @@ import {
   Upload
 } from 'lucide-react';
 import { BackButton } from './BackButton';
+import { PageContainer } from './PageContainer';
 import { UserProfile } from '../types';
 import {
   buildOkokImportBanner,
@@ -83,10 +84,10 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
 
   return (
     <div
-      className="min-h-screen bg-bg-app text-text-primary px-4 py-4 pb-8 animate-fade-in"
+      className="min-h-screen bg-bg-app text-text-primary py-4 pb-8 animate-fade-in"
       data-testid="import-export-view"
     >
-      <div className="max-w-xl mx-auto space-y-6">
+      <PageContainer maxWidth="xl" className="space-y-6">
         {/* Cabeçalho com seta voltar */}
         <header className="space-y-2">
           <div className="flex items-center gap-3">
@@ -229,7 +230,7 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
         <p className="text-xs font-medium text-text-muted leading-relaxed">
           Importar mescla com o que já existe e ignora pesagens duplicadas.
         </p>
-      </div>
+      </PageContainer>
     </div>
   );
 };
