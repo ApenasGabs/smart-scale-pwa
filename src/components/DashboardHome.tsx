@@ -166,13 +166,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
     ? computeMeasurementComparisons(latestRecord, records, user.targetWeightKg)
     : null;
 
-  const trendSeries = buildTrendSeries(
-    records,
-    'weight',
-    defaultChartPeriod,
-    new Date(),
-    weightUnit
-  );
+  const trendSeries = buildTrendSeries(records, 'weight', defaultChartPeriod);
   const trendSummary = computeTrendSummary(trendSeries);
   const trendHeading = getChartPeriodHeading(defaultChartPeriod);
   const sparkline = buildSparklineGeometry(
@@ -224,7 +218,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   );
 
   return (
-    <div className="space-y-6 pb-[calc(5rem+env(safe-area-inset-bottom))] animate-fade-in">
+    <div className="space-y-6 pb-20 animate-fade-in">
       {/* Resumo principal da última pesagem */}
       <section aria-label="Resumo da última pesagem" data-testid="dashboard-main-card" className="space-y-5">
         <div className="min-w-0">

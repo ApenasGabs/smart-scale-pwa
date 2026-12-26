@@ -181,6 +181,7 @@ export const TrendChartModal: React.FC<TrendChartModalProps> = ({
                 <button
                   key={opt.key}
                   type="button"
+                  aria-pressed={period === opt.key}
                   onClick={() => {
                     setPeriod(opt.key);
                     setSelectedIndex(null);

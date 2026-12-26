@@ -44,7 +44,7 @@ const records: MeasurementRecord[] = [
 const noop = () => {};
 
 describe('DashboardHome e componentes da Fase 3.1', () => {
-  it('renderiza resumo principal, faixa de IMC, 3 métricas-chave, card Últimos 30 dias, aviso dispensável e CTA único Pesar agora', () => {
+  it('renderiza resumo principal, faixa de IMC, 3 métricas-chave, card Últimos 3 meses, aviso dispensável e CTA único Pesar agora', () => {
     const html = renderToStaticMarkup(
       <DashboardHome
         user={user}
@@ -125,6 +125,36 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
 
     expect(html).toContain('***');
     expect(html).not.toContain('78.2');
+
+    const lbHtml = renderToStaticMarkup(
+      <DashboardHome
+        user={user}
+        records={records}
+        habitLogs={[]}
+        privacyMode={false}
+        weightUnit="lb"
+        defaultChartPeriod="1y"
+        status="disconnected"
+        reading={{ weightKg: 0, isStabilized: false }}
+        metrics={null}
+        isPassiveScanSupported={true}
+        errorMessage={null}
+        diagnosticPackets={[]}
+        onTogglePrivacy={noop}
+        onOpenHistory={noop}
+        onSelectRecord={noop}
+        onOpenTrendChart={noop}
+        onStartPassiveScan={noop}
+        onConnectGatt={noop}
+        onDisconnect={noop}
+        onSimulate={noop}
+        onClearDiagnostics={noop}
+      />
+    );
+    expect(lbHtml).toContain('Último 1 ano');
+    // Delta de -0.8 kg convertido uma única vez para lb = -1.8 lb (nunca -3.9 lb)
+    expect(lbHtml).toContain('-1,8 lb');
+    expect(lbHtml).not.toContain('-3,9 lb');
   });
 
   it('renderiza TrendChartModal, BottomNav, QuickActionSheet e ManualWeightModal', () => {
