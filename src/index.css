@@ -46,6 +46,17 @@
     --color-glass-border-rgb: 255 255 255;
     --glass-frost: 16px;
     --glass-opacity: 65%;
+    --glass-aurora-base: #F5F7FB;
+    --glass-aurora-top: #EEF3FC;
+    --glass-aurora-halo-1: rgba(59, 130, 246, 0.22);
+    --glass-aurora-halo-2: rgba(129, 140, 248, 0.16);
+    --glass-aurora-halo-3: rgba(56, 189, 248, 0.15);
+    --glass-sheen-top: rgba(255, 255, 255, 0.28);
+    --glass-sheen-bottom: rgba(255, 255, 255, 0.04);
+    --glass-edge-color: rgba(255, 255, 255, 0.82);
+    --glass-specular-highlight: rgba(255, 255, 255, 0.95);
+    --glass-elevation-shadow: rgba(30, 58, 138, 0.06);
+    --glass-dock-border: rgba(255, 255, 255, 0.9);
   }
 
   .dark {
@@ -90,6 +101,17 @@
     --color-glass-border: #FFFFFF;
     --color-glass-border-rgb: 255 255 255;
     --glass-opacity: 12%;
+    --glass-aurora-base: #070A13;
+    --glass-aurora-top: #0A0E1B;
+    --glass-aurora-halo-1: rgba(79, 124, 255, 0.28);
+    --glass-aurora-halo-2: rgba(124, 92, 255, 0.16);
+    --glass-aurora-halo-3: rgba(56, 189, 248, 0.12);
+    --glass-dark-base-rgb: 15 23 44;
+    --glass-dock-dark-rgb: 12 16 30;
+    --glass-specular-highlight: rgba(255, 255, 255, 0.14);
+    --glass-elevation-shadow: rgba(0, 0, 0, 0.24);
+    --glass-dock-border: rgba(255, 255, 255, 0.11);
+    --glass-dock-specular: rgba(255, 255, 255, 0.1);
   }
 
   html {
@@ -110,12 +132,68 @@
   }
 }
 
-html[data-glass='on'] .glass-surface {
+html[data-glass='on'] #root > .bg-bg-app {
+  background-color: transparent;
+}
+
+/* Aurora Glass — ambient radial halos behind translucent cards (Light & Dark via tokens) */
+html[data-glass='on'] body {
+  background-color: var(--glass-aurora-base);
+  background-image:
+    radial-gradient(620px 420px at 50% 0%, var(--glass-aurora-halo-1), transparent 72%),
+    radial-gradient(460px 460px at 94% 50%, var(--glass-aurora-halo-2), transparent 70%),
+    radial-gradient(440px 380px at 10% 86%, var(--glass-aurora-halo-3), transparent 70%),
+    linear-gradient(180deg, var(--glass-aurora-top) 0%, var(--glass-aurora-base) 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+html:not(.dark)[data-glass='on'] .glass-surface {
   background-color: rgb(var(--color-surface-rgb) / var(--glass-opacity));
-  border-color: rgb(var(--color-glass-border-rgb) / var(--glass-opacity));
-  border-color: color-mix(in srgb, var(--color-glass-border) var(--glass-opacity), transparent);
-  -webkit-backdrop-filter: blur(var(--glass-frost));
-  backdrop-filter: blur(var(--glass-frost));
+  background-image: linear-gradient(
+    180deg,
+    var(--glass-sheen-top) 0%,
+    var(--glass-sheen-bottom) 100%
+  );
+  border-color: var(--glass-edge-color);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular-highlight),
+    0 8px 24px var(--glass-elevation-shadow);
+  -webkit-backdrop-filter: blur(max(var(--glass-frost), 22px)) saturate(140%);
+  backdrop-filter: blur(max(var(--glass-frost), 22px)) saturate(140%);
+}
+
+html:not(.dark)[data-glass='on'] [data-testid='bottom-bar'].glass-surface,
+html:not(.dark)[data-glass='on'] [data-testid='bottom-nav'].glass-surface {
+  background-color: rgb(var(--color-surface-rgb) / clamp(68%, calc(60% + var(--glass-opacity) * 0.3), 92%));
+  border-top-color: var(--glass-dock-border);
+  box-shadow: inset 0 1px 0 var(--glass-specular-highlight);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+
+html.dark[data-glass='on'] .glass-surface {
+  background-color: rgb(var(--glass-dark-base-rgb) / clamp(0%, calc(var(--glass-opacity) * 0.85), 85%));
+  background-image: linear-gradient(
+    180deg,
+    rgb(var(--color-glass-border-rgb) / clamp(3%, calc(var(--glass-opacity) * 0.72), 14%)) 0%,
+    rgb(var(--color-glass-border-rgb) / clamp(1.5%, calc(var(--glass-opacity) * 0.34), 6%)) 100%
+  );
+  border-color: rgb(var(--color-glass-border-rgb) / clamp(8%, calc(8% + var(--glass-opacity) * 0.14), 22%));
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular-highlight),
+    0 10px 30px var(--glass-elevation-shadow);
+  -webkit-backdrop-filter: blur(max(var(--glass-frost), 22px)) saturate(140%);
+  backdrop-filter: blur(max(var(--glass-frost), 22px)) saturate(140%);
+}
+
+html.dark[data-glass='on'] [data-testid='bottom-bar'].glass-surface,
+html.dark[data-glass='on'] [data-testid='bottom-nav'].glass-surface {
+  background-color: rgb(var(--glass-dock-dark-rgb) / clamp(58%, calc(55% + var(--glass-opacity) * 0.35), 90%));
+  border-top-color: var(--glass-dock-border);
+  box-shadow: inset 0 1px 0 var(--glass-dock-specular);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
 }
 
 @keyframes pulseSlow {
