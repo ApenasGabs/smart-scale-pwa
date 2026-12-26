@@ -44,7 +44,7 @@ const records: MeasurementRecord[] = [
 const noop = () => {};
 
 describe('DashboardHome e componentes da Fase 3.1', () => {
-  it('renderiza resumo principal, faixa de IMC, 3 métricas-chave, card Últimos 30 dias, aviso dispensável e CTA único Pesar agora', () => {
+  it('renderiza resumo principal, faixa de IMC, 3 métricas-chave, card Últimos 3 meses, aviso dispensável e CTA único Pesar agora', () => {
     const html = renderToStaticMarkup(
       <DashboardHome
         user={user}
@@ -82,7 +82,7 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
     expect(html).toContain('Ver as 22 métricas da medição');
     expect(html).toContain('text-brand dark:text-text-primary');
     expect(html).toContain('-0,8 kg');
-    expect(html).toContain('Últimos 30 dias');
+    expect(html).toContain('Últimos 3 meses');
     expect(html).toContain('glass-surface');
     expect(html).not.toContain('text-[11px]');
     expect(html).toContain('data-testid="bottom-bar"');
@@ -125,19 +125,62 @@ describe('DashboardHome e componentes da Fase 3.1', () => {
 
     expect(html).toContain('***');
     expect(html).not.toContain('78.2');
+
+    const lbHtml = renderToStaticMarkup(
+      <DashboardHome
+        user={user}
+        records={records}
+        habitLogs={[]}
+        privacyMode={false}
+        weightUnit="lb"
+        defaultChartPeriod="1y"
+        status="disconnected"
+        reading={{ weightKg: 0, isStabilized: false }}
+        metrics={null}
+        isPassiveScanSupported={true}
+        errorMessage={null}
+        diagnosticPackets={[]}
+        onTogglePrivacy={noop}
+        onOpenHistory={noop}
+        onSelectRecord={noop}
+        onOpenTrendChart={noop}
+        onStartPassiveScan={noop}
+        onConnectGatt={noop}
+        onDisconnect={noop}
+        onSimulate={noop}
+        onClearDiagnostics={noop}
+      />
+    );
+    expect(lbHtml).toContain('Último 1 ano');
+    // Delta de -0.8 kg convertido uma única vez para lb = -1.8 lb (nunca -3.9 lb)
+    expect(lbHtml).toContain('-1,8 lb');
+    expect(lbHtml).not.toContain('-3,9 lb');
   });
 
   it('renderiza TrendChartModal, BottomNav, QuickActionSheet e ManualWeightModal', () => {
     const chartHtml = renderToStaticMarkup(
       <TrendChartModal isOpen={true} records={records} privacyMode={false} onClose={noop} />
     );
-    expect(chartHtml).toContain('Tendência — 30 dias');
+    expect(chartHtml).toContain('Tendência — 3 meses');
     expect(chartHtml).toContain('Gordura %');
     expect(chartHtml).toContain('Massa Muscular');
     expect(chartHtml).toContain('7d');
     expect(chartHtml).toContain('30d');
-    expect(chartHtml).toContain('90d');
+    expect(chartHtml).toContain('3 meses');
+    expect(chartHtml).toContain('1 ano');
     expect(chartHtml).toContain('Tudo');
+    expect(chartHtml).toContain('Data');
+
+    const chart1yHtml = renderToStaticMarkup(
+      <TrendChartModal
+        isOpen={true}
+        records={records}
+        privacyMode={false}
+        defaultPeriod="1y"
+        onClose={noop}
+      />
+    );
+    expect(chart1yHtml).toContain('Tendência — 1 ano');
     expect(chartHtml).toContain('bg-surface glass-surface');
     expect(chartHtml).toContain('bg-scrim/50 dark:bg-scrim/65');
     expect(chartHtml).not.toContain('backdrop-blur-sm');

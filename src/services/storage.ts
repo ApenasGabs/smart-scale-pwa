@@ -12,6 +12,7 @@ import {
   WeightUnit,
   HeightUnit,
   ThemeMode,
+  ChartPeriod,
   ReminderPreferences
 } from '../types';
 import { calculateAge, calculateMetrics, classifyBodyType } from './bioimpedance';
@@ -45,6 +46,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   themeMode: 'system',
   glassEnabled: false,
   glassOpacity: null,
+  defaultChartPeriod: '90d',
   reminders: { ...DEFAULT_REMINDERS }
 };
 
@@ -56,6 +58,9 @@ const isHeightUnit = (val: unknown): val is HeightUnit =>
 
 const isThemeMode = (val: unknown): val is ThemeMode =>
   val === 'light' || val === 'dark' || val === 'system';
+
+const isChartPeriod = (val: unknown): val is ChartPeriod =>
+  val === '30d' || val === '90d' || val === '1y' || val === 'all';
 
 import { OKOK_CSV_HEADERS } from '../shared/sheetsSchema';
 
@@ -1340,6 +1345,9 @@ export const StorageService = {
         themeMode: isThemeMode(parsed?.themeMode) ? parsed.themeMode : DEFAULT_SETTINGS.themeMode,
         glassEnabled: Boolean(parsed?.glassEnabled),
         glassOpacity: normalizeGlassOpacity(parsed?.glassOpacity),
+        defaultChartPeriod: isChartPeriod(parsed?.defaultChartPeriod)
+          ? parsed.defaultChartPeriod
+          : DEFAULT_SETTINGS.defaultChartPeriod,
         reminders: {
           weighInEnabled: Boolean(rawRem?.weighInEnabled),
           weighInTime:
@@ -1378,6 +1386,10 @@ export const StorageService = {
         patch.glassOpacity !== undefined
           ? normalizeGlassOpacity(patch.glassOpacity)
           : current.glassOpacity,
+      defaultChartPeriod:
+        patch.defaultChartPeriod !== undefined && isChartPeriod(patch.defaultChartPeriod)
+          ? patch.defaultChartPeriod
+          : current.defaultChartPeriod,
       reminders: patch.reminders
         ? { ...current.reminders, ...patch.reminders }
         : current.reminders

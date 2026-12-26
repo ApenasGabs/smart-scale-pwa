@@ -4,6 +4,7 @@ import {
   BluetoothReading,
   BluetoothStatus,
   BodyMetrics,
+  ChartPeriod,
   FastingPlanId,
   FastingSession,
   HabitLogEntry,
@@ -34,7 +35,8 @@ import {
   buildSparklineGeometry,
   buildTrendSeries,
   computeTrendSummary,
-  formatPrivacyDelta
+  formatPrivacyDelta,
+  getChartPeriodHeading
 } from '../services/dashboardMetrics';
 import { ScaleGauge } from './ScaleGauge';
 import { HabitsSection } from './HabitsSection';
@@ -65,6 +67,7 @@ interface DashboardHomeProps {
   diagnosticPackets: BleDiagnosticPacket[];
   weightUnit?: WeightUnit;
   heightUnit?: HeightUnit;
+  defaultChartPeriod?: ChartPeriod;
   onTogglePrivacy: () => void;
   onOpenHistory: () => void;
   onSelectRecord: (record: MeasurementRecord) => void;
@@ -118,6 +121,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   errorMessage,
   weightUnit = 'kg',
   heightUnit = 'cm',
+  defaultChartPeriod = '90d',
   onSelectRecord,
   onOpenTrendChart,
   onOpenMoreActions = noopFn,
@@ -162,8 +166,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
     ? computeMeasurementComparisons(latestRecord, records, user.targetWeightKg)
     : null;
 
-  const trendSeries = buildTrendSeries(records, 'weight', '30d');
+  const trendSeries = buildTrendSeries(records, 'weight', defaultChartPeriod);
   const trendSummary = computeTrendSummary(trendSeries);
+  const trendHeading = getChartPeriodHeading(defaultChartPeriod);
   const sparkline = buildSparklineGeometry(
     trendSeries.map((pt) => pt.value),
     240,
@@ -419,7 +424,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         )}
       </section>
 
-      {/* Card Últimos 30 dias (único card da Home) */}
+      {/* Card de tendência (período configurável, padrão 3 meses) */}
       <button
         type="button"
         onClick={onOpenTrendChart}
@@ -428,7 +433,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-text-primary">Últimos 30 dias</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{trendHeading}</h2>
             <p className="text-xs font-medium text-text-muted mt-0.5">
               Toque para ver o gráfico completo
             </p>
@@ -454,7 +459,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             <svg
               viewBox="0 0 240 56"
               className="w-full h-full overflow-visible"
-              aria-label="Gráfico de tendência de peso dos últimos 30 dias"
+              aria-label={`Gráfico de tendência de peso (${trendHeading.toLowerCase()})`}
             >
               {sparkline.areaPath && (
                 <path d={sparkline.areaPath} fill="var(--color-brand-tint)" />

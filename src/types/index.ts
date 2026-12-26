@@ -8,6 +8,8 @@ export type HeightUnit = 'cm' | 'ft';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+export type ChartPeriod = '30d' | '90d' | '1y' | 'all';
+
 export interface ReminderPreferences {
   weighInEnabled: boolean;
   weighInTime: string; // HH:mm
@@ -168,6 +170,7 @@ export interface AppSettings {
   themeMode: ThemeMode;
   glassEnabled: boolean;
   glassOpacity: number | null;
+  defaultChartPeriod: ChartPeriod;
   reminders: ReminderPreferences;
 }
 

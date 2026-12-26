@@ -58,17 +58,28 @@ describe('HistoryView e ReportView', () => {
 
     expect(html).toContain('Histórico');
     expect(html).toContain('30 dias');
-    expect(html).toContain('90 dias');
+    expect(html).toContain('3 meses');
     expect(html).toContain('1 ano');
     expect(html).toContain('Tudo');
+    expect(html).toContain('Data');
     expect(html).toContain('Média do período');
     expect(html).toContain('data-testid="history-summary-card"');
     expect(html).toContain('bg-surface glass-surface border border-border rounded-2xl');
-    expect(html).toContain('em 30 dias');
+    expect(html).toContain('em 3 meses');
     expect(html).toContain('67,1 kg');
     expect(html).toContain('OKOK · IMC');
     expect(html).toContain('Manual');
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    const html1y = renderToStaticMarkup(
+      <HistoryView
+        records={[recLatest, recPrev, recManual]}
+        weightUnit="kg"
+        defaultPeriod="1y"
+        onSelectRecord={noop}
+      />
+    );
+    expect(html1y).toContain('em 1 ano');
   });
 
   it('renderiza estado vazio no Histórico quando não há medições', () => {
