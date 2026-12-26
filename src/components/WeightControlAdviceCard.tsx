@@ -18,7 +18,7 @@ interface WeightControlAdviceCardProps {
 }
 
 const ITEM_ICON: Record<WeightControlBarItem['id'], React.ReactNode> = {
-  weight: <Scale className="w-4 h-4 text-brand-400" />,
+  weight: <Scale className="w-4 h-4 text-brand" />,
   muscle: <Dumbbell className="w-4 h-4 text-teal-400" />,
   fat: <Flame className="w-4 h-4 text-amber-400" />
 };

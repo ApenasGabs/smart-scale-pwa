@@ -97,7 +97,7 @@ export const getMetricMeta = (
         label: 'Peso',
         unit: weightUnit,
         decimals: 1,
-        strokeClass: 'text-brand-400',
+        strokeClass: 'text-brand',
         fillHex: '#2dd4bf'
       };
   }

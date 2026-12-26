@@ -1,4 +1,9 @@
 import { ThemeMode } from '../types';
+import {
+  ApplyGlassOptions,
+  applyTokensToRoot,
+  getThemeMetaColor
+} from '../styles/tokens';
 
 export type EffectiveTheme = 'light' | 'dark';
 
@@ -18,7 +23,10 @@ export const resolveEffectiveTheme = (
   return systemPrefersDark ? 'dark' : 'light';
 };
 
-export const applyThemeToDocument = (mode: ThemeMode): EffectiveTheme => {
+export const applyThemeToDocument = (
+  mode: ThemeMode,
+  options: ApplyGlassOptions = {}
+): EffectiveTheme => {
   const effective = resolveEffectiveTheme(mode);
 
   if (typeof document !== 'undefined') {
@@ -28,11 +36,11 @@ export const applyThemeToDocument = (mode: ThemeMode): EffectiveTheme => {
     } else {
       root.classList.remove('dark');
     }
-    root.dataset.theme = effective;
+    applyTokensToRoot(root, effective, options);
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', effective === 'dark' ? '#0C1513' : '#0F766E');
+      metaTheme.setAttribute('content', getThemeMetaColor(effective));
     }
   }
 
@@ -41,7 +49,8 @@ export const applyThemeToDocument = (mode: ThemeMode): EffectiveTheme => {
 
 export const subscribeToSystemTheme = (
   mode: ThemeMode,
-  onChange: (effective: EffectiveTheme) => void
+  onChange: (effective: EffectiveTheme) => void,
+  options: ApplyGlassOptions = {}
 ): (() => void) => {
   if (
     mode !== 'system' ||
@@ -53,7 +62,7 @@ export const subscribeToSystemTheme = (
 
   const mql = window.matchMedia('(prefers-color-scheme: dark)');
   const listener = (event: MediaQueryListEvent) => {
-    const effective = applyThemeToDocument(event.matches ? 'dark' : 'light');
+    const effective = applyThemeToDocument(event.matches ? 'dark' : 'light', options);
     onChange(effective);
   };
 

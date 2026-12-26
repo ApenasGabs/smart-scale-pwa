@@ -194,7 +194,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'goal_delta',
-      icon: <Target className="w-4 h-4 text-brand-400" />,
+      icon: <Target className="w-4 h-4 text-brand" />,
       label: 'Objetivo / Delta',
       value: hasTargetGoal
         ? formatWeight(goalDelta, weightUnit, { signed: true })

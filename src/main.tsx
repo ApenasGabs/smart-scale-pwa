@@ -14,7 +14,11 @@ import { StorageService } from './services/storage';
 import { applyThemeToDocument } from './services/theme';
 import { notifyNativeAppReady } from './services/otaUpdater';
 
-applyThemeToDocument(StorageService.getSettings().themeMode);
+const initialSettings = StorageService.getSettings();
+applyThemeToDocument(initialSettings.themeMode, {
+  glassEnabled: initialSettings.glassEnabled,
+  glassOpacity: initialSettings.glassOpacity
+});
 
 // Notifica @capgo/capacitor-updater no startup nativo para confirmar bundle saudável (rollback seguro)
 void notifyNativeAppReady();

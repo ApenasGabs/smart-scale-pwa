@@ -4,43 +4,56 @@
 
 @layer base {
   :root {
-    --color-bg-app: #F3F6F5;
+    --color-bg-app: #F8F9FA;
     --color-surface: #FFFFFF;
-    --color-border: #D5DEDB;
-    --color-text-primary: #0F1F1B;
-    --color-text-secondary: #3D4F4A;
-    --color-text-muted: #56665F;
-    --color-brand: #0F766E;
-    --color-brand-tint: #DDF1EE;
+    --color-surface-rgb: 255 255 255;
+    --color-border: #E2E8F0;
+    --color-brand: #1D63ED;
+    --color-brand-tint: #EBF2FE;
     --color-on-brand: #FFFFFF;
+    --color-text-primary: #0F172A;
+    --color-text-secondary: #3A465A;
+    --color-text-muted: #64748B;
     --color-success: #15803D;
     --color-warning: #B45309;
-    --color-warning-tint: #FDF1E3;
+    --color-warning-tint: #FEF3C7;
+    --color-danger: #B91C1C;
+    --color-danger-tint: #FEE2E2;
+    --color-range-healthy: #DCFCE7;
     --color-range-low: #93C5FD;
-    --color-range-healthy: #86D1C4;
-    --color-range-over: #F6C98B;
+    --color-range-over: #FEF3C7;
     --color-range-obese: #F4A3A3;
-    --color-scrim: #04100D;
+    --color-scrim: #0F172A;
+    --color-glass-border: #FFFFFF;
+    --color-glass-border-rgb: 255 255 255;
+    --glass-frost: 16px;
+    --glass-opacity: 65%;
   }
 
   .dark {
-    --color-bg-app: #0C1513;
-    --color-surface: #13201D;
-    --color-border: #26352F;
-    --color-text-primary: #E8F1EE;
-    --color-text-secondary: #B7C7C2;
-    --color-text-muted: #93A7A1;
-    --color-brand: #2DD4BF;
-    --color-brand-tint: #123B36;
-    --color-on-brand: #04201C;
+    --color-bg-app: #0F172A;
+    --color-surface: #112247;
+    --color-surface-rgb: 17 34 71;
+    --color-border: #354156;
+    --color-brand: #1D63ED;
+    --color-brand-tint: #122855;
+    --color-on-brand: #FFFFFF;
+    --color-text-primary: #F8F9FA;
+    --color-text-secondary: #E2E8F0;
+    --color-text-muted: #8E9BAE;
     --color-success: #4ADE80;
     --color-warning: #FBBF24;
-    --color-warning-tint: #2D220E;
+    --color-warning-tint: #3A2A0E;
+    --color-danger: #F87171;
+    --color-danger-tint: #3B1818;
+    --color-range-healthy: #124C34;
     --color-range-low: #1E3A5F;
-    --color-range-healthy: #145C53;
-    --color-range-over: #5C4313;
+    --color-range-over: #59321B;
     --color-range-obese: #5E2424;
     --color-scrim: #04100D;
+    --color-glass-border: #FFFFFF;
+    --color-glass-border-rgb: 255 255 255;
+    --glass-opacity: 12%;
   }
 
   html {
@@ -53,6 +66,20 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     overflow-x: clip;
   }
+}
+
+@layer components {
+  .glass-surface {
+    background-color: var(--color-surface);
+  }
+}
+
+html[data-glass='on'] .glass-surface {
+  background-color: rgb(var(--color-surface-rgb) / var(--glass-opacity));
+  border-color: rgb(var(--color-glass-border-rgb) / var(--glass-opacity));
+  border-color: color-mix(in srgb, var(--color-glass-border) var(--glass-opacity), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-frost));
+  backdrop-filter: blur(var(--glass-frost));
 }
 
 @keyframes pulseSlow {

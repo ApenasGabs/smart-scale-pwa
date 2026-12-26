@@ -3,7 +3,7 @@ import { UserProfile } from '../types';
 import { getUserInitials } from '../services/units';
 
 export const AVATAR_COLOR_OPTIONS = [
-  { id: 'teal', label: 'Turquesa', bgClass: 'bg-brand-500 text-slate-950' },
+  { id: 'teal', label: 'Azul', bgClass: 'bg-brand text-on-brand' },
   { id: 'indigo', label: 'Índigo', bgClass: 'bg-indigo-500 text-white' },
   { id: 'emerald', label: 'Esmeralda', bgClass: 'bg-emerald-500 text-slate-950' },
   { id: 'amber', label: 'Âmbar', bgClass: 'bg-amber-400 text-slate-950' },

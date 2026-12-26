@@ -23,6 +23,8 @@ import {
 import { UserAvatar } from './UserAvatar';
 import { ScaleSettingsView } from './ScaleSettingsView';
 import { PetsView } from './PetsView';
+import { resolveEffectiveTheme } from '../services/theme';
+import { getDefaultGlassOpacity, resolveGlassOpacity } from '../styles/tokens';
 import {
   Bell,
   Check,
@@ -168,7 +170,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   initialSubView = 'main'
 }) => {
   const [subView, setSubView] = useState<ProfileSubView>(initialSubView);
-  const { weightUnit, heightUnit, themeMode, reminders } = settings;
+  const { weightUnit, heightUnit, themeMode, glassEnabled, glassOpacity, reminders } = settings;
   const webVersion = otaVersionInfo?.webVersion ?? getBuiltInWebVersion();
   const nativeVersion = otaVersionInfo?.nativeVersion ?? null;
   const isNative = otaVersionInfo?.isNative ?? false;
@@ -467,6 +469,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   }
 
   if (subView === 'appearance') {
+    const effectiveTheme = resolveEffectiveTheme(themeMode);
+    const defaultGlassOpacity = getDefaultGlassOpacity(effectiveTheme);
+    const currentGlassOpacity = resolveGlassOpacity(effectiveTheme, glassOpacity);
+    const isCustomGlassOpacity = glassOpacity !== null;
+
     return (
       <div className="space-y-6 animate-fade-in" data-testid="profile-appearance-view">
         <div className="flex items-center gap-3">
@@ -474,17 +481,17 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             type="button"
             onClick={() => setSubView('main')}
             aria-label="Voltar para Perfil"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface glass-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors"
           >
             <ChevronLeft className="w-5 h-5" strokeWidth={2} />
           </button>
           <div>
             <h2 className="text-2xl font-bold text-text-primary tracking-tight">Aparência</h2>
-            <p className="text-sm font-medium text-text-muted">Tema e unidades de medida</p>
+            <p className="text-sm font-medium text-text-muted">Tema, efeito vidro e unidades de medida</p>
           </div>
         </div>
 
-        <section className="p-4 rounded-xl bg-surface border border-border space-y-4">
+        <section className="p-4 rounded-xl bg-surface glass-surface border border-border space-y-4">
           <h3 className="text-base font-bold text-text-primary">Tema</h3>
           <div className="grid grid-cols-3 gap-2">
             {THEME_OPTIONS.map(({ id, label, Icon }) => {
@@ -507,9 +514,89 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               );
             })}
           </div>
+
+          <div className="pt-4 border-t border-border space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-base font-semibold text-text-primary">
+                  Efeito vidro em cartões e barras
+                </p>
+                <p className="text-xs font-medium text-text-muted">
+                  Superfícies translúcidas com desfoque suave
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={glassEnabled}
+                aria-label="Efeito vidro em cartões e barras"
+                data-testid="glass-effect-toggle"
+                onClick={() => onUpdateSettings({ glassEnabled: !glassEnabled })}
+                className="min-w-[64px] min-h-[48px] flex items-center justify-center rounded-xl transition-colors"
+              >
+                <span
+                  className={`w-[52px] h-8 rounded-full p-1 flex items-center transition-colors ${
+                    glassEnabled ? 'bg-brand justify-end' : 'bg-text-muted justify-start'
+                  }`}
+                >
+                  <span className="w-6 h-6 rounded-full bg-surface shadow-sm" />
+                </span>
+              </button>
+            </div>
+
+            {glassEnabled && (
+              <div
+                className="pt-2 space-y-2.5"
+                data-testid="glass-opacity-control"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-baseline gap-2">
+                    <label
+                      htmlFor="glass-opacity-slider"
+                      className="text-sm font-semibold text-text-primary"
+                    >
+                      Translucidez
+                    </label>
+                    <span
+                      className="text-sm font-bold text-brand tabular-nums"
+                      data-testid="glass-opacity-value"
+                    >
+                      {currentGlassOpacity}%
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="glass-opacity-reset"
+                    disabled={!isCustomGlassOpacity}
+                    onClick={() => onUpdateSettings({ glassOpacity: null })}
+                    className="min-h-[44px] px-3 rounded-xl bg-bg-app border border-border text-xs font-semibold text-text-primary hover:bg-brand-tint/40 disabled:opacity-50 transition-colors"
+                  >
+                    Padrão do tema
+                  </button>
+                </div>
+
+                <input
+                  id="glass-opacity-slider"
+                  data-testid="glass-opacity-slider"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={currentGlassOpacity}
+                  aria-label="Translucidez do efeito vidro"
+                  onChange={(e) => onUpdateSettings({ glassOpacity: Number(e.target.value) })}
+                  className="w-full min-h-[44px] accent-brand cursor-pointer"
+                />
+
+                <p className="text-xs font-medium text-text-muted">
+                  Padrão do tema atual: {defaultGlassOpacity}% (Claro: {getDefaultGlassOpacity('light')}% · Escuro: {getDefaultGlassOpacity('dark')}%)
+                </p>
+              </div>
+            )}
+          </div>
         </section>
 
-        <section className="p-4 rounded-xl bg-surface border border-border space-y-4">
+        <section className="p-4 rounded-xl bg-surface glass-surface border border-border space-y-4">
           <h3 className="text-base font-bold text-text-primary">Unidade de peso</h3>
           <div className="grid grid-cols-3 gap-2">
             {WEIGHT_UNIT_OPTIONS.map((opt) => {
@@ -658,12 +745,13 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
         : syncStatus?.kind === 'error'
           ? 'Erro na sincronização'
           : 'Configurar sincronização';
-  const themeSupportText =
+  const themeLabel =
     themeMode === 'light'
       ? 'Claro'
       : themeMode === 'dark'
         ? 'Escuro'
         : 'Automático (sistema)';
+  const themeSupportText = glassEnabled ? `${themeLabel} · Vidro` : themeLabel;
 
   const profileSummaryParts = [
     formatHeight(user.heightCm, heightUnit),

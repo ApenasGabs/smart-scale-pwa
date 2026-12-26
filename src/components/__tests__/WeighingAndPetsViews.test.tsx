@@ -89,6 +89,8 @@ const settings: AppSettings = {
   weightUnit: 'kg',
   heightUnit: 'cm',
   themeMode: 'light',
+  glassEnabled: false,
+  glassOpacity: null,
   reminders: {
     weighInEnabled: false,
     weighInTime: '08:00',
