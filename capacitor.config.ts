@@ -20,7 +20,7 @@ const config: CapacitorConfig = {
       }
     },
     LocalNotifications: {
-      iconColor: '#14b8a6'
+      iconColor: '#1D63ED'
     }
   }
 };

@@ -38,9 +38,16 @@ export const applyThemeToDocument = (
     }
     applyTokensToRoot(root, effective, options);
 
+    if (root.style) {
+      root.style.colorScheme = effective;
+    }
+
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', getThemeMetaColor(effective));
+      metaTheme.setAttribute(
+        'content',
+        getThemeMetaColor(effective, Boolean(options.glassEnabled))
+      );
     }
   }
 

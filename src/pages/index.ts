@@ -1,0 +1,9 @@
+export { HomePage } from './HomePage';
+export { HistoryPage } from './HistoryPage';
+export { MeasurementDetailsPage } from './MeasurementDetailsPage';
+export { ReportPage } from './ReportPage';
+export { ProfilePage } from './ProfilePage';
+export { AboutPage } from './AboutPage';
+export { ImportExportPage } from './ImportExportPage';
+export { WeighingPage } from './WeighingPage';
+export { PetWeighPage } from './PetWeighPage';

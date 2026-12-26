@@ -76,8 +76,10 @@ describe('Clinical Precision Tokens (43 tokens)', () => {
   it('converte hex em canais RGB e resolve defaults por tema', () => {
     expect(hexToRgbChannels('#FFFFFF')).toBe('255 255 255');
     expect(hexToRgbChannels('#112247')).toBe('17 34 71');
-    expect(getThemeMetaColor('light')).toBe('#1D63ED');
+    expect(getThemeMetaColor('light')).toBe('#F8F9FA');
     expect(getThemeMetaColor('dark')).toBe('#0F172A');
+    expect(getThemeMetaColor('light', true)).toBe('#EEF3FC');
+    expect(getThemeMetaColor('dark', true)).toBe('#0A0E1B');
     expect(getDefaultGlassOpacity('light')).toBe(65);
     expect(getDefaultGlassOpacity('dark')).toBe(12);
   });
