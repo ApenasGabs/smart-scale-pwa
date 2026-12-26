@@ -425,7 +425,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           onClick={() => setActiveSubTab('analysis')}
           className={`flex-1 min-h-[44px] rounded-lg text-sm transition-colors ${
             activeSubTab === 'analysis'
-              ? 'bg-surface text-brand font-bold shadow-sm'
+              ? 'bg-surface text-brand dark:text-text-primary font-bold shadow-sm'
               : 'text-text-secondary font-semibold hover:text-text-primary'
           }`}
         >
@@ -441,7 +441,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           onClick={() => setActiveSubTab('metrics')}
           className={`flex-1 min-h-[44px] rounded-lg text-sm transition-colors ${
             activeSubTab === 'metrics'
-              ? 'bg-surface text-brand font-bold shadow-sm'
+              ? 'bg-surface text-brand dark:text-text-primary font-bold shadow-sm'
               : 'text-text-secondary font-semibold hover:text-text-primary'
           }`}
         >
@@ -472,7 +472,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           {/* Card resumo semanal */}
           <section
             aria-label="Resumo da semana"
-            className="bg-surface border border-border rounded-2xl p-4 space-y-3"
+            className="bg-surface glass-surface border border-border rounded-2xl p-4 space-y-3"
           >
             <div>
               <p className="text-sm font-medium text-text-muted">Esta semana</p>
@@ -549,7 +549,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveSubTab('metrics')}
-            className="w-full min-h-[52px] px-4 rounded-xl border border-brand text-brand text-base font-semibold hover:bg-brand-tint/40 transition-colors"
+            className="w-full min-h-[52px] px-4 rounded-xl border border-brand text-brand dark:text-text-primary text-base font-semibold hover:bg-brand-tint/40 transition-colors"
           >
             Ver as 22 métricas
           </button>

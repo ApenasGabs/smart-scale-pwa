@@ -49,9 +49,9 @@ export const BleInspector: React.FC<BleInspectorProps> = ({
         className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-sm font-semibold text-text-primary hover:bg-bg-app transition-colors"
       >
         <span className="flex items-center gap-2">
-          <Bug className="w-4 h-4 text-brand" strokeWidth={2} />
+          <Bug className="w-4 h-4 text-brand dark:text-text-primary" strokeWidth={2} />
           Inspetor de Pacotes BLE ao vivo
-          <span className="px-2 py-0.5 rounded-full bg-brand-tint text-xs font-mono text-brand">
+          <span className="px-2 py-0.5 rounded-full bg-brand-tint text-xs font-mono text-brand dark:text-text-primary">
             {packets.length}
           </span>
         </span>
@@ -115,7 +115,7 @@ export const BleInspector: React.FC<BleInspectorProps> = ({
                         </span>
                       )}
                       {pkt.serviceUuid && (
-                        <span className="px-1.5 py-0.5 rounded bg-surface text-brand border border-border">
+                        <span className="px-1.5 py-0.5 rounded bg-surface text-brand dark:text-text-primary border border-border">
                           SVC {pkt.serviceUuid}
                         </span>
                       )}

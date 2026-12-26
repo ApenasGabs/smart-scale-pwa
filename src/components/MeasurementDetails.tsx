@@ -10,13 +10,14 @@ import {
   computeWeightRulerThresholds,
   DetailedMetricItem,
   getMetricMarkerPct,
+  METRIC_BADGE_CLASSES,
   MetricBadgeTone
 } from '../services/measurementAnalysis';
+import { BackButton } from './BackButton';
 import { WeightRuler } from './WeightRuler';
 import { ReportAnalysisTab } from './ReportAnalysisTab';
 import {
   Activity,
-  ArrowLeft,
   Award,
   BicepsFlexed,
   Camera,
@@ -60,43 +61,34 @@ interface MeasurementDetailsProps {
   onSelectRecord?: (record: MeasurementRecord) => void;
 }
 
-const BADGE_STYLE_MAP: Record<MetricBadgeTone, string> = {
-  sky: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-600/30 dark:border-sky-500/30',
-  emerald: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/30',
-  teal: 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-600/30 dark:border-teal-500/30',
-  amber: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-600/30 dark:border-amber-500/30',
-  orange: 'bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-600/30 dark:border-orange-500/30',
-  rose: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-600/30 dark:border-rose-500/30'
-};
-
 const MARKER_COLOR_MAP: Record<MetricBadgeTone, string> = {
-  sky: 'bg-sky-500 dark:bg-sky-400 border-white dark:border-sky-200',
-  emerald: 'bg-emerald-500 dark:bg-emerald-400 border-white dark:border-emerald-200',
-  teal: 'bg-teal-500 dark:bg-teal-400 border-white dark:border-teal-200',
-  amber: 'bg-amber-500 dark:bg-amber-400 border-white dark:border-amber-200',
-  orange: 'bg-orange-500 dark:bg-orange-400 border-white dark:border-orange-200',
-  rose: 'bg-rose-500 dark:bg-rose-400 border-white dark:border-rose-200'
+  sky: 'bg-brand border-border',
+  emerald: 'bg-success border-border',
+  teal: 'bg-success border-border',
+  amber: 'bg-warning border-border',
+  orange: 'bg-warning border-border',
+  rose: 'bg-danger border-border'
 };
 
 const METRIC_ICONS: Record<string, React.ReactNode> = {
-  weight: <Scale className="w-4 h-4 text-brand" />,
-  bmi: <Activity className="w-4 h-4 text-teal-600 dark:text-teal-400" />,
-  bodyFatPercentage: <Flame className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
-  fatMassKg: <Flame className="w-4 h-4 text-orange-600 dark:text-orange-400" />,
-  obesityPercentage: <Scale className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
-  musclePercentage: <Percent className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />,
-  muscleMassKg: <Dumbbell className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
-  skeletalMusclePercentage: <BicepsFlexed className="w-4 h-4 text-teal-600 dark:text-teal-300" />,
-  skeletalMuscleMassKg: <BicepsFlexed className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />,
-  proteinPercentage: <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-300" />,
-  waterPercentage: <Droplets className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
-  waterLiters: <Droplets className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />,
-  bmrKcal: <Zap className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
+  weight: <Scale className="w-4 h-4 text-brand dark:text-text-primary" />,
+  bmi: <Activity className="w-4 h-4 text-brand dark:text-text-primary" />,
+  bodyFatPercentage: <Flame className="w-4 h-4 text-warning" />,
+  fatMassKg: <Flame className="w-4 h-4 text-warning" />,
+  obesityPercentage: <Scale className="w-4 h-4 text-danger" />,
+  musclePercentage: <Percent className="w-4 h-4 text-success" />,
+  muscleMassKg: <Dumbbell className="w-4 h-4 text-success" />,
+  skeletalMusclePercentage: <BicepsFlexed className="w-4 h-4 text-success" />,
+  skeletalMuscleMassKg: <BicepsFlexed className="w-4 h-4 text-success" />,
+  proteinPercentage: <Sparkles className="w-4 h-4 text-brand dark:text-text-primary" />,
+  waterPercentage: <Droplets className="w-4 h-4 text-brand dark:text-text-primary" />,
+  waterLiters: <Droplets className="w-4 h-4 text-brand dark:text-text-primary" />,
+  bmrKcal: <Zap className="w-4 h-4 text-brand dark:text-text-primary" />,
   boneMassKg: <ShieldCheck className="w-4 h-4 text-text-secondary" />,
-  metabolicAge: <Clock className="w-4 h-4 text-purple-600 dark:text-purple-400" />,
-  leanBodyMassKg: <Dumbbell className="w-4 h-4 text-teal-600 dark:text-teal-400" />,
-  visceralFat: <Heart className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
-  idealWeightKg: <Target className="w-4 h-4 text-brand" />
+  metabolicAge: <Clock className="w-4 h-4 text-text-secondary" />,
+  leanBodyMassKg: <Dumbbell className="w-4 h-4 text-success" />,
+  visceralFat: <Heart className="w-4 h-4 text-danger" />,
+  idealWeightKg: <Target className="w-4 h-4 text-brand dark:text-text-primary" />
 };
 
 const formatDateTimePt = (iso: string): string => {
@@ -359,7 +351,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 flex-1 min-w-0">
               <div className="p-2 rounded-xl bg-bg-app border border-border shrink-0">
-                {METRIC_ICONS[item.id] ?? <Activity className="w-4 h-4 text-brand" />}
+                {METRIC_ICONS[item.id] ?? <Activity className="w-4 h-4 text-brand dark:text-text-primary" />}
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-text-primary truncate">{item.label}</p>
@@ -379,7 +371,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
 
               <span
                 className={`px-2 py-0.5 text-[10px] font-bold rounded-md border ${
-                  BADGE_STYLE_MAP[item.badgeTone]
+                  METRIC_BADGE_CLASSES[item.badgeTone]
                 }`}
               >
                 {item.badgeLabel}
@@ -404,7 +396,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     left: `${bandStartPct}%`,
                     width: `${Math.max(4, bandEndPct - bandStartPct)}%`
                   }}
-                  className="absolute inset-y-0 rounded-full bg-emerald-500/35"
+                  className="absolute inset-y-0 rounded-full bg-success/35"
                 />
               )}
               <div
@@ -436,13 +428,11 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
     <div className="space-y-4 animate-fade-in">
       {/* Top Action Header */}
       <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
+        <BackButton
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface hover:bg-bg-app text-text-primary text-xs font-semibold rounded-xl border border-border transition-colors shrink-0"
-        >
-          <ArrowLeft className="w-4 h-4" /> Voltar
-        </button>
+          ariaLabel="Voltar"
+          testId="measurement-details-back-button"
+        />
 
         <div className="text-center min-w-0">
           <h2 className="text-sm font-extrabold text-text-primary truncate">Detalhes da Medição</h2>
@@ -455,12 +445,12 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
             onClick={() => onDeleteRecord(record.id)}
             title="Excluir medição"
             aria-label="Excluir medição"
-            className="p-2 bg-surface hover:bg-rose-500/15 text-text-muted hover:text-rose-600 dark:hover:text-rose-400 rounded-xl border border-border transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] p-2 bg-surface hover:bg-danger-tint text-text-muted hover:text-danger rounded-xl border border-border flex items-center justify-center transition-colors shrink-0"
           >
             <Trash2 className="w-4 h-4" />
           </button>
         ) : (
-          <div className="w-9" />
+          <div className="w-11" />
         )}
       </div>
 
@@ -516,7 +506,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                   <span className="text-4xl sm:text-5xl font-black text-text-primary font-mono tracking-tight">
                     {formatWeightValue(record.metrics.weightKg, weightUnit, 1)}
                   </span>
-                  <span className="text-lg font-bold text-brand">{weightUnit}</span>
+                  <span className="text-lg font-bold text-brand dark:text-text-secondary">{weightUnit}</span>
                 </div>
                 <p className="text-xs text-text-muted mt-1">{formatDateTimePt(record.timestamp)}</p>
               </div>
@@ -524,13 +514,13 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
               <div className="flex flex-col items-end gap-1.5">
                 <span
                   className={`px-3 py-1 text-xs font-bold rounded-full border ${
-                    BADGE_STYLE_MAP[weightClassification.tone]
+                    METRIC_BADGE_CLASSES[weightClassification.tone]
                   }`}
                 >
                   {weightClassification.label}
                 </span>
                 {record.metrics.bodyType && (
-                  <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-lg bg-brand-tint text-brand border border-brand/30">
+                  <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-lg bg-brand-tint text-brand dark:text-text-primary border border-brand/30">
                     Biotipo: {record.metrics.bodyType.label}
                   </span>
                 )}
@@ -635,7 +625,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     type="button"
                     disabled={isPhotoLoading}
                     onClick={() => photoInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-tint hover:opacity-90 disabled:opacity-50 text-brand text-[11px] font-semibold border border-brand/30 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-tint hover:opacity-90 disabled:opacity-50 text-brand dark:text-text-primary text-[11px] font-semibold border border-brand/30 transition-colors"
                   >
                     {isPhotoLoading ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -651,7 +641,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                       disabled={isPhotoLoading}
                       onClick={handleRemovePhoto}
                       aria-label="Remover foto local"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-50 text-rose-700 dark:text-rose-300 text-[11px] font-semibold border border-rose-600/30 dark:border-rose-500/30 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-danger-tint hover:opacity-90 disabled:opacity-50 text-danger text-[11px] font-semibold border border-danger/30 transition-opacity"
                     >
                       <Trash2 className="w-3 h-3" /> Remover
                     </button>
@@ -660,7 +650,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
               </div>
 
               {photoError && (
-                <p className="text-[11px] text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-600/30 dark:border-rose-500/30 rounded-xl px-2.5 py-1.5">
+                <p className="text-[11px] text-danger bg-danger-tint border border-danger/30 rounded-xl px-2.5 py-1.5">
                   {photoError}
                 </p>
               )}
@@ -685,15 +675,21 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     {photoRecord && (
                       <p>
                         Tamanho comprimido: <strong className="text-text-secondary">{formatBytes(photoRecord.sizeBytes)}</strong>
-                        {photoRecord.width && photoRecord.height
-                          ? ` • ${photoRecord.width}×${photoRecord.height}px`
-                          : ''}
+                        {photoRecord.width && photoRecord.height ? (
+                          <span className="inline-flex items-center gap-0.5">
+                            {' '}• {photoRecord.width}
+                            <X className="w-2.5 h-2.5 inline" aria-hidden="true" />
+                            {photoRecord.height}px
+                          </span>
+                        ) : (
+                          ''
+                        )}
                       </p>
                     )}
                     <button
                       type="button"
                       onClick={() => setIsLightboxOpen(true)}
-                      className="text-brand hover:opacity-80 font-semibold"
+                      className="text-brand dark:text-text-primary hover:opacity-80 font-semibold"
                     >
                       Ampliar visualização
                     </button>
@@ -739,9 +735,9 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     <div
                       className={`p-2 rounded-xl border ${
                         comparisons.previous.trend === 'down'
-                          ? 'bg-emerald-500/15 border-emerald-600/30 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
+                          ? 'bg-success/15 border-success/30 text-success'
                           : comparisons.previous.trend === 'up'
-                            ? 'bg-amber-500/15 border-amber-600/30 dark:border-amber-500/30 text-amber-700 dark:text-amber-400'
+                            ? 'bg-warning-tint border-warning/30 text-warning'
                             : 'bg-bg-app border-border text-text-secondary'
                       }`}
                     >
@@ -767,7 +763,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectRecord(comparisons.previous!.previousRecord)}
-                      className="text-[11px] font-semibold text-brand hover:opacity-80"
+                      className="text-[11px] font-semibold text-brand dark:text-text-primary hover:opacity-80"
                     >
                       Abrir
                     </button>
@@ -794,7 +790,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
               {comparisons.best30Days ? (
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-xl bg-teal-500/15 border border-teal-600/30 dark:border-teal-500/30 text-teal-700 dark:text-teal-300">
+                    <div className="p-2 rounded-xl bg-success/15 border border-success/30 text-success">
                       <Award className="w-4 h-4" />
                     </div>
                     <div>
@@ -810,7 +806,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                   </div>
 
                   {comparisons.best30Days.isCurrentBest ? (
-                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-600/30 dark:border-teal-500/30 shrink-0">
+                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-success/15 text-success border border-success/30 shrink-0">
                       Recorde 30d
                     </span>
                   ) : (
@@ -818,7 +814,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectRecord(comparisons.best30Days!.bestRecord)}
-                        className="text-[11px] font-semibold text-brand hover:opacity-80"
+                        className="text-[11px] font-semibold text-brand dark:text-text-primary hover:opacity-80"
                       >
                         Abrir
                       </button>
@@ -893,7 +889,7 @@ export const MeasurementDetails: React.FC<MeasurementDetailsProps> = ({
               <button
                 type="button"
                 onClick={toggleExpandAll}
-                className="text-[11px] font-semibold text-brand hover:opacity-80"
+                className="text-[11px] font-semibold text-brand dark:text-text-primary hover:opacity-80"
               >
                 {allExpanded ? 'Recolher todas' : 'Expandir todas'}
               </button>

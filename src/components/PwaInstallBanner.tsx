@@ -42,7 +42,7 @@ export const PwaInstallBanner: React.FC = () => {
       <div className="p-3.5 mb-4 bg-brand-tint/60 border border-brand/30 rounded-2xl flex items-start gap-3">
         <Info className="w-5 h-5 text-brand shrink-0 mt-0.5" />
         <div className="flex-1 text-xs text-text-secondary">
-          <p className="font-semibold text-brand mb-0.5">Dica para iPhone (iOS):</p>
+          <p className="font-semibold text-brand dark:text-text-primary mb-0.5">Dica para iPhone (iOS):</p>
           <p>
             O Safari da Apple restringe a Web Bluetooth API. Para conectar à sua balança diretamente no iPhone, abra este endereço no navegador gratuito <strong className="text-text-primary">Bluefy</strong> (App Store) ou adicione este app à Tela de Início via botão <Share className="w-3.5 h-3.5 inline mx-0.5 text-brand" /> <em>Compartilhar</em>.
           </p>

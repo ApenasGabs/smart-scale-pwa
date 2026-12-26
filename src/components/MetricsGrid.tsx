@@ -67,14 +67,14 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
       case 'high':
       case 'very_high':
         return (
-          <span className="px-2 py-0.5 text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 rounded-md">
+          <span className="px-2 py-0.5 text-[11px] font-semibold bg-danger-tint text-danger border border-danger/30 rounded-md">
             {label}
           </span>
         );
       case 'low':
       default:
         return (
-          <span className="px-2 py-0.5 text-[11px] font-semibold bg-brand-tint text-brand border border-brand/20 rounded-md">
+          <span className="px-2 py-0.5 text-[11px] font-semibold bg-brand-tint text-brand dark:text-text-primary border border-brand/20 rounded-md">
             {label}
           </span>
         );
@@ -110,7 +110,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
   const cards: MetricCardItem[] = [
     {
       id: 'fat',
-      icon: <Flame className="w-4 h-4 text-amber-400" />,
+      icon: <Flame className="w-4 h-4 text-warning" />,
       label: 'Gordura Corporal',
       value: `${metrics.bodyFatPercentage.value}%`,
       subtitle: `${formatWeight(metrics.fatMassKg.value, weightUnit)} de massa gorda`,
@@ -119,7 +119,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'muscle',
-      icon: <Dumbbell className="w-4 h-4 text-emerald-400" />,
+      icon: <Dumbbell className="w-4 h-4 text-success" />,
       label: 'Massa Muscular',
       value: formatWeight(metrics.muscleMassKg.value, weightUnit),
       subtitle: `Massa magra total: ${formatWeight(metrics.leanBodyMassKg.value, weightUnit)}`,
@@ -128,7 +128,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'muscle_pct',
-      icon: <Percent className="w-4 h-4 text-emerald-300" />,
+      icon: <Percent className="w-4 h-4 text-success" />,
       label: 'Massa Muscular %',
       value: `${musclePercentageVal}%`,
       subtitle: `${formatWeight(metrics.muscleMassKg.value, weightUnit)} de tecido muscular`,
@@ -137,7 +137,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'skeletal_muscle',
-      icon: <BicepsFlexed className="w-4 h-4 text-teal-300" />,
+      icon: <BicepsFlexed className="w-4 h-4 text-success" />,
       label: 'Músculo Esquelético',
       value:
         metrics.skeletalMusclePercentage !== undefined
@@ -152,7 +152,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'water',
-      icon: <Droplets className="w-4 h-4 text-sky-400" />,
+      icon: <Droplets className="w-4 h-4 text-brand dark:text-text-primary" />,
       label: 'Água Corporal',
       value: `${metrics.waterPercentage.value}%`,
       subtitle: `${metrics.waterLiters.value} Litros de água`,
@@ -161,7 +161,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'visceral',
-      icon: <Heart className="w-4 h-4 text-rose-400" />,
+      icon: <Heart className="w-4 h-4 text-danger" />,
       label: 'Gordura Visceral',
       value: `${metrics.visceralFat.value}`,
       subtitle: 'Índice de 1 a 50',
@@ -170,7 +170,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'bmi',
-      icon: <Activity className="w-4 h-4 text-teal-400" />,
+      icon: <Activity className="w-4 h-4 text-brand dark:text-text-primary" />,
       label: 'IMC',
       value: `${metrics.bmi.value}`,
       subtitle: 'kg/m²',
@@ -179,7 +179,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'obesity',
-      icon: <Scale className="w-4 h-4 text-orange-400" />,
+      icon: <Scale className="w-4 h-4 text-warning" />,
       label: 'Obesidade %',
       value:
         metrics.obesityPercentage !== undefined
@@ -194,7 +194,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'goal_delta',
-      icon: <Target className="w-4 h-4 text-brand" />,
+      icon: <Target className="w-4 h-4 text-brand dark:text-text-primary" />,
       label: 'Objetivo / Delta',
       value: hasTargetGoal
         ? formatWeight(goalDelta, weightUnit, { signed: true })
@@ -208,7 +208,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'bmr',
-      icon: <Zap className="w-4 h-4 text-indigo-400" />,
+      icon: <Zap className="w-4 h-4 text-brand dark:text-text-primary" />,
       label: 'Metabolismo Basal',
       value: `${metrics.bmrKcal.value}`,
       subtitle: 'kcal / dia',
@@ -217,7 +217,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'bone',
-      icon: <ShieldCheck className="w-4 h-4 text-slate-300" />,
+      icon: <ShieldCheck className="w-4 h-4 text-text-secondary" />,
       label: 'Massa Óssea',
       value: formatWeight(metrics.boneMassKg.value, weightUnit),
       subtitle: 'Estrutura esquelética',
@@ -226,7 +226,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     },
     {
       id: 'metabolic_age',
-      icon: <Clock className="w-4 h-4 text-purple-400" />,
+      icon: <Clock className="w-4 h-4 text-text-secondary" />,
       label: 'Idade Metabólica',
       value: `${metrics.metabolicAge.value} anos`,
       subtitle: metrics.metabolicAge.ratingLabel,
@@ -239,7 +239,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     <div className="mt-3 space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-secondary">
         {metrics.bodyType && (
-          <span className="px-2.5 py-1 rounded-lg bg-brand-tint border border-brand/30 text-brand font-semibold">
+          <span className="px-2.5 py-1 rounded-lg bg-brand-tint border border-brand/30 text-brand dark:text-text-primary font-semibold">
             Biotipo: {metrics.bodyType.label}
           </span>
         )}

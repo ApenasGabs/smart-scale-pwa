@@ -2,11 +2,11 @@ import React, { useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
-  ChevronLeft,
   FileSpreadsheet,
   Scale,
   Upload
 } from 'lucide-react';
+import { BackButton } from './BackButton';
 import { UserProfile } from '../types';
 import { OkokImportResult, StorageService } from '../services/storage';
 
@@ -110,15 +110,11 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
         {/* Cabeçalho com seta voltar */}
         <header className="space-y-2">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <BackButton
               onClick={onBack}
-              aria-label="Voltar"
-              data-testid="import-export-back-button"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand shrink-0"
-            >
-              <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-            </button>
+              ariaLabel="Voltar"
+              testId="import-export-back-button"
+            />
             <h1 className="text-2xl font-bold text-text-primary tracking-tight">
               Importar e exportar
             </h1>
@@ -138,7 +134,7 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
                 ? 'bg-surface border-success text-success'
                 : banner.kind === 'warning'
                   ? 'bg-warning-tint border-warning text-warning'
-                  : 'bg-warning-tint border-warning text-warning'
+                  : 'bg-danger-tint border-danger text-danger'
             }`}
           >
             {banner.kind === 'success' ? (
@@ -153,9 +149,9 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
         {/* 3 Cards */}
         <div className="space-y-4">
           {/* Card 1: Exportar histórico (CSV) */}
-          <section className="p-4 rounded-xl bg-surface border border-border space-y-4">
+          <section className="p-4 rounded-xl bg-surface glass-surface border border-border space-y-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-lg bg-brand-tint text-brand flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
                 <FileSpreadsheet className="w-5 h-5" strokeWidth={2} />
               </div>
               <div className="min-w-0">
@@ -179,9 +175,9 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
           </section>
 
           {/* Card 2: Importar CSV */}
-          <section className="p-4 rounded-xl bg-surface border border-border space-y-4">
+          <section className="p-4 rounded-xl bg-surface glass-surface border border-border space-y-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-lg bg-brand-tint text-brand flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
                 <Upload className="w-5 h-5" strokeWidth={2} />
               </div>
               <div className="min-w-0">
@@ -207,16 +203,16 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
               onClick={() => csvInputRef.current?.click()}
               disabled={isBusy}
               data-testid="import-csv-button"
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-surface border border-brand text-brand text-sm font-semibold hover:bg-brand-tint/40 disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-surface border border-brand text-brand dark:text-text-primary text-sm font-semibold hover:bg-brand-tint/40 disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               {isImportingCsv ? 'Importando...' : 'Escolher arquivo'}
             </button>
           </section>
 
           {/* Card 3: Importar do app OKOK */}
-          <section className="p-4 rounded-xl bg-surface border border-border space-y-4">
+          <section className="p-4 rounded-xl bg-surface glass-surface border border-border space-y-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-lg bg-brand-tint text-brand flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
                 <Scale className="w-5 h-5" strokeWidth={2} />
               </div>
               <div className="min-w-0">
@@ -242,7 +238,7 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
               onClick={() => okokInputRef.current?.click()}
               disabled={isBusy}
               data-testid="import-okok-button"
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-surface border border-brand text-brand text-sm font-semibold hover:bg-brand-tint/40 disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-surface border border-brand text-brand dark:text-text-primary text-sm font-semibold hover:bg-brand-tint/40 disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               {isImportingOkok ? 'Importando...' : 'Escolher arquivo'}
             </button>

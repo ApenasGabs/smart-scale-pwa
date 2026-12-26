@@ -320,7 +320,7 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
               </div>
 
               {stepError && (
-                <p className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-300">
+                <p className="p-2 rounded-xl bg-danger-tint border border-danger/30 text-xs text-danger">
                   {stepError}
                 </p>
               )}
@@ -351,7 +351,7 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
                     onClick={() => setQuickPetSpecies(sp)}
                     className={`min-h-[44px] py-2 rounded-xl text-xs font-semibold border transition-colors ${
                       quickPetSpecies === sp
-                        ? 'bg-brand-tint border-brand/50 text-brand'
+                        ? 'bg-brand-tint border-brand/50 text-brand dark:text-text-primary'
                         : 'bg-surface border-border text-text-secondary hover:text-text-primary'
                     }`}
                   >
@@ -402,7 +402,7 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
                     key={item.id}
                     className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border ${
                       step === item.id
-                        ? 'bg-brand-tint border-brand/50 text-brand'
+                        ? 'bg-brand-tint border-brand/50 text-brand dark:text-text-primary'
                         : step > item.id
                           ? 'bg-success/10 border-success/30 text-success'
                           : 'bg-bg-app border-border text-text-muted'
@@ -417,7 +417,7 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
                 <div
                   role="alert"
                   data-testid="pet-wizard-error"
-                  className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-2 text-xs text-rose-600 dark:text-rose-300"
+                  className="p-3 rounded-xl bg-danger-tint border border-danger/30 flex items-start gap-2 text-xs text-danger"
                 >
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{stepError}</span>
@@ -458,7 +458,7 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
                       <button
                         type="button"
                         onClick={onStartPassiveScan}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-tint hover:bg-brand/20 border border-brand/40 text-[11px] font-bold text-brand"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-tint hover:bg-brand/20 border border-brand/40 text-[11px] font-bold text-brand dark:text-text-primary"
                       >
                         <Bluetooth className="w-3.5 h-3.5" /> Scanner BLE
                       </button>
@@ -466,7 +466,7 @@ export const PetWeighWizardModal: React.FC<PetWeighWizardModalProps> = ({
                       <button
                         type="button"
                         onClick={onConnectGatt}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-tint hover:bg-brand/20 border border-brand/40 text-[11px] font-bold text-brand"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-tint hover:bg-brand/20 border border-brand/40 text-[11px] font-bold text-brand dark:text-text-primary"
                       >
                         <Bluetooth className="w-3.5 h-3.5" /> Conectar BLE
                       </button>

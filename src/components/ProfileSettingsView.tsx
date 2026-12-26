@@ -20,6 +20,7 @@ import {
   formatWeightPtBr,
   getDaysManagingWeight
 } from '../services/units';
+import { BackButton } from './BackButton';
 import { UserAvatar } from './UserAvatar';
 import { ScaleSettingsView } from './ScaleSettingsView';
 import { PetsView } from './PetsView';
@@ -28,7 +29,6 @@ import { getDefaultGlassOpacity, resolveGlassOpacity } from '../styles/tokens';
 import {
   Bell,
   Check,
-  ChevronLeft,
   ChevronRight,
   Cloud,
   Download,
@@ -228,14 +228,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
     return (
       <div className="space-y-6 animate-fade-in" data-testid="profile-switcher-view">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
+          <BackButton
             onClick={() => setSubView('main')}
-            aria-label="Voltar para Perfil"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-          </button>
+            ariaLabel="Voltar para Perfil"
+            testId="profile-switcher-back"
+          />
           <div>
             <h2 className="text-2xl font-bold text-text-primary tracking-tight">Perfis e família</h2>
             <p className="text-sm font-medium text-text-muted">
@@ -269,7 +266,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
 
         <section className="p-4 rounded-xl bg-surface border border-border space-y-3">
           <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-brand" />
+            <Users className="w-4 h-4 text-brand dark:text-text-primary" />
             <h3 className="text-base font-bold text-text-primary">
               Membros ({users.length})
             </h3>
@@ -295,7 +292,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                       <p className="text-base font-semibold text-text-primary truncate flex items-center gap-2">
                         <span>{member.name}</span>
                         {isActive && (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-tint text-brand">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-tint text-brand dark:text-text-primary">
                             Ativo
                           </span>
                         )}
@@ -332,14 +329,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
     return (
       <div className="space-y-6 animate-fade-in" data-testid="profile-reminders-view">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
+          <BackButton
             onClick={() => setSubView('main')}
-            aria-label="Voltar para Perfil"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-          </button>
+            ariaLabel="Voltar para Perfil"
+            testId="profile-reminders-back"
+          />
           <div>
             <h2 className="text-2xl font-bold text-text-primary tracking-tight">Lembretes e metas</h2>
             <p className="text-sm font-medium text-text-muted">Lembrete de notificação</p>
@@ -359,7 +353,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             <button
               type="button"
               onClick={onEditActiveProfile}
-              className="min-h-[44px] px-4 rounded-xl bg-brand-tint text-brand text-sm font-semibold"
+              className="min-h-[44px] px-4 rounded-xl bg-brand-tint text-brand dark:text-text-primary text-sm font-semibold"
             >
               Editar meta
             </button>
@@ -477,14 +471,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
     return (
       <div className="space-y-6 animate-fade-in" data-testid="profile-appearance-view">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
+          <BackButton
             onClick={() => setSubView('main')}
-            aria-label="Voltar para Perfil"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface glass-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-          </button>
+            ariaLabel="Voltar para Perfil"
+            testId="profile-appearance-back"
+          />
           <div>
             <h2 className="text-2xl font-bold text-text-primary tracking-tight">Aparência</h2>
             <p className="text-sm font-medium text-text-muted">Tema, efeito vidro e unidades de medida</p>
@@ -504,7 +495,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                   aria-pressed={selected}
                   className={`min-h-[48px] px-3 py-2.5 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
                     selected
-                      ? 'bg-brand-tint border-brand text-brand'
+                      ? 'bg-brand-tint border-brand text-brand dark:text-text-primary'
                       : 'bg-bg-app border-border text-text-secondary'
                   }`}
                 >
@@ -558,7 +549,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                       Translucidez
                     </label>
                     <span
-                      className="text-sm font-bold text-brand tabular-nums"
+                      className="text-sm font-bold text-brand dark:text-text-primary tabular-nums"
                       data-testid="glass-opacity-value"
                     >
                       {currentGlassOpacity}%
@@ -609,7 +600,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                   aria-pressed={selected}
                   className={`min-h-[48px] px-3 py-2 rounded-xl border text-center transition-colors ${
                     selected
-                      ? 'bg-brand-tint border-brand text-brand'
+                      ? 'bg-brand-tint border-brand text-brand dark:text-text-primary'
                       : 'bg-bg-app border-border text-text-secondary'
                   }`}
                 >
@@ -632,7 +623,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                   aria-pressed={selected}
                   className={`min-h-[48px] px-3 py-2 rounded-xl border text-center transition-colors ${
                     selected
-                      ? 'bg-brand-tint border-brand text-brand'
+                      ? 'bg-brand-tint border-brand text-brand dark:text-text-primary'
                       : 'bg-bg-app border-border text-text-secondary'
                   }`}
                 >
@@ -651,14 +642,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
     return (
       <div className="space-y-6 animate-fade-in" data-testid="profile-about-view">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
+          <BackButton
             onClick={() => setSubView('main')}
-            aria-label="Voltar para Perfil"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-          </button>
+            ariaLabel="Voltar para Perfil"
+            testId="profile-about-back"
+          />
           <div>
             <h2 className="text-2xl font-bold text-text-primary tracking-tight">Sobre e privacidade</h2>
             <p className="text-sm font-medium text-text-muted">Versão e atualizações</p>
@@ -667,7 +655,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
 
         <section className="p-4 rounded-xl bg-surface border border-border space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
@@ -872,7 +860,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             data-testid={testId}
             className="w-full min-h-[72px] py-3 flex items-center gap-3.5 text-left hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:rounded-lg"
           >
-            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
               <Icon className="w-5 h-5" strokeWidth={2} />
             </div>
             <div className="min-w-0 flex-1">

@@ -20,7 +20,7 @@ interface BodyCompositionSilhouetteCardProps {
 const COMPONENT_THEME: Record<
   BodyCompositionComponentId,
   {
-    fillHex: string;
+    fillColor: string;
     barClass: string;
     dotClass: string;
     ringClass: string;
@@ -28,31 +28,31 @@ const COMPONENT_THEME: Record<
   }
 > = {
   water: {
-    fillHex: '#38bdf8',
-    barClass: 'bg-sky-400',
-    dotClass: 'bg-sky-400 border-sky-200',
-    ringClass: 'border-sky-400/70 bg-sky-500/10',
-    icon: <Droplets className="w-3.5 h-3.5 text-sky-400" />
+    fillColor: 'var(--color-brand)',
+    barClass: 'bg-brand',
+    dotClass: 'bg-brand border-border',
+    ringClass: 'border-brand bg-brand-tint',
+    icon: <Droplets className="w-3.5 h-3.5 text-brand dark:text-text-primary" />
   },
   fat: {
-    fillHex: '#f59e0b',
-    barClass: 'bg-amber-500',
-    dotClass: 'bg-amber-400 border-amber-200',
-    ringClass: 'border-amber-400/70 bg-amber-500/10',
-    icon: <Flame className="w-3.5 h-3.5 text-amber-400" />
+    fillColor: 'var(--color-warning)',
+    barClass: 'bg-warning',
+    dotClass: 'bg-warning border-border',
+    ringClass: 'border-warning bg-warning-tint',
+    icon: <Flame className="w-3.5 h-3.5 text-warning" />
   },
   protein: {
-    fillHex: '#818cf8',
-    barClass: 'bg-indigo-400',
-    dotClass: 'bg-indigo-400 border-indigo-200',
-    ringClass: 'border-indigo-400/70 bg-indigo-500/10',
-    icon: <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+    fillColor: 'var(--color-success)',
+    barClass: 'bg-success',
+    dotClass: 'bg-success border-border',
+    ringClass: 'border-success bg-success/15',
+    icon: <Sparkles className="w-3.5 h-3.5 text-success" />
   },
   bone: {
-    fillHex: '#94a3b8',
-    barClass: 'bg-slate-400',
-    dotClass: 'bg-slate-300 border-white',
-    ringClass: 'border-slate-400/70 bg-slate-400/10',
+    fillColor: 'var(--color-text-muted)',
+    barClass: 'bg-text-muted',
+    dotClass: 'bg-text-muted border-border',
+    ringClass: 'border-text-muted bg-bg-app',
     icon: <ShieldCheck className="w-3.5 h-3.5 text-text-secondary" />
   }
 };
@@ -117,7 +117,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
 
         <div className="px-2.5 py-1 rounded-xl bg-bg-app border border-border text-[11px] font-mono text-text-secondary">
           Peso ({formatWeight(totalWeightKg, weightUnit)}) ≈{' '}
-          <span className="text-brand font-bold">{formatWeight(componentsSumKg, weightUnit)}</span>
+          <span className="text-brand dark:text-text-primary font-bold">{formatWeight(componentsSumKg, weightUnit)}</span>
         </div>
       </div>
 
@@ -136,7 +136,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
             >
               <span
                 className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: COMPONENT_THEME[comp.id].fillHex }}
+                style={{ backgroundColor: COMPONENT_THEME[comp.id].fillColor }}
               />
               <span className="text-text-secondary font-medium">{comp.label}</span>
               <strong className="font-mono text-text-primary">{formatWeight(comp.kg, weightUnit)}</strong>
@@ -189,7 +189,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
                       y={y}
                       width="140"
                       height={Math.max(0.5, height)}
-                      fill={COMPONENT_THEME[item.id].fillHex}
+                      fill={COMPONENT_THEME[item.id].fillColor}
                       fillOpacity={isDimmed ? 0.45 : 0.92}
                       className="transition-all duration-300"
                     />
@@ -222,7 +222,7 @@ export const BodyCompositionSilhouetteCard: React.FC<BodyCompositionSilhouetteCa
               <span key={comp.id} className="inline-flex items-center gap-1">
                 <span
                   className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: COMPONENT_THEME[comp.id].fillHex }}
+                  style={{ backgroundColor: COMPONENT_THEME[comp.id].fillColor }}
                 />
                 {comp.label} {comp.percentage.toFixed(1)}%
               </span>

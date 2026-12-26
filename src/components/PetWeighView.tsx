@@ -7,7 +7,7 @@ import {
   formatWeight,
   formatWeightValue
 } from '../services/units';
-import { ChevronLeft } from 'lucide-react';
+import { BackButton } from './BackButton';
 
 export interface PetWeighViewProps {
   pet: PetProfile;
@@ -96,15 +96,11 @@ export const PetWeighView: React.FC<PetWeighViewProps> = ({
         {/* Header */}
         <div className="space-y-2">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <BackButton
               onClick={onBack}
-              aria-label="Voltar para Pets"
-              data-testid="pet-weigh-back"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-            </button>
+              ariaLabel="Voltar para Pets"
+              testId="pet-weigh-back"
+            />
             <h1 className="text-2xl font-bold text-text-primary tracking-tight">
               Pesar {pet.name}
             </h1>
@@ -170,7 +166,7 @@ export const PetWeighView: React.FC<PetWeighViewProps> = ({
         <section
           aria-live="polite"
           data-testid="pet-weigh-result-card"
-          className="p-4 rounded-xl bg-surface border border-border flex items-end justify-between gap-4"
+          className="p-4 rounded-xl bg-surface glass-surface border border-border flex items-end justify-between gap-4"
         >
           <div className="space-y-1">
             <p className="text-sm font-medium text-text-muted">

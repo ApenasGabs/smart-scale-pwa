@@ -269,11 +269,11 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             data-testid="toggle-selection-mode"
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors disabled:opacity-50 ${
               selectionMode
-                ? 'bg-brand-tint border-brand/50 text-brand'
+                ? 'bg-brand-tint border-brand/50 text-brand dark:text-text-primary'
                 : 'bg-surface hover:bg-bg-app border-border text-text-primary'
             }`}
           >
-            <CheckSquare className="w-3.5 h-3.5 text-brand" />
+            <CheckSquare className="w-3.5 h-3.5 text-brand dark:text-text-primary" />
             {selectionMode ? 'Cancelar seleção' : 'Selecionar'}
           </button>
 
@@ -282,9 +282,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             onClick={handleImportClick}
             disabled={isImporting}
             title="Importar histórico do app OKOK (.xls ou .csv)"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-tint hover:bg-brand/20 disabled:opacity-50 text-brand text-xs font-semibold rounded-xl border border-brand/40 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-tint hover:bg-brand/20 disabled:opacity-50 text-brand dark:text-text-primary text-xs font-semibold rounded-xl border border-brand/40 transition-colors"
           >
-            <Upload className="w-3.5 h-3.5 text-brand" />
+            <Upload className="w-3.5 h-3.5 text-brand dark:text-text-primary" />
             {isImporting ? 'Importando...' : 'Importar OKOK'}
           </button>
 
@@ -330,7 +330,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                   aria-pressed={active}
                   className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-colors ${
                     active
-                      ? 'bg-brand-tint border-brand/50 text-brand'
+                      ? 'bg-brand-tint border-brand/50 text-brand dark:text-text-primary'
                       : 'bg-bg-app border-border text-text-secondary hover:text-text-primary'
                   }`}
                 >
@@ -424,9 +424,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                 onClick={() => setConfirmBatchDelete(true)}
                 disabled={selectedIds.length === 0}
                 data-testid="batch-delete-btn"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 disabled:opacity-40 text-rose-600 dark:text-rose-200 text-xs font-semibold rounded-xl border border-rose-500/40 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-danger-tint hover:opacity-90 disabled:opacity-40 text-danger text-xs font-semibold rounded-xl border border-danger/40 transition-opacity"
               >
-                <Trash2 className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                <Trash2 className="w-3.5 h-3.5 text-danger" />
                 Excluir ({selectedIds.length})
               </button>
             </div>
@@ -436,9 +436,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             <div
               role="alertdialog"
               aria-label="Confirmar exclusão em lote"
-              className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex flex-wrap items-center justify-between gap-2 text-xs"
+              className="p-2.5 rounded-xl bg-danger-tint border border-danger/30 flex flex-wrap items-center justify-between gap-2 text-xs"
             >
-              <span className="text-rose-700 dark:text-rose-200">
+              <span className="text-danger font-medium">
                 Confirmar exclusão permanente de <strong>{selectedIds.length}</strong> medição(ões)?
               </span>
               <div className="flex items-center gap-2">
@@ -453,7 +453,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                   type="button"
                   onClick={handleConfirmBatchDelete}
                   data-testid="confirm-batch-delete-btn"
-                  className="px-3 py-1 bg-rose-500 hover:bg-rose-600 text-white font-semibold rounded-lg"
+                  className="px-3 py-1 bg-danger hover:opacity-90 text-on-brand font-semibold rounded-lg"
                 >
                   Confirmar exclusão
                 </button>
@@ -471,7 +471,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
               ? 'bg-success/10 border-success/30 text-success'
               : importBanner.kind === 'warning'
                 ? 'bg-warning-tint border-warning/30 text-warning'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-200'
+                : 'bg-danger-tint border-danger/30 text-danger'
           }`}
         >
           <div className="flex items-start gap-2">
@@ -480,7 +480,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             ) : (
               <AlertCircle
                 className={`w-4 h-4 shrink-0 mt-0.5 ${
-                  importBanner.kind === 'warning' ? 'text-warning' : 'text-rose-500 dark:text-rose-400'
+                  importBanner.kind === 'warning' ? 'text-warning' : 'text-danger'
                 }`}
               />
             )}
@@ -514,7 +514,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
           <button
             type="button"
             onClick={handleClearFilters}
-            className="px-3 py-1.5 bg-bg-app hover:bg-border/40 text-xs font-semibold text-brand rounded-xl border border-border"
+            className="px-3 py-1.5 bg-bg-app hover:bg-border/40 text-xs font-semibold text-brand dark:text-text-primary rounded-xl border border-border"
           >
             Limpar filtros
           </button>
@@ -646,7 +646,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                 <span className="text-sm font-bold text-text-primary font-mono leading-none">
                                   {formatWeightValue(m.weightKg, weightUnit, 1)}
                                 </span>
-                                <span className="text-[10px] text-brand font-medium">{weightUnit}</span>
+                                <span className="text-[10px] text-brand dark:text-text-secondary font-medium">{weightUnit}</span>
                               </div>
 
                               <div className="min-w-0 flex-1">
@@ -655,7 +655,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                     {formatDate(r.timestamp)}
                                   </span>
                                   {m.bodyType && (
-                                    <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-brand-tint text-brand border border-brand/20">
+                                    <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-brand-tint text-brand dark:text-text-primary border border-brand/20">
                                       {m.bodyType.label}
                                     </span>
                                   )}
@@ -727,7 +727,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
                                 onClick={() => onDelete(r.id)}
                                 title="Excluir medição"
                                 aria-label="Excluir medição"
-                                className="p-2 text-text-muted hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors shrink-0"
+                                className="p-2 text-text-muted hover:text-danger hover:bg-danger-tint rounded-xl transition-colors shrink-0"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>

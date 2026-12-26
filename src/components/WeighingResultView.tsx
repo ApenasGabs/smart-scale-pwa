@@ -1,7 +1,7 @@
 import React from 'react';
 import { HealthRating, MeasurementRecord, WeightUnit } from '../types';
 import { formatWeight, formatWeightValue } from '../services/units';
-import { ChevronLeft } from 'lucide-react';
+import { BackButton } from './BackButton';
 
 export interface WeighingResultViewProps {
   record: MeasurementRecord;
@@ -16,7 +16,7 @@ export interface WeighingResultViewProps {
 
 const getStatusColorClass = (rating: HealthRating): string => {
   if (rating === 'healthy') return 'text-success';
-  if (rating === 'low') return 'text-brand';
+  if (rating === 'low') return 'text-brand dark:text-text-primary';
   return 'text-warning';
 };
 
@@ -108,15 +108,11 @@ export const WeighingResultView: React.FC<WeighingResultViewProps> = ({
         {/* Header */}
         <div className="space-y-2">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <BackButton
               onClick={onDiscard}
-              aria-label="Descartar medição e voltar"
-              data-testid="weighing-result-back"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-            </button>
+              ariaLabel="Descartar medição e voltar"
+              testId="weighing-result-back"
+            />
             <h1 className="text-2xl font-bold text-text-primary tracking-tight">
               Pesagem concluída
             </h1>
@@ -158,7 +154,7 @@ export const WeighingResultView: React.FC<WeighingResultViewProps> = ({
         </div>
 
         {/* Card 3 métricas */}
-        <section className="p-4 rounded-xl bg-surface border border-border space-y-3">
+        <section className="p-4 rounded-xl bg-surface glass-surface border border-border space-y-3">
           <div className="grid grid-cols-3 gap-3">
             <div className="min-w-0">
               <p className="text-sm font-medium text-text-muted">IMC</p>
@@ -209,7 +205,7 @@ export const WeighingResultView: React.FC<WeighingResultViewProps> = ({
             type="button"
             onClick={onViewAllMetrics}
             data-testid="weighing-result-all-metrics"
-            className="min-h-[44px] inline-flex items-center text-sm font-bold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
+            className="min-h-[44px] inline-flex items-center text-sm font-bold text-brand dark:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
           >
             Ver as 22 métricas
           </button>

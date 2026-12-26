@@ -139,7 +139,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {/* Card de resumo */}
       <section
         aria-label="Resumo do período"
-        className="bg-surface border border-border rounded-2xl p-4 space-y-3"
+        className="bg-surface glass-surface border border-border rounded-2xl p-4 space-y-3"
         data-testid="history-summary-card"
       >
         <div className="flex items-start justify-between gap-3">
@@ -208,7 +208,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           <button
             type="button"
             onClick={() => setPeriod('all')}
-            className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl border border-brand text-brand text-sm font-semibold hover:bg-brand-tint/40 transition-colors"
+            className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl border border-brand text-brand dark:text-text-primary text-sm font-semibold hover:bg-brand-tint/40 transition-colors"
           >
             Ver tudo
           </button>

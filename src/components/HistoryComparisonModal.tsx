@@ -97,7 +97,7 @@ export const HistoryComparisonModal: React.FC<HistoryComparisonModalProps> = ({
           <ArrowRight className="w-4 h-4 text-brand shrink-0" />
 
           <div className="p-2.5 rounded-xl bg-brand-tint/60 border border-brand/30 min-w-0">
-            <span className="text-[10px] uppercase tracking-wider text-brand font-semibold block">
+            <span className="text-[10px] uppercase tracking-wider text-brand dark:text-text-primary font-semibold block">
               Mais recente
             </span>
             <span className="text-xs font-semibold text-text-secondary block truncate">

@@ -3,13 +3,13 @@ import {
   Activity,
   Bluetooth,
   Check,
-  ChevronLeft,
   ChevronRight,
   Copy,
   Radio,
   Scale,
   SlidersHorizontal
 } from 'lucide-react';
+import { BackButton } from './BackButton';
 import {
   BleDiagnosticPacket,
   BluetoothReading,
@@ -101,7 +101,7 @@ export const ScaleSettingsView: React.FC<ScaleSettingsViewProps> = ({
   const statusColorClass = isConnected
     ? 'text-success'
     : status === 'scanning' || status === 'connecting'
-      ? 'text-brand'
+      ? 'text-brand dark:text-text-primary'
       : 'text-text-muted';
 
   const handleCopyFlagUrl = async () => {
@@ -119,15 +119,11 @@ export const ScaleSettingsView: React.FC<ScaleSettingsViewProps> = ({
       {/* Cabeçalho com botão voltar */}
       <div className="space-y-2">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
+          <BackButton
             onClick={onBack}
-            aria-label="Voltar para Perfil"
-            data-testid="scale-back-button"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-          </button>
+            ariaLabel="Voltar para Perfil"
+            testId="scale-back-button"
+          />
           <h2 className="text-2xl font-bold text-text-primary tracking-tight">Balança</h2>
         </div>
         <p className="text-sm font-medium text-text-muted">
@@ -136,9 +132,9 @@ export const ScaleSettingsView: React.FC<ScaleSettingsViewProps> = ({
       </div>
 
       {/* Card de status da balança */}
-      <section className="p-4 rounded-xl bg-surface border border-border space-y-3">
+      <section className="p-4 rounded-xl bg-surface glass-surface border border-border space-y-3">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
             <Scale className="w-6 h-6" strokeWidth={2} />
           </div>
           <div className="min-w-0 flex-1">
@@ -179,7 +175,7 @@ export const ScaleSettingsView: React.FC<ScaleSettingsViewProps> = ({
         type="button"
         onClick={isIdle ? onStartPassiveScan : onDisconnect}
         data-testid="scale-pair-button"
-        className="w-full min-h-[52px] px-4 rounded-xl bg-surface border border-brand text-brand text-base font-semibold hover:bg-brand-tint/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className="w-full min-h-[52px] px-4 rounded-xl bg-surface border border-brand text-brand dark:text-text-primary text-base font-semibold hover:bg-brand-tint/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         {isIdle ? 'Parear outra balança' : 'Desconectar balança'}
       </button>
@@ -202,7 +198,7 @@ export const ScaleSettingsView: React.FC<ScaleSettingsViewProps> = ({
             data-testid="scale-pair-gatt-button"
             className="w-full min-h-[72px] py-3 flex items-center gap-3.5 text-left hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
               <Bluetooth className="w-5 h-5" strokeWidth={2} />
             </div>
             <div className="min-w-0 flex-1">
@@ -220,7 +216,7 @@ export const ScaleSettingsView: React.FC<ScaleSettingsViewProps> = ({
             data-testid="scale-simulate-button"
             className="w-full min-h-[72px] py-3 flex items-center gap-3.5 text-left hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
               <SlidersHorizontal className="w-5 h-5" strokeWidth={2} />
             </div>
             <div className="min-w-0 flex-1">
@@ -239,14 +235,14 @@ export const ScaleSettingsView: React.FC<ScaleSettingsViewProps> = ({
             data-testid="scale-ble-inspector-button"
             className="w-full min-h-[72px] py-3 flex items-center gap-3.5 text-left hover:bg-surface/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0">
               <Activity className="w-5 h-5" strokeWidth={2} />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-base font-semibold text-text-primary flex items-center gap-2">
                 <span>Inspetor BLE</span>
                 {diagnosticPackets.length > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-brand-tint text-brand text-xs font-semibold">
+                  <span className="px-2 py-0.5 rounded-full bg-brand-tint text-brand dark:text-text-primary text-xs font-semibold">
                     {diagnosticPackets.length}
                   </span>
                 )}
@@ -310,7 +306,7 @@ export const ScaleSettingsView: React.FC<ScaleSettingsViewProps> = ({
                   href={ANDROID_APK_RELEASES_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-brand font-semibold underline"
+                  className="text-brand dark:text-text-primary font-semibold underline"
                 >
                   App Android (.apk) nas GitHub Releases
                 </a>
@@ -322,7 +318,7 @@ export const ScaleSettingsView: React.FC<ScaleSettingsViewProps> = ({
           <button
             type="button"
             onClick={() => setShowActivationGuide((prev) => !prev)}
-            className="min-h-[44px] inline-flex items-center text-sm font-bold text-brand hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="min-h-[44px] inline-flex items-center text-sm font-bold text-brand dark:text-text-primary hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             {showActivationGuide ? 'Ocultar instruções' : 'Ver como ativar'}
           </button>

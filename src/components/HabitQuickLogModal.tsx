@@ -258,7 +258,7 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
           </div>
 
           {error && (
-            <p className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-medium text-rose-600 dark:text-rose-300">
+            <p className="p-3 rounded-xl bg-danger-tint border border-danger/30 text-xs font-medium text-danger">
               {error}
             </p>
           )}
@@ -269,7 +269,7 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
                 <p className="text-xs font-medium text-text-secondary">
                   Jejum ativo ({activeFast.planId} — {activeFast.targetHours}h)
                 </p>
-                <p className="text-3xl font-black font-mono text-brand">
+                <p className="text-3xl font-black font-mono text-brand dark:text-text-primary">
                   {computeFastingProgress(activeFast).formattedElapsed}
                 </p>
               </div>
@@ -279,7 +279,7 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
                   <span className="text-3xl font-black font-display text-text-primary tabular-nums">
                     {String(selectedFastHours).padStart(2, '0')}:00
                   </span>
-                  <span className="text-xs font-semibold text-brand">
+                  <span className="text-xs font-semibold text-brand dark:text-text-secondary">
                     Protocolo {fastPlan === 'custom' ? `${selectedFastHours}h` : fastPlan} selecionado
                   </span>
                 </div>
@@ -429,7 +429,7 @@ export const HabitQuickLogModal: React.FC<HabitQuickLogModalProps> = ({
             type="submit"
             className={`flex-1 min-h-[44px] rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
               isFasting && activeFast
-                ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                ? 'bg-danger hover:opacity-90 text-on-brand'
                 : 'bg-brand hover:opacity-90 text-on-brand'
             }`}
           >

@@ -2,7 +2,8 @@ import React from 'react';
 import { PetProfile, PetWeightRecord, WeightUnit } from '../types';
 import { PET_SPECIES_LABELS } from '../services/petStorage';
 import { formatWeight } from '../services/units';
-import { ChevronLeft, PawPrint } from 'lucide-react';
+import { PawPrint } from 'lucide-react';
+import { BackButton } from './BackButton';
 
 export interface PetsViewProps {
   pets: PetProfile[];
@@ -40,15 +41,11 @@ export const PetsView: React.FC<PetsViewProps> = ({
       {/* Cabeçalho */}
       <div className="space-y-2">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
+          <BackButton
             onClick={onBack}
-            aria-label="Voltar para Perfil"
-            data-testid="pets-back-button"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-border flex items-center justify-center text-text-primary hover:bg-bg-app transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
-          </button>
+            ariaLabel="Voltar para Perfil"
+            testId="pets-back-button"
+          />
           <h1 className="text-2xl font-bold text-text-primary tracking-tight">
             Pets
           </h1>
@@ -89,12 +86,12 @@ export const PetsView: React.FC<PetsViewProps> = ({
               <article
                 key={pet.id}
                 data-testid={`pets-view-card-${pet.id}`}
-                className="p-4 rounded-xl bg-surface border border-border space-y-4"
+                className="p-4 rounded-xl bg-surface glass-surface border border-border space-y-4"
               >
                 <div className="flex items-start gap-3.5">
                   <div
                     aria-hidden="true"
-                    className="w-14 h-14 rounded-full bg-brand-tint text-brand flex items-center justify-center shrink-0"
+                    className="w-14 h-14 rounded-full bg-brand-tint text-brand dark:text-text-primary flex items-center justify-center shrink-0"
                   >
                     <PawPrint className="w-6 h-6" strokeWidth={2} />
                   </div>
@@ -151,7 +148,7 @@ export const PetsView: React.FC<PetsViewProps> = ({
         type="button"
         onClick={onAddPet}
         data-testid="pets-view-add-button"
-        className="w-full min-h-[52px] rounded-xl border border-brand bg-transparent text-brand text-base font-semibold hover:bg-brand-tint/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className="w-full min-h-[52px] rounded-xl border border-brand bg-transparent text-brand dark:text-text-primary text-base font-semibold hover:bg-brand-tint/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         Adicionar pet
       </button>
