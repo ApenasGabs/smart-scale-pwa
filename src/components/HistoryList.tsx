@@ -5,7 +5,12 @@ import {
   formatWeight,
   formatWeightValue
 } from '../services/units';
-import { OkokImportResult, StorageService } from '../services/storage';
+import {
+  buildOkokImportBanner,
+  ImportFeedbackBanner,
+  OkokImportResult,
+  StorageService
+} from '../services/storage';
 import {
   filterMeasurements,
   formatSignedDelta,
@@ -47,11 +52,6 @@ interface HistoryListProps {
   onImportComplete?: (result: OkokImportResult) => void;
 }
 
-interface ImportBannerState {
-  kind: 'success' | 'warning' | 'error';
-  message: string;
-}
-
 export const HistoryList: React.FC<HistoryListProps> = ({
   records,
   user,
@@ -65,7 +65,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const [importBanner, setImportBanner] = useState<ImportBannerState | null>(null);
+  const [importBanner, setImportBanner] = useState<ImportFeedbackBanner | null>(null);
 
   // Filtros de turno e período
   const [shiftFilter, setShiftFilter] = useState<ShiftFilter>('all');
@@ -192,25 +192,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
     setIsImporting(true);
     try {
       const result = await StorageService.importFromOKOKFile(file, user);
-      if (result.totalParsed === 0) {
-        setImportBanner({
-          kind: 'error',
-          message:
-            'Nenhum registro válido encontrado. Verifique se o arquivo é uma planilha OKOK (.xls ou .csv).'
-        });
-      } else if (result.importedCount === 0 && result.skippedCount > 0) {
-        setImportBanner({
-          kind: 'warning',
-          message: `Nenhuma medição nova importada: ${result.skippedCount} registro(s) ignorado(s) por já existirem no histórico.`
-        });
-      } else {
-        const extraInvalid =
-          result.invalidCount > 0 ? ` • ${result.invalidCount} linha(s) inválida(s)` : '';
-        setImportBanner({
-          kind: 'success',
-          message: `Importação concluída: ${result.importedCount} importada(s) • ${result.skippedCount} duplicada(s) ignorada(s)${extraInvalid}.`
-        });
-      }
+      setImportBanner(buildOkokImportBanner(result, 'okok'));
       onImportComplete?.(result);
     } catch {
       setImportBanner({
@@ -465,7 +447,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
 
       {importBanner && (
         <div
-          role="status"
+          role={importBanner.kind === 'error' ? 'alert' : 'status'}
           className={`p-3 rounded-2xl border text-xs flex items-start justify-between gap-2 ${
             importBanner.kind === 'success'
               ? 'bg-success/10 border-success/30 text-success'

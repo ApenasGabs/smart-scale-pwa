@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { OKOK_CSV_HEADERS, StorageService } from '../storage';
+import {
+  buildOkokImportBanner,
+  extractOkokDateRange,
+  OKOK_CSV_HEADERS,
+  StorageService
+} from '../storage';
 import { calculateMetrics } from '../bioimpedance';
 import { MeasurementRecord, UserProfile } from '../../types';
 
@@ -478,5 +483,158 @@ describe('StorageService - Retrocompatibilidade, Exportação CSV 22 colunas e I
     expect(cleared?.notes).toBeUndefined();
     expect(cleared?.hasPhoto).toBeUndefined();
     expect(StorageService.updateMeasurement('nao-existe', { notes: 'x' })).toBeNull();
+  });
+
+  it('deve importar planilha .xls real do OKOK PT-BR com metadados, datas MM-DD multi-ano e cabeçalhos sem unidade', async () => {
+    const xlsBuffer = buildSyntheticOle2Xls([
+      ['Usuario Exemplo - Dados de Medição'],
+      ['Sexo : 男', 'Sexo : 男', 'Sexo : 男', 'Idade : 35', 'Idade : 35', 'Idade : 35', 'Altura : 175cm'],
+      ['2023-08-15 ~ 2025-03-10(573Dia)'],
+      [
+        'Data',
+        'Tempo',
+        'Peso(Kg)',
+        'IMC',
+        'Obesidade',
+        'Percentagem de Gordura',
+        'Peso da gordura(Kg)',
+        'Objetivo',
+        'Peso objetivo',
+        'Idade',
+        'Altura(cm)',
+        'Proteína(%)',
+        'Registro de massa muscular(%)',
+        'Peso da massa muscular',
+        'Água(%)',
+        'peso da água(Kg)',
+        'Metabolismo',
+        'Ossos(Kg)',
+        'Percentual da massa muscular esquelética',
+        'Peso da massa muscular esquelética(Kg)',
+        'Idade metabólica',
+        'LBM(Kg)'
+      ],
+      ['03-10', '08:15', '82.4', '26.91', '22.30', '24.80', '20.4', '+7.4', '75.0', '35', '175', '18.50', '71.40', '58.8', '53.10', '43.8', '1820.00', '3.1', '40.20', '33.1', '38', '62.0'],
+      ['01-12', '19:40', '81.8', '26.71', '21.40', '24.45', '20.0', '+6.8', '75.0', '35', '175', '18.62', '71.75', '58.7', '53.25', '43.6', '1811.50', '3.1', '40.40', '33.0', '37', '61.8'],
+      ['12-20', '07:30', '80.5', '26.29', '19.50', '23.70', '19.1', '+5.5', '75.0', '34', '175', '18.90', '72.40', '58.3', '53.60', '43.1', '1794.20', '3.1', '40.90', '32.9', '36', '61.4'],
+      ['11-04', '21:10', '79.2', '25.86', '17.50', '22.90', '18.1', '+4.2', '75.0', '34', '175', '19.20', '73.10', '57.9', '54.00', '42.8', '1776.00', '3.1', '41.40', '32.8', '35', '61.1'],
+      // Duplicata no mesmo minuto dentro do próprio arquivo
+      ['11-04', '21:10', '79.2', '25.86', '17.50', '22.90', '18.1', '+4.2', '75.0', '34', '175', '19.20', '73.10', '57.9', '54.00', '42.8', '1776.00', '3.1', '41.40', '32.8', '35', '61.1'],
+      ['02-18', '09:05', '76.0', '24.82', '12.80', '20.80', '15.8', '+1.0', '75.0', '34', '175', '20.10', '75.10', '57.1', '55.10', '41.9', '1730.40', '3.1', '42.80', '32.5', '33', '60.2'],
+      ['08-15', '10:20', '74.5', '24.33', '-0.80', '19.60', '14.6', '-0.5', '75.0', '33', '175', '20.60', '76.20', '56.8', '55.70', '41.5', '1709.80', '3.1', '43.60', '32.5', '32', '59.9']
+    ]);
+
+    const mockFile = {
+      arrayBuffer: async () =>
+        xlsBuffer.buffer.slice(xlsBuffer.byteOffset, xlsBuffer.byteOffset + xlsBuffer.byteLength)
+    } as unknown as File;
+
+    const res = await StorageService.importFromOKOKFile(mockFile, testUser);
+    expect(res.totalParsed).toBe(7);
+    expect(res.importedCount).toBe(6);
+    expect(res.skippedCount).toBe(1);
+    expect(res.invalidCount).toBe(0);
+
+    const saved = StorageService.getMeasurements(testUser.id);
+    expect(saved).toHaveLength(6);
+
+    const dates = saved.map((r) => {
+      const d = new Date(r.timestamp);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    });
+    expect(dates).toEqual([
+      '2025-03-10',
+      '2025-01-12',
+      '2024-12-20',
+      '2024-11-04',
+      '2024-02-18',
+      '2023-08-15'
+    ]);
+
+    // Confirma que os 5 cabeçalhos PT-BR sem unidade foram mapeados com os valores exatos da planilha
+    const latest = saved[0];
+    expect(latest.metrics.obesityPercentage?.value).toBe(22.3);
+    expect(latest.metrics.bodyFatPercentage.value).toBe(24.8);
+    expect(latest.metrics.muscleMassKg.value).toBe(58.8);
+    expect(latest.metrics.bmrKcal.value).toBe(1820);
+    expect(latest.metrics.skeletalMusclePercentage?.value).toBe(40.2);
+
+    // Confirma sinal negativo preservado na linha mais antiga
+    const oldest = saved[5];
+    expect(oldest.metrics.obesityPercentage?.value).toBe(-0.8);
+    expect(oldest.metrics.weightGoalDeltaKg).toBe(-0.5);
+  });
+
+  it('deve extrair intervalo de datas dos metadados e suportar MM-DD crescente', () => {
+    expect(
+      extractOkokDateRange([['Usuario'], ['2023-08-15 ~ 2025-03-10(573Dia)']])
+    ).toEqual({
+      start: { year: 2023, month: 8, day: 15 },
+      end: { year: 2025, month: 3, day: 10 }
+    });
+    expect(extractOkokDateRange([['Sem intervalo']])).toBeNull();
+
+    const ascCsv = [
+      '2024-11-01 ~ 2025-02-10(101Dia)',
+      'Data,Tempo,Peso(Kg)',
+      '11-01,08:00,80.0',
+      '02-10,08:30,78.5'
+    ].join('\n');
+
+    const res = StorageService.importFromOKOK(ascCsv, testUser);
+    expect(res.importedCount).toBe(2);
+    expect(res.invalidCount).toBe(0);
+    const years = res.importedRecords.map((r) => new Date(r.timestamp).getFullYear());
+    expect(years).toEqual([2024, 2025]);
+  });
+
+  it('não deve corromper o ano inferido das linhas seguintes quando houver uma data MM-DD inválida no meio do arquivo', () => {
+    const csvWithInvalidMidRow = [
+      '2024-01-01 ~ 2025-02-15(411Dia)',
+      'Data,Tempo,Peso(Kg)',
+      '01-20,08:00,80.0',
+      // Data inválida de calendário que dispararia virada de ano (02-30 > 01-20)
+      '02-30,08:15,79.8',
+      '01-10,08:30,79.5'
+    ].join('\n');
+
+    const res = StorageService.importFromOKOK(csvWithInvalidMidRow, testUser);
+    expect(res.importedCount).toBe(2);
+    expect(res.invalidCount).toBe(1);
+    const years = res.importedRecords.map((r) => new Date(r.timestamp).getFullYear());
+    expect(years).toEqual([2025, 2025]);
+  });
+
+  it('buildOkokImportBanner deve classificar erro, aviso e sucesso corretamente', () => {
+    expect(
+      buildOkokImportBanner({ totalParsed: 0, importedCount: 0, skippedCount: 0, invalidCount: 0 }, 'okok').kind
+    ).toBe('error');
+
+    const allInvalid = buildOkokImportBanner(
+      { totalParsed: 88, importedCount: 0, skippedCount: 0, invalidCount: 88 },
+      'okok'
+    );
+    expect(allInvalid.kind).toBe('error');
+    expect(allInvalid.message).toContain('88 linha(s) inválida(s)');
+
+    const allDuplicates = buildOkokImportBanner(
+      { totalParsed: 5, importedCount: 0, skippedCount: 5, invalidCount: 0 },
+      'okok'
+    );
+    expect(allDuplicates.kind).toBe('warning');
+
+    const partial = buildOkokImportBanner(
+      { totalParsed: 10, importedCount: 8, skippedCount: 0, invalidCount: 2 },
+      'okok'
+    );
+    expect(partial.kind).toBe('warning');
+    expect(partial.message).toContain('Importação parcial');
+
+    const clean = buildOkokImportBanner(
+      { totalParsed: 10, importedCount: 9, skippedCount: 1, invalidCount: 0 },
+      'okok'
+    );
+    expect(clean.kind).toBe('success');
+    expect(clean.message).toContain('9 importada(s)');
   });
 });

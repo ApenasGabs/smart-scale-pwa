@@ -8,18 +8,18 @@ import {
 } from 'lucide-react';
 import { BackButton } from './BackButton';
 import { UserProfile } from '../types';
-import { OkokImportResult, StorageService } from '../services/storage';
+import {
+  buildOkokImportBanner,
+  ImportFeedbackBanner,
+  OkokImportResult,
+  StorageService
+} from '../services/storage';
 
 export interface ImportExportViewProps {
   user: UserProfile;
   recordsCount: number;
   onBack: () => void;
   onImportComplete: (result: OkokImportResult) => void;
-}
-
-interface ActionBanner {
-  kind: 'success' | 'warning' | 'error';
-  message: string;
 }
 
 export const ImportExportView: React.FC<ImportExportViewProps> = ({
@@ -32,7 +32,7 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
   const okokInputRef = useRef<HTMLInputElement>(null);
   const [isImportingCsv, setIsImportingCsv] = useState(false);
   const [isImportingOkok, setIsImportingOkok] = useState(false);
-  const [banner, setBanner] = useState<ActionBanner | null>(null);
+  const [banner, setBanner] = useState<ImportFeedbackBanner | null>(null);
 
   const handleExportCsv = () => {
     const csv = StorageService.exportToCSV(user.id);
@@ -67,27 +67,7 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
 
     try {
       const result = await StorageService.importFromOKOKFile(file, user);
-      if (result.totalParsed === 0) {
-        setBanner({
-          kind: 'error',
-          message:
-            source === 'csv'
-              ? 'Nenhum registro válido encontrado. Verifique se o arquivo CSV foi exportado por este app.'
-              : 'Nenhum registro válido encontrado. Verifique se o arquivo é uma planilha OKOK (.xls ou .csv).'
-        });
-      } else if (result.importedCount === 0 && result.skippedCount > 0) {
-        setBanner({
-          kind: 'warning',
-          message: `Nenhuma pesagem nova importada: ${result.skippedCount} registro(s) ignorado(s) por já existirem.`
-        });
-      } else {
-        const extraInvalid =
-          result.invalidCount > 0 ? ` · ${result.invalidCount} linha(s) inválida(s)` : '';
-        setBanner({
-          kind: 'success',
-          message: `Importação concluída: ${result.importedCount} importada(s) · ${result.skippedCount} duplicada(s) ignorada(s)${extraInvalid}.`
-        });
-      }
+      setBanner(buildOkokImportBanner(result, source));
       onImportComplete(result);
     } catch {
       setBanner({
